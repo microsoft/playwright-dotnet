@@ -57,6 +57,8 @@ The .NET client is a port of the JS client in `.upstream/packages/playwright-cor
 ...
 ```
 
+**Read [docs/porting.md](../../../docs/porting.md) before you port.** It lists what the client does because it is .NET, and where a line-by-line copy of the TypeScript goes wrong: the dispatcher thread, tasks, C# events, options that do not spread, values that cross to the page, errors.
+
 **Read the final state in `.upstream/`, not just the introducing PR diff.** When a feature evolves across multiple PRs (e.g. a method was introduced in one PR, then some options were added in follow-ups, then some logic was changed), the original PR's diff is a misleading reference — the final shape lives in `.upstream/packages/playwright-core/src/client/foo.ts`, which is at the new commit. Always read that file before porting non-trivial logic. `git -C .upstream diff "$old" "$new" -- <path>` shows everything that changed in one file.
 
 Key translation rules:
