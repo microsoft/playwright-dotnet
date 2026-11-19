@@ -249,8 +249,7 @@ internal sealed class ProtocolHarness : IDisposable
 
     private Bound Bind(string guid, string type)
     {
-        var channelType = typeof(Channel).Assembly.GetType($"Microsoft.Playwright.Protocol.{type}Channel", throwOnError: true)!;
-        var channel = (Channel)Activator.CreateInstance(channelType)!;
+        var channel = Protocol.Channel.Create(type);
         // What ChannelOwner._createChannel() does upstream, over the connection of the current client.
         channel._call = async (method, @params, options) =>
         {

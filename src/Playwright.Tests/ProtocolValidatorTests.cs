@@ -212,6 +212,7 @@ public class ProtocolValidatorTests
         {
             string type = channel.Name.Substring(0, channel.Name.Length - "Channel".Length);
             Assert.NotNull(MaybeFindValidator(type, string.Empty, "Initializer"), type);
+            Assert.AreEqual(channel, Channel.Create(type).GetType());
             // A derived channel answers to the methods and the events of its base under its own name.
             foreach (var method in channel.GetMethods(BindingFlags.Public | BindingFlags.Instance).Where(method => method.GetParameters().FirstOrDefault()?.Name == "params"))
             {

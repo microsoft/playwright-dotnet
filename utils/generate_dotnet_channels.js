@@ -623,6 +623,18 @@ function generateChannels() {
     flushScheme(channelName);
   }
 
+  // C# only: upstream a channel is a Proxy, the same for every type. Here the owner of a
+  // channel asks for the class of its type, which it knows only by name.
+  channels_cs.push(`internal partial class Channel
+{
+    internal static Channel Create(string type) => type switch
+    {
+${[...channels.keys()].map(name => `        ${quote(name)} => new ${name}Channel(),`).join('\n')}
+        _ => throw new ValidationException($"Unknown channel type: {type}"),
+    };
+}
+`);
+
   return channels_cs;
 }
 

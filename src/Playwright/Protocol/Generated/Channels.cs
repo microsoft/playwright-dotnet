@@ -18588,3 +18588,45 @@ internal class WorkerUpdateSubscriptionParams : IProtocolObject
         }
     }
 }
+
+internal partial class Channel
+{
+    internal static Channel Create(string type) => type switch
+    {
+        "Android" => new AndroidChannel(),
+        "AndroidSocket" => new AndroidSocketChannel(),
+        "AndroidDevice" => new AndroidDeviceChannel(),
+        "APIRequestContext" => new APIRequestContextChannel(),
+        "Artifact" => new ArtifactChannel(),
+        "Stream" => new StreamChannel(),
+        "WritableStream" => new WritableStreamChannel(),
+        "Browser" => new BrowserChannel(),
+        "BrowserContext" => new BrowserContextChannel(),
+        "BrowserType" => new BrowserTypeChannel(),
+        "Disposable" => new DisposableChannel(),
+        "Electron" => new ElectronChannel(),
+        "ElectronApplication" => new ElectronApplicationChannel(),
+        "Frame" => new FrameChannel(),
+        "JSHandle" => new JSHandleChannel(),
+        "ElementHandle" => new ElementHandleChannel(),
+        "LocalUtils" => new LocalUtilsChannel(),
+        "Request" => new RequestChannel(),
+        "Route" => new RouteChannel(),
+        "WebSocketRoute" => new WebSocketRouteChannel(),
+        "Response" => new ResponseChannel(),
+        "WebSocket" => new WebSocketChannel(),
+        "Page" => new PageChannel(),
+        "Root" => new RootChannel(),
+        "Playwright" => new PlaywrightChannel(),
+        "DebugController" => new DebugControllerChannel(),
+        "SocksSupport" => new SocksSupportChannel(),
+        "JsonPipe" => new JsonPipeChannel(),
+        "CDPSession" => new CDPSessionChannel(),
+        "BindingCall" => new BindingCallChannel(),
+        "Debugger" => new DebuggerChannel(),
+        "Dialog" => new DialogChannel(),
+        "Tracing" => new TracingChannel(),
+        "Worker" => new WorkerChannel(),
+        _ => throw new ValidationException($"Unknown channel type: {type}"),
+    };
+}

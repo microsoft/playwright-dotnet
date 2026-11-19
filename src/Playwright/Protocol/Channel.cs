@@ -40,10 +40,10 @@ internal delegate Task<object?> ChannelCall(string method, object? @params, Time
 /// EventEmitter: a property with a validator in the scheme is a method that sends, and
 /// <c>Connection.dispatch()</c> emits the events. Here a channel is a generated class
 /// (Generated/Channels.cs) with one method per command and one C# event per protocol event.
-/// Its owner sets <see cref="_object"/> and <see cref="_call"/>.
+/// Its owner makes it with <see cref="Create"/> and sets <see cref="_object"/> and <see cref="_call"/>.
 /// </para>
 /// </summary>
-internal class Channel
+internal partial class Channel
 {
     /// <summary>
     /// The ChannelOwner of this channel, <c>(channel as any)._object</c> upstream.

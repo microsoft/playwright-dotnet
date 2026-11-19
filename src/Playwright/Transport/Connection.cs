@@ -683,7 +683,8 @@ internal class Connection : IDisposable
             (namespaceName == "Microsoft.Playwright" ||
             namespaceName.StartsWith("Microsoft.Playwright.Core", StringComparison.InvariantCultureIgnoreCase) ||
             namespaceName.StartsWith("Microsoft.Playwright.Transport", StringComparison.InvariantCultureIgnoreCase) ||
-            namespaceName.StartsWith("Microsoft.Playwright.Helpers", StringComparison.InvariantCultureIgnoreCase));
+            namespaceName.StartsWith("Microsoft.Playwright.Helpers", StringComparison.InvariantCultureIgnoreCase) ||
+            namespaceName.StartsWith("Microsoft.Playwright.Protocol", StringComparison.InvariantCultureIgnoreCase));
     }
 }
 
