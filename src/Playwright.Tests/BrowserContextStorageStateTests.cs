@@ -292,4 +292,13 @@ public sealed class BrowserContextStorageStateTests : PageTestEx
         await using var context = await Browser.NewContextAsync(new() { StorageStatePath = path, StorageState = state });
         StringAssert.Contains(@"""value"":""path""", await context.StorageStateAsync());
     }
+
+    [PlaywrightTest]
+    public async Task ShouldCreateTheDirectoryOfThePath()
+    {
+        using var tempDir = new TempDirectory();
+        string path = Path.Combine(tempDir.Path, "nested", "dir", "storage-state.json");
+        string storage = await Context.StorageStateAsync(new() { Path = path });
+        Assert.AreEqual(storage, File.ReadAllText(path));
+    }
 }
