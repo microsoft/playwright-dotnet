@@ -23,9 +23,10 @@
  */
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Microsoft.Playwright.Helpers;
+using Microsoft.Playwright.Impl;
 using Microsoft.Playwright.Transport;
 
 namespace Microsoft.Playwright;
@@ -33,6 +34,9 @@ namespace Microsoft.Playwright;
 [SuppressMessage("Microsoft.Design", "CA1724", Justification = "Playwright is the entrypoint for all languages.")]
 public static class Playwright
 {
+    // A message is as deep as the value that an evaluate takes or returns.
+    private static readonly JsonSerializerOptions _jsonSerializerOptions = new() { MaxDepth = 1000 };
+
     /// <summary>
     /// Launches Playwright.
     /// </summary>
@@ -44,8 +48,8 @@ public static class Playwright
 
         EventHandler<byte[]> onMessageReceived = (_, message) =>
         {
-            Connection.TraceMessage("pw:channel:recv", message);
-            connection.Dispatch(JsonSerializer.Deserialize<PlaywrightServerMessage>(message, JsonExtensions.DefaultJsonSerializerOptions)!);
+            TraceMessage("channel:recv", message);
+            connection.PostMessage(JsonSerializer.Deserialize<JsonElement>(message, _jsonSerializerOptions));
         };
         EventHandler<string> onLogReceived = (_, log) =>
         {
@@ -53,18 +57,18 @@ public static class Playwright
             var writer = Environment.GetEnvironmentVariable("PWAPI_TO_STDOUT") != null ? Console.Out : Console.Error;
             writer.WriteLine(log);
         };
-        EventHandler<Exception> onTransportClosed = (_, reason) => connection.DoClose(reason);
+        EventHandler<Exception> onTransportClosed = (_, reason) => connection.Close(reason);
 
         transport.MessageReceived += onMessageReceived;
         transport.LogReceived += onLogReceived;
         transport.TransportClosed += onTransportClosed;
-        connection.OnMessage = (message, keepNulls) =>
+        connection.OnMessage = message =>
         {
-            var rawMessage = JsonSerializer.SerializeToUtf8Bytes(message, keepNulls ? connection.DefaultJsonSerializerOptionsKeepNulls : connection.DefaultJsonSerializerOptions);
-            Connection.TraceMessage("pw:channel:send", rawMessage);
+            var rawMessage = JsonSerializer.SerializeToUtf8Bytes(message, _jsonSerializerOptions);
+            TraceMessage("channel:send", rawMessage);
             return transport.SendAsync(rawMessage);
         };
-        connection.Close += (_, reason) =>
+        connection.Closed += (_, reason) =>
         {
             // Break Connection<->Transport closure cycles and release the underlying
             // process / token / reader task, so that callers who call `Dispose` on a
@@ -72,10 +76,18 @@ public static class Playwright
             transport.MessageReceived -= onMessageReceived;
             transport.LogReceived -= onLogReceived;
             transport.TransportClosed -= onTransportClosed;
-            connection.OnMessage = null!;
+            connection.OnMessage = null;
             transport.Close(reason);
             transport.Dispose();
         };
         return await connection.InitializePlaywrightAsync().ConfigureAwait(false);
+    }
+
+    private static void TraceMessage(string name, byte[] rawMessage)
+    {
+        if (DebugLogger.IsEnabled(name))
+        {
+            DebugLogger.Log(name, Encoding.UTF8.GetString(rawMessage));
+        }
     }
 }

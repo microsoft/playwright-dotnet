@@ -24,7 +24,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Microsoft.Playwright.Core;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright;
 

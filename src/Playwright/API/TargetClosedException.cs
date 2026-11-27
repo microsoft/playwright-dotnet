@@ -22,17 +22,17 @@
  * SOFTWARE.
  */
 using System;
-using Microsoft.Playwright.Core;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright;
 
 internal class TargetClosedException : PlaywrightException
 {
-    internal TargetClosedException() : base(DriverMessages.TargetClosedExceptionMessage)
+    internal TargetClosedException() : base(Errors.TargetClosedErrorMessage)
     {
     }
 
-    internal TargetClosedException(string? message) : base(message ?? DriverMessages.TargetClosedExceptionMessage)
+    internal TargetClosedException(string? message) : base(string.IsNullOrEmpty(message) ? Errors.TargetClosedErrorMessage : message!)
     {
     }
 
