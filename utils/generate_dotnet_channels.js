@@ -20,7 +20,7 @@
 // The .NET port of utils/generate_channels.js in microsoft/playwright. It reads the same
 // protocol and writes the same four things, as C#:
 //
-//   upstream                                          src/Playwright/Protocol/Generated/
+//   upstream                                          src/Playwright/Impl/Protocol/Generated/
 //   packages/protocol/src/structs.d.ts                Structs.cs
 //   packages/playwright-core/src/client/channels.d.ts Channels.cs
 //   packages/protocol/src/validator.ts                Validator.cs
@@ -41,7 +41,7 @@ if (process.argv.length < 4) {
   process.exit(1);
 }
 const upstreamDir = path.resolve(process.argv[2]);
-const outputDir = path.join(process.argv[3], 'Protocol', 'Generated');
+const outputDir = path.join(process.argv[3], 'Impl', 'Protocol', 'Generated');
 
 const channels = new Map();
 const mixins = new Map();

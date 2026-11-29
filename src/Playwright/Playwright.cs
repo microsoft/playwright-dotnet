@@ -27,7 +27,6 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Playwright.Impl;
-using Microsoft.Playwright.Transport;
 
 namespace Microsoft.Playwright;
 

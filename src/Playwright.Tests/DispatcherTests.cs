@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-using Microsoft.Playwright.Transport;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright.Tests;
 

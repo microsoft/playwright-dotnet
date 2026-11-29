@@ -1,13 +1,10 @@
 # Porting the upstream client: what is .NET-specific
 
 Read this before you port code from `packages/playwright-core/src/client/` in
-`microsoft/playwright`, whether for the line-by-line rewrite of `src/Playwright/Core/`
-([rewrite.md](../rewrite.md)) or for a roll. It lists what the client does because it is
-.NET. Each item is a place where a faithful copy of the TypeScript goes wrong, or where
-there is no TypeScript to copy.
-
-Some items name the code that does the job before the rewrite (`SendMessageToServerAsync`,
-`EvaluateArgumentValueConverter`). The rule holds after it, wherever the code lives then.
+`microsoft/playwright` into `src/Playwright/Impl/`, for a roll or for a fix. It lists what
+the client does because it is .NET. Each item is a place where a faithful copy of the
+TypeScript goes wrong, or where there is no TypeScript to copy.
+[decisions.md](../decisions.md) has the layout and the naming rules of the port.
 
 ## 1. Threading
 
@@ -19,7 +16,8 @@ to add to an upstream body:
 - **The wrap.** A public async method is one channel call plus the reading of its result,
   or its whole body is in `WrapApiCallAsync(async () => ...)`. Upstream needs the wrap only
   for the API zone. Here it is also the hop onto the dispatcher thread, and the hop off it
-  before the caller continues.
+  before the caller continues. Where upstream has no wrap and the body touches state, the
+  hop alone is `RunOnDispatcherAsync(async () => ...)`.
 - **After the await of a single call, the method is on a thread pool thread.** Reading an
   immutable field there is fine (`From(result.Handle)`). Anything that touches state means
   that the method needed the wrap.
@@ -33,15 +31,16 @@ to add to an upstream body:
 - **User code runs on the dispatcher thread only for its synchronous part**: an event
   handler, a route handler, a binding, a locator handler, the predicate of a wait. The action
   of `RunAndWaitForXxxAsync` and the callback of `ToPassAsync` run on the thread pool, outside
-  the API zone (`Waiter.CancelWaitOnExceptionAsync` clears it).
+  the API zone (`Waiter.RunActionAsync` clears it).
 - **A synchronous member never waits for the dispatcher.** A getter reads a snapshot: one
   field, or a copy-on-write list (`Helpers/CopyOnWrite.cs`) for `Pages`, `Frames`,
   `ChildFrames`, `Workers`, `Contexts`. An upstream `this._pages.add(page)` on such a list is
   `CopyOnWrite.Add`.
-- **State is asserted.** `_connection.Dispatcher.AssertCurrent()` sits next to state access
-  (23 places) and fails in Debug builds, which the tests run.
+- **State is asserted.** `Dispatcher.AssertCurrent()` sits in `ChannelOwner` and `Connection`,
+  where every call and every message passes, and fails in Debug builds, which the tests run.
 - **A connection made by `BrowserType.ConnectAsync` shares the dispatcher** of the connection
-  that owns its pipe: `new Connection(_connection.LocalUtils, _connection.Dispatcher)`.
+  that owns its pipe: `new Connection(localUtils, parentConnection._instrumentation, parentConnection.Dispatcher)`
+  in `Connect.cs`.
 - `ThreadingModelTests.cs` and `DispatcherTests.cs` pin all of this. Run them after a change
   to the base classes.
 
@@ -93,8 +92,7 @@ to add to an upstream body:
   options. `WaitForRequestAsync` and `WaitForResponseAsync` have overloads for a string, a
   `Regex` and a predicate.
 - **`Waiter` finds the event by its .NET name with reflection** (`GetType().GetEvent(name)`)
-  and subscribes an `EventHandler<T>`. The names are in `PageEvent.cs`,
-  `BrowserContextEvent.cs` and the like, as `PlaywrightEvent<T>`.
+  and subscribes an `EventHandler<T>`. The names are in `Events.cs`, as `PlaywrightEvent<T>`.
 - **The name of an event in a message is the .NET name**: `Timeout 30000ms exceeded while
   waiting for event "Request"`, and the trace title `Wait for event "Console"`.
 - **`PageError` and `WebError` carry a string**, the stack of the error or `name: message`,
@@ -104,7 +102,7 @@ to add to an upstream body:
 
 The interfaces in `API/Generated/` are generated from the upstream docs by
 `utils/generateDotnetApi.js`, the ones in `API/Supplements/` are written by hand, and the
-classes of `Core/` implement both. The public API is frozen: package validation compares it
+classes of `Impl/` implement both. The public API is frozen: package validation compares it
 with the 1.52.0 baseline (`CompatibilitySuppressions.xml`). A port changes what is `internal`
 and nothing else.
 
@@ -115,8 +113,7 @@ and nothing else.
 - **Options are a class per method**: `PageClickOptions`, `FrameClickOptions`,
   `LocatorClickOptions` are three classes. Where upstream passes `options` on
   (`page.click` to `frame.click`), .NET makes the other class property by property. Each has a
-  copy constructor; `ClassUtils.Clone<T>` copies by reflection between two different classes
-  (two uses).
+  copy constructor.
 - **Nothing spreads into the params.** `{ selector, ...options }` is every property written
   out, with its conversion. A property that the port forgets is not sent and nothing fails:
   compare with the scheme of the params, not with the old dictionary.
@@ -151,7 +148,7 @@ and nothing else.
   as `RegexOptions`; any other option throws. A pattern is used as written: .NET and
   JavaScript regular expressions differ, and the driver runs the JavaScript one.
 - **Other types.** `Buffer` is `byte[]`. `Date` is `DateTime`. `URL` is a `string`.
-  `Readable` is `System.IO.Stream` (`StreamImpl` over the `Stream` channel, read-only, async
+  `Readable` is `System.IO.Stream` (`ReadableStreamImpl` over the `Stream` channel, read-only, async
   only). `Map` is `Dictionary`. A returned array is `IReadOnlyList<T>`, an argument is
   `IEnumerable<T>`. Headers are `Dictionary<string, string>` on a request or a response and
   `IEnumerable<KeyValuePair<string, string>>` elsewhere.
@@ -176,13 +173,14 @@ and nothing else.
 - **`IPlaywright`** has an indexer by browser name (`playwright["chromium"]`), and `Devices`
   is a dictionary of `BrowserNewContextOptions` built from the device descriptors of
   `LocalUtils`.
-- **Obsolete members stay.** `Core/` has 42 `CS0612`/`CS0618` suppressions around options
+- **Obsolete members stay.** `Impl/` has 43 `CS0612`/`CS0618` suppressions around options
   such as `NoWaitAfter`: the port still reads and sends them.
 
 ## 5. Values that cross to the page
 
-`serializers.ts` has a port to make, but both of its ends are .NET-specific and have no
-upstream text. They are in `Transport/Converters/EvaluateArgumentValueConverter.cs`.
+`serializers.ts` is ported in `Impl/Protocol/Serializers.cs`, but both of its ends are
+.NET-specific and have no upstream text. The walk of a .NET value is in that file, and the
+conversion of a result to the type argument is in `Impl/DotNet/ValueConverter.cs`.
 
 - **To the page.** A `null` is `{ v: 'null' }`: .NET has no `undefined`. An enum is its
   number. `int`, `long`, `short`, `decimal` and `double` are `n`. `DateTime` is `d` in the
@@ -191,7 +189,7 @@ upstream text. They are in `Transport/Converters/EvaluateArgumentValueConverter.
   objects, any other `IEnumerable` is an array, a `ChannelOwner` is a handle, and anything
   else is an object of its public properties (`TypeDescriptor.GetProperties`), which is how
   an anonymous object works. Order matters: a string is an `IEnumerable`, a dictionary too.
-- **Cycles** are tracked by reference with an `ObjectIDGenerator`.
+- **Cycles** are tracked by reference, in a dictionary with a reference comparer.
 - **From the page.** The value is first an `ExpandoObject`, `object[]`, `double`, `string`,
   `bool`, `DateTime`, `Uri`, `BigInteger`, `Regex` or an array of numbers for a typed array;
   `undefined` and `null` are both `null`. Then it is converted to the type argument:
@@ -224,26 +222,27 @@ upstream text. They are in `Transport/Converters/EvaluateArgumentValueConverter.
 
 ## 7. Stack traces and the API zone
 
-- **The location of a call** is taken in `Connection.CaptureUserStack` from
+- **The location of a call** is taken in `ClientStackTrace.CaptureLibraryStackTrace` from
   `System.Diagnostics.StackTrace`: the frames that have a file name and whose method is not
-  in `Microsoft.Playwright`, `.Core`, `.Transport`, `.Helpers` or `.Protocol`. It needs the
+  in `Microsoft.Playwright`, `.Impl`, `.Helpers` or `.Protocol`
+  (`IsPlaywrightInternalNamespace`). It needs the
   PDB of the user's assembly. `.Protocol` is in the list because the methods of a generated
   channel are on the stack of a call that is not wrapped; a new namespace for library code
   has to be added too.
-- **`[MethodImpl(MethodImplOptions.NoInlining)]` is on every public method** of `Core/`, 380
-  of them, so that the frame of the caller is there. A ported public method keeps it.
+- **`[MethodImpl(MethodImplOptions.NoInlining)]` is on every public method** of `Impl/`,
+  so that the frame of the caller is there. A ported public method keeps it.
 - **The stack is captured before the hop** to the dispatcher thread, in `WrapApiCallAsync`.
 - **The zone is an `AsyncLocal<ApiZone?>`** on the dispatcher, shared by connections that
-  share the dispatcher. Upstream computes an `apiName` from the stack; .NET has only the
-  title and the frames.
-- **Tracing** sends the frames with `LocalUtils.AddStackToTracingNoReply` while
+  share the dispatcher. The `apiName` is `Page.ClickAsync`, from the stack as upstream. It is in
+  the log of `DEBUG=pw:api`, not in the message of an error.
+- **Tracing** sends the frames with `LocalUtils.AddStackToTracingNoReplyAsync` while
   `Connection._tracingCount` is above zero.
 
 ## 8. The driver and the transport
 
 - **The driver is another process.** `Playwright.CreateAsync()` starts the bundled Node.js
   with `package/cli.js run-driver` and talks over its stdin and stdout
-  (`Transport/StdIOTransport.cs`, length-prefixed JSON). There is no in-process connection,
+  (`Impl/DotNet/StdIOTransport.cs`, length-prefixed JSON). There is no in-process connection,
   so `toImpl`, `useRawBuffers` and the `buffer` mode of the binary validator have no use.
 - **Every `CreateAsync` is a new driver** and a new connection. The NUnit, MSTest and xUnit
   packages keep one per test process.
@@ -263,15 +262,17 @@ upstream text. They are in `Transport/Converters/EvaluateArgumentValueConverter.
 
 Upstream has the matchers in the test runner, `packages/playwright/src/matchers/`. In .NET
 they are part of the client: `Assertions.Expect(...)` and `LocatorAssertions`,
-`PageAssertions`, `APIResponseAssertions`, `FunctionAssertions` over `AssertionsBase`.
+`PageAssertions`, `APIResponseAssertions`, `FunctionAssertions` over `AssertionsBase`, in
+`Impl/Matchers/`.
 
-- They call `Frame._expect` and word the failure themselves: `{message} '{expected}'\nBut
-  was: '{actual}'` plus the call log, and `expected to` becomes `expected not to` under
-  `Not`. These messages are .NET's own.
+- They call `Frame.ExpectAsync` and word the failure with the layout of `matcherHint.ts`, in
+  the .NET form that `src/Playwright.Tests/AGENTS.md` describes. The first line names the
+  .NET call, and the `Expected:` and `Received:` lines have the two values where upstream
+  prints a diff.
 - The default timeout is 5 seconds, in a static field, changed with
   `Assertions.SetDefaultExpectTimeout`. `ToPassAsync` has its own.
-- They are an exception to "every file has an upstream file in `client/`": port them from
-  `matchers.ts`, on the rewritten `Frame`.
+- They are an exception to "every file has an upstream file in `client/`": their upstream
+  is `packages/playwright/src/matchers/`.
 
 ## 10. The language and the platform
 

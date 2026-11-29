@@ -24,13 +24,12 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Playwright.Helpers;
 
-namespace Microsoft.Playwright.Transport;
+namespace Microsoft.Playwright.Impl;
 
 internal class StdIOTransport : IDisposable
 {
@@ -87,7 +86,7 @@ internal class StdIOTransport : IDisposable
                 // The reader loop may still be inside a read that could not be cancelled, and then
                 // two reads run at once. That is harmless: each read gets its own part of the output,
                 // and all of it is dropped after the cancellation. So there is no lock around the reads.
-                _process.StandardOutput.BaseStream.CopyTo(Stream.Null);
+                _process.StandardOutput.BaseStream.CopyTo(System.IO.Stream.Null);
                 _process.WaitForExit();
             }
             finally

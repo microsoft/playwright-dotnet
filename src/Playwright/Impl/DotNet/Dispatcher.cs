@@ -29,9 +29,8 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Playwright.Impl;
 
-namespace Microsoft.Playwright.Transport;
+namespace Microsoft.Playwright.Impl;
 
 /// <summary>
 /// The one thread on which a connection handles driver messages and runs its own code.

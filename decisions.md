@@ -29,9 +29,12 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
 | `packages/utils/x.ts` | `Impl/Utils/X.cs` |
 | `packages/protocol/src/serializers.ts` | `Impl/Protocol/Serializers.cs` |
 | `packages/playwright/src/matchers/` | `Impl/Matchers/` |
-| nothing | `Impl/DotNet/`: code that only .NET needs (`Conversions.cs`, `ValueConverter.cs`, `FormData.cs`) |
+| nothing | `Impl/DotNet/`: code that only .NET needs (`Conversions.cs`, `ValueConverter.cs`, `FormData.cs`, `Dispatcher.cs`, `StdIOTransport.cs`) |
 
-- Every file is in the namespace `Microsoft.Playwright.Impl`, whatever its directory.
+- Every file is in the namespace `Microsoft.Playwright.Impl`, whatever its directory. The
+  exception is the channels layer in `Impl/Protocol/`: the generated files, `Channel.cs`,
+  `IProtocolObject.cs` and `ValidatorPrimitives.cs` are in `Microsoft.Playwright.Protocol`,
+  because some of its types have the name of a type of the API or of `Impl/`.
 - A file starts with the license header of its upstream file, as a `/* */` comment: `/**`
   is a documentation comment in C#. A file of `Impl/DotNet/` has the MIT header of this
   repository.
@@ -45,9 +48,9 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
   type (`SA1649`), so that a file keeps the order of upstream. It also turns off `SA1117`,
   so that `f(a, async () => { ... }, options)` keeps its shape, and `RCS1155`, so that
   `name.toLowerCase() === 'set-cookie'` stays `name.ToLowerInvariant() == "set-cookie"`.
-- `Transport/Dispatcher.cs`, `Transport/StdIOTransport.cs` and `Helpers/` stay where they were.
+- `Transport/` is gone. `Dispatcher.cs` and `StdIOTransport.cs` are in `Impl/DotNet/`, and
   `Transport/Connection.cs` and `Transport/PlaywrightServerMessage.cs` are deleted.
-  `Playwright.cs` connects the transport to `Impl.Connection`.
+  `Playwright.cs` connects the transport to `Impl.Connection`. `Helpers/` stays where it was.
 
 ## Names
 
@@ -91,7 +94,7 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
 - `await this._channel.click({ selector, ...options }, this._timeout(options))` is
   `await _channel.ClickAsync(new() { Selector = selector, Force = options?.Force, ... }, _timeoutSettings.Timeout(options?.Timeout))`.
   Nothing spreads: every property of the params that the .NET options have is written out.
-  Check the list against the params class in `Protocol/Generated/Channels.cs`, not against
+  Check the list against the params class in `Impl/Protocol/Generated/Channels.cs`, not against
   the upstream call.
 - `kNoTimeout` is `TimeoutSettings.NoTimeout`. `TimeoutSettings.Timeout(float? timeout)` takes
   the `Timeout` of the options and returns the `channels.TimeoutOptions`.
@@ -295,8 +298,10 @@ None of them is traced to the port:
 What the wiring changed outside of `Impl/`:
 
 - `Playwright.csproj` has an `InternalsVisibleTo` item per package, see "Matchers".
-- `ProtocolHarness.cs` validates the messages of a session next to an `Impl.Connection`, and
-  no longer dispatches them itself: `Connection.Dispatch()` validates too.
+- `ProtocolChannelsTests.cs` and `ProtocolHarness.cs` are deleted. They ran the channels
+  against a driver while the client did not use them. Now every call of the client goes
+  through a channel, and `ChannelOwner` and `Connection.Dispatch()` validate each message.
+  `ProtocolValidatorTests.cs` stays: it tests the validators without a driver.
 - `TracingTests.ShouldDisplayWaitForLoadStateEvenIfDidNotWaitForIt` expects the upstream
   title, `Wait for load state`.
 - `Fixtures/SafeAccept.cs` has `Stop(listener)`. On macOS `TcpListener.Stop()` never returns
@@ -311,6 +316,4 @@ What the wiring changed outside of `Impl/`:
 - Three old tests leave a browser open until the driver exits: the ones that launch at
   `DownloadsPathTests.cs:93` and `:115`, and one of `DefaultBrowserContext1Tests` through
   `LaunchPersistentAsync`.
-- `CLAUDE.md`, `docs/`, `rewrite.md`, `src/Playwright.Tests/AGENTS.md` and the skills still
-  describe `Core/`. `docs/porting.md` section 9 describes the old wording of an assertion
-  failure.
+- `rewrite.md` has the notes from before the port and still describes `Core/`.

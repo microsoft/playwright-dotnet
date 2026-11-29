@@ -96,7 +96,7 @@ function generate() {
   rm -rf src/Playwright/API/Generated/
   node utils/generateDotnetApi.js "$generator_repo_path" "src/Playwright"
   echo "Generating transport channels..."
-  rm -rf "src/Playwright/Protocol/Generated/"
+  rm -rf "src/Playwright/Impl/Protocol/Generated/"
   node utils/generate_dotnet_channels.js "$generator_repo_path" "src/Playwright"
   echo "Formatting source code..."
   dotnet format src/Playwright

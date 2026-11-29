@@ -33,7 +33,7 @@ namespace Microsoft.Playwright.Tests;
 /// <summary>
 /// The generated protocol layer (Microsoft.Playwright.Protocol) without a driver: the
 /// validators, which are the port of validatorPrimitives.ts, and what the generator
-/// promises about the classes. <see cref="ProtocolChannelsTests"/> has the driver.
+/// promises about the classes. Against a driver the client validates every message itself.
 /// </summary>
 public class ProtocolValidatorTests
 {

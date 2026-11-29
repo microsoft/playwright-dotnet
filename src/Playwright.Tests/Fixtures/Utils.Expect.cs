@@ -152,7 +152,7 @@ public static partial class Utils
         }
         var type = value.GetType();
         // A page, a frame, a request and the other objects of the client are equal when they are the same object.
-        if (type.IsPrimitive || type.Namespace == "System.Numerics" || type.Namespace == "Microsoft.Playwright.Core" || (type.Namespace == "System" && !type.IsGenericType && !type.IsArray))
+        if (type.IsPrimitive || type.Namespace == "System.Numerics" || type.Namespace == "Microsoft.Playwright.Impl" || (type.Namespace == "System" && !type.IsGenericType && !type.IsArray))
         {
             return value;
         }

@@ -20,7 +20,6 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Playwright.Helpers;
-using Microsoft.Playwright.Transport;
 using channels = Microsoft.Playwright.Protocol;
 
 namespace Microsoft.Playwright.Impl;

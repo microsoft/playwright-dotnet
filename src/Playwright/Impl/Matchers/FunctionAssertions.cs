@@ -63,7 +63,7 @@ internal class FunctionAssertions : IFunctionAssertions
     {
         // .NET: the retries never run on the dispatcher thread, also when a handler starts them
         // in its synchronous part. See docs/threading.md.
-        await Transport.Dispatcher.ExitToThreadPool();
+        await Dispatcher.ExitToThreadPool();
         double timeout = (options?.Timeout ?? _defaultTimeout).ToDouble();
         var intervals = options?.Intervals ?? _defaultIntervals;
 

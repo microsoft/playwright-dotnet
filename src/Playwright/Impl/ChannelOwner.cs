@@ -371,7 +371,7 @@ internal abstract class ChannelOwner
         {
             error = ExceptionDispatchInfo.Capture(e);
         }
-        await Transport.Dispatcher.ExitToThreadPool();
+        await Dispatcher.ExitToThreadPool();
         error?.Throw();
         return result;
     }

@@ -63,11 +63,11 @@ The .NET client is a port of the JS client in `.upstream/packages/playwright-cor
 
 Key translation rules:
 
-**Protocol calls** — `await this._channel.methodName(params)` → `SendMessageToServerAsync("methodName", paramsDictionary)`
+**Protocol calls** — `await this._channel.methodName(params, this._timeout(options))` → `await _channel.MethodNameAsync(new() { ... }, _timeoutSettings.Timeout(options?.Timeout))`, with every property of the params written out. `./build.sh --generate` generates the channels from the new protocol.
 
-**Extracting a returned channel object from a result** — JS uses `SomeClass.from(result.foo)` which resolves the JS-side object for a channel reference. In .NET, extract it from the connection: `.GetObject<Foo>("foo", _connection)`
+**Extracting a returned channel object from a result** — JS uses `SomeClass.from(result.foo)` which resolves the JS-side object for a channel reference. In .NET it is the same: `Foo.From(result.Foo)`.
 
-**Watch for channel migrations.** A method that lived on `BrowserContext` may move to `Tracing` (and vice-versa) without notice — the protocol spec is the source of truth. If a `SendMessageToServerAsync("foo", ...)` call suddenly fails, grep `packages/protocol/spec/*.yml` to find which channel actually owns `foo` now.
+**Watch for channel migrations.** A method that lived on `BrowserContext` may move to `Tracing` (and vice-versa) without notice — the protocol spec is the source of truth. If a `_channel.FooAsync(...)` call no longer compiles after the channels are generated again, grep `packages/protocol/spec/*.yml` to find which channel actually owns `foo` now.
 
 **Wire format changes can be subtle.** A method's result shape can change without renaming anything. These are easy to miss when walking client.ts because the JS code just adapts; the regression only surfaces when an existing test's deserialization breaks. Always diff `packages/protocol/spec/*.yml` for each commit on the walk list, not just the client code. `git -C .upstream diff "$old" "$new" -- packages/protocol/spec` shows the whole change of the protocol.
 

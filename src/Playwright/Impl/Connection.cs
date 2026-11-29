@@ -22,7 +22,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Playwright.Helpers;
 using Microsoft.Playwright.Protocol;
-using Microsoft.Playwright.Transport;
 using channels = Microsoft.Playwright.Protocol;
 
 namespace Microsoft.Playwright.Impl;
@@ -185,7 +184,7 @@ internal class Connection
     internal Func<object, Task>? OnMessage { get; set; }
 
     /// <summary>
-    /// The thread that handles messages and runs library code for this connection; see <see cref="Transport.Dispatcher"/>.
+    /// The thread that handles messages and runs library code for this connection; see <see cref="Impl.Dispatcher"/>.
     /// </summary>
     internal Dispatcher Dispatcher { get; }
 
@@ -334,7 +333,7 @@ internal class Connection
 
     /// <summary>
     /// Queues a message from the driver. Messages are handled on the dispatcher thread, one at a
-    /// time and in order; see <see cref="Transport.Dispatcher"/>.
+    /// time and in order; see <see cref="Impl.Dispatcher"/>.
     /// </summary>
     // .NET: the transport reads on another thread, so it does not call dispatch() itself. An
     // error that dispatch() throws, for example from an event handler, closes the connection.

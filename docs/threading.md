@@ -1,11 +1,11 @@
 # Threading model
 
-The JS client runs on one event loop: a driver message is handled synchronously, and the promise continuations it resolves run as microtasks before the next message. Library code between two awaits can therefore check a state and subscribe to an event without anything happening in between. The .NET client keeps the JS method bodies, so it restores that property with one **dispatcher thread** per connection (`src/Playwright/Transport/Dispatcher.cs`).
+The JS client runs on one event loop: a driver message is handled synchronously, and the promise continuations it resolves run as microtasks before the next message. Library code between two awaits can therefore check a state and subscribe to an event without anything happening in between. The .NET client keeps the JS method bodies, so it restores that property with one **dispatcher thread** per connection (`src/Playwright/Impl/DotNet/Dispatcher.cs`).
 
 ## How it works
 
 - **One thread, one item at a time.** The dispatcher thread runs driver messages (`Connection.Dispatch`) and all library code. The transport reads and parses on the thread pool and posts each message to the dispatcher. A connection that `BrowserType.ConnectAsync` creates shares the dispatcher of the connection that owns its pipe.
-- **API calls hop on and off.** `Connection.WrapApiCallAsync` posts the body of a public call to the dispatcher, and returns the result on the thread pool. The caller's continuation never runs on the dispatcher thread, and a `SynchronizationContext` that the caller captured is honored as with any other `Task`.
+- **API calls hop on and off.** `ChannelOwner.WrapApiCallAsync` posts the body of a public call to the dispatcher, and returns the result on the thread pool. The caller's continuation never runs on the dispatcher thread, and a `SynchronizationContext` that the caller captured is honored as with any other `Task`.
 - **Microtasks.** A `TaskCompletionSource` that library code awaits is completed with `Dispatcher.Complete` or `Dispatcher.Fail`: after the current item, before the next one. The awaiting code continues inline on the dispatcher thread, because every library `await` uses `ConfigureAwait(false)` and the thread has no `SynchronizationContext`. So a call resumes once the message that completed it has been handled in full: `Page.Load` has fired when `WaitForLoadStateAsync` returns.
 - **Event accessors update a snapshot.** `+=` and `-=` run on the caller's thread and replace the handler list atomically (`ChannelOwner.UpdateEventHandler`), so the dispatcher thread raises either the old list or the new one. For the events that the server sends only while somebody listens, the dispatcher thread alone tells the server, from the handlers as they are when it runs.
 - **Getters read snapshots.** Synchronous getters run on the caller's thread. Scalars (`Url`, `IsClosed`) are single reads. Lists (`Pages`, `Frames`, `ChildFrames`, `Workers`, `Contexts`) are copy-on-write through `Helpers/CopyOnWrite.cs`: a published list is never mutated.
@@ -23,7 +23,7 @@ Where user code runs:
 
 ## Rules of thumb
 
-1. **Wrap public async methods.** A public async method is either a single `SendMessageToServerAsync` call plus parsing of its result, or its whole body is inside `WrapApiCallAsync(async () => ...)`. Private helpers that a public method delegates to are wrapped as well; a nested wrap is inline and free. Put the wrap on the signature line and keep the body at the indentation of a method body, so that wrapping a method does not re-indent it:
+1. **Wrap public async methods.** A public async method is either one channel call (`_channel.ClickAsync(...)`) plus the reading of its result, or its whole body is inside `WrapApiCallAsync(async () => ...)`, or inside `RunOnDispatcherAsync(async () => ...)` where upstream has no wrap. Private helpers that a public method delegates to are wrapped as well; a nested wrap is inline and free. Put the wrap on the signature line and keep the body at the indentation of a method body, so that wrapping a method does not re-indent it:
 
    ```csharp
    public Task CloseAsync(PageCloseOptions? options = default) => WrapApiCallAsync(async () =>
@@ -42,7 +42,7 @@ Where user code runs:
 6. **Hand out copy-on-write lists.** A collection that a getter returns, or that synchronous API enumerates, is replaced with `CopyOnWrite.Add` and `CopyOnWrite.Remove`, never mutated in place.
 7. **Never block the dispatcher thread.** No `.Result`, `.Wait()` or `GetAwaiter().GetResult()` on a Playwright call in library code that may run there.
 8. **Keep `ConfigureAwait(false)` everywhere**, and pass `TaskScheduler.Default` to `ContinueWith` and `StartNew`.
-9. **Clear the API zone around user code.** A call is nested, and stays on the dispatcher thread, when `Connection.ApiZone` is set. User code that runs inside a wrapped body must not inherit it; see `Waiter.CancelWaitOnExceptionAsync`.
+9. **Clear the API zone around user code.** A call is nested, and stays on the dispatcher thread, when `Connection.ApiZone` is set. User code that runs inside a wrapped body must not inherit it; see `Waiter.RunActionAsync` and the listener of `Waiter.WaitForEvent`.
 
 ## What users can rely on
 
