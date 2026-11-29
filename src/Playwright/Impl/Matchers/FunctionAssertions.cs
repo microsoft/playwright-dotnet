@@ -22,8 +22,7 @@ namespace Microsoft.Playwright.Impl;
 
 // Port of toPass() in packages/playwright/src/matchers/matchers.ts.
 // .NET: see LocatorAssertions for what a matcher is here. There is no "Not" for a function.
-// .NET: the class is public for the test framework packages, see AttemptRunner.
-public class FunctionAssertions : IFunctionAssertions
+internal class FunctionAssertions : IFunctionAssertions
 {
     // .NET: there is no expectConfig(). Assertions.SetDefaultExpectToPassTimeout() changes the
     // default timeout for the process, which is 30 seconds where upstream has none.
@@ -55,7 +54,7 @@ public class FunctionAssertions : IFunctionAssertions
     /// Runs one attempt of <see cref="ToPassAsync"/>. A test framework package replaces it to
     /// keep a failed assertion of an attempt that is retried from failing the test.
     /// </summary>
-    public static Func<Func<Task>, Task> AttemptRunner { get; set; } = callback => callback();
+    internal static Func<Func<Task>, Task> AttemptRunner { get; set; } = callback => callback();
 
     internal static void SetDefaultTimeout(float timeout) => _defaultTimeout = timeout;
 

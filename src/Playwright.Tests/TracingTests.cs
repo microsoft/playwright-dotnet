@@ -373,8 +373,8 @@ public class TracingTests : ContextTestEx
         {
             await Expect(traceViewer.ActionTitles).ToHaveTextAsync([
                 new Regex(@"Navigate.*/empty.html"),
-                new Regex(@"Wait for event ""frame.WaitForLoadStateAsync"""),
-                new Regex(@"Wait for event ""frame.WaitForLoadStateAsync"""),
+                new Regex(@"Wait for load state"),
+                new Regex(@"Wait for load state"),
             ]);
         });
     }

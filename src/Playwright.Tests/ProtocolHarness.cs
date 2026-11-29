@@ -26,7 +26,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Playwright.Helpers;
+using Microsoft.Playwright.Impl;
 using Microsoft.Playwright.Protocol;
 using Microsoft.Playwright.Transport;
 using static Microsoft.Playwright.Protocol.ValidatorPrimitives;
@@ -34,16 +34,11 @@ using static Microsoft.Playwright.Protocol.ValidatorPrimitives;
 namespace Microsoft.Playwright.Tests;
 
 /// <summary>
-/// Runs the generated channels (Microsoft.Playwright.Protocol) against a driver, next to
-/// the client that does not use them yet. It starts a driver the way
-/// <see cref="Playwright.CreateAsync"/> does and listens to both directions of the wire:
-/// <list type="bullet">
-/// <item>Every message is validated with the scheme of its type, turned into its protocol
-/// object and back, and compared with what was on the wire. <see cref="Failures"/> lists
-/// what the generated layer could not validate or did not keep.</item>
-/// <item>Every object that the driver creates gets a channel, which sends through the
-/// connection of the client and raises the events of the object.</item>
-/// </list>
+/// Checks the generated channels (Microsoft.Playwright.Protocol) against a driver. It starts
+/// a driver the way <see cref="Playwright.CreateAsync"/> does and listens to both directions
+/// of the wire: every message is validated with the scheme of its type, turned into its
+/// protocol object and back, and compared with what was on the wire. <see cref="Failures"/>
+/// lists what the generated layer could not validate or did not keep.
 /// </summary>
 internal sealed class ProtocolHarness : IDisposable
 {
@@ -52,12 +47,13 @@ internal sealed class ProtocolHarness : IDisposable
     private readonly ConcurrentDictionary<string, (string Type, string Method)> _calls = new();
     private readonly ValidatorContext _toWire;
     private readonly ValidatorContext _fromWire;
-    private readonly Connection _connection;
+
+    // A message is as deep as the value that an evaluate takes or returns.
+    private static readonly JsonSerializerOptions JsonOptions = new() { MaxDepth = 1000 };
     private int _validated;
 
-    private ProtocolHarness(Connection connection)
+    private ProtocolHarness()
     {
-        _connection = connection;
         Bind(string.Empty, "Root");
         _toWire = new() { TChannelImpl = ChannelToWire, Binary = "toBase64", IsUnderTest = () => false };
         _fromWire = new() { TChannelImpl = ChannelFromWire, Binary = "fromBase64", IsUnderTest = () => false };
@@ -78,27 +74,27 @@ internal sealed class ProtocolHarness : IDisposable
     {
         var transport = new StdIOTransport();
         var connection = new Connection();
-        var harness = new ProtocolHarness(connection);
-        connection.OnMessage = (message, keepNulls) =>
+        var harness = new ProtocolHarness();
+        connection.OnMessage = message =>
         {
-            var rawMessage = JsonSerializer.SerializeToUtf8Bytes(message, keepNulls ? connection.DefaultJsonSerializerOptionsKeepNulls : connection.DefaultJsonSerializerOptions);
+            var rawMessage = JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);
             harness.Sent(rawMessage);
             return transport.SendAsync(rawMessage);
         };
         EventHandler<byte[]> onMessageReceived = (_, rawMessage) =>
         {
-            var message = JsonSerializer.Deserialize<PlaywrightServerMessage>(rawMessage, JsonExtensions.DefaultJsonSerializerOptions)!;
+            var message = JsonSerializer.Deserialize<JsonElement>(rawMessage, JsonOptions);
             harness.Received(message);
-            connection.Dispatch(message);
+            connection.PostMessage(message);
         };
-        EventHandler<Exception> onTransportClosed = (_, reason) => connection.DoClose(reason);
+        EventHandler<Exception> onTransportClosed = (_, reason) => connection.Close(reason);
         transport.MessageReceived += onMessageReceived;
         transport.TransportClosed += onTransportClosed;
-        connection.Close += (_, reason) =>
+        connection.Closed += (_, reason) =>
         {
             transport.MessageReceived -= onMessageReceived;
             transport.TransportClosed -= onTransportClosed;
-            connection.OnMessage = null!;
+            connection.OnMessage = null;
             transport.Close(reason);
             transport.Dispose();
         };
@@ -110,23 +106,20 @@ internal sealed class ProtocolHarness : IDisposable
     /// For a connection that somebody else made: the caller passes what it sends to <see cref="Sent"/>
     /// and what it receives to <see cref="Received"/>.
     /// </summary>
-    public static ProtocolHarness Attach(Connection connection) => new(connection);
+    public static ProtocolHarness Attach() => new();
 
     /// <summary>
     /// The channel of an object of the API.
     /// </summary>
     public T Channel<T>(object apiObject)
         where T : Channel
-    {
-        var bound = _byGuid[((ChannelOwner)apiObject).Guid];
-        bound.Channel._object = apiObject;
-        return (T)bound.Channel;
-    }
+        => (T)((ChannelOwner)apiObject)._channel;
 
     /// <summary>
     /// The initializer of an object of the API.
     /// </summary>
-    public T Initializer<T>(object apiObject) => (T)_byGuid[((ChannelOwner)apiObject).Guid].Initializer!;
+    public T Initializer<T>(object apiObject)
+        => (T)apiObject.GetType().GetField("_initializer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(apiObject)!;
 
     public void Dispose() => Playwright?.Dispose();
 
@@ -149,50 +142,50 @@ internal sealed class ProtocolHarness : IDisposable
         Validate($"{bound.Type}.{method} params", () => FindValidator(bound.Type, method, "Params"), message.GetProperty("params").Clone());
     }
 
-    public void Received(PlaywrightServerMessage message)
+    public void Received(JsonElement message)
     {
-        if (message.Id != null)
+        static JsonElement? Property(JsonElement element, string name)
+            => element.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value : null;
+
+        if (Property(message, "id")?.GetString() is { } id)
         {
-            if (!_calls.TryRemove(message.Id, out var call))
+            if (!_calls.TryRemove(id, out var call))
             {
                 return;
             }
-            if (message.Error != null && message.Result == null)
+            if (Property(message, "error") != null && Property(message, "result") == null)
             {
                 var detailsValidator = MaybeFindValidator(call.Type, call.Method, "ErrorDetails");
-                if (detailsValidator != null && message.ErrorDetails != null)
+                if (detailsValidator != null && Property(message, "errorDetails") is { } errorDetails)
                 {
-                    Validate($"{call.Type}.{call.Method} error details", () => detailsValidator, message.ErrorDetails);
+                    Validate($"{call.Type}.{call.Method} error details", () => detailsValidator, errorDetails);
                 }
                 return;
             }
-            Validate($"{call.Type}.{call.Method} result", () => FindValidator(call.Type, call.Method, "Result"), message.Result);
+            Validate($"{call.Type}.{call.Method} result", () => FindValidator(call.Type, call.Method, "Result"), Property(message, "result"));
             return;
         }
 
-        if (message.Method == "__create__")
+        string method = message.GetProperty("method").GetString()!;
+        var @params = Property(message, "params");
+        if (method == "__create__")
         {
-            string type = message.Params.GetProperty("type").GetString()!;
-            var created = Bind(message.Params.GetProperty("guid").GetString()!, type);
-            created.Initializer = Validate($"{type} initializer", () => FindValidator(type, string.Empty, "Initializer"), message.Params.GetProperty("initializer"));
+            string type = @params!.Value.GetProperty("type").GetString()!;
+            Bind(@params.Value.GetProperty("guid").GetString()!, type);
+            Validate($"{type} initializer", () => FindValidator(type, string.Empty, "Initializer"), @params.Value.GetProperty("initializer"));
             return;
         }
-        if (message.Method == "__adopt__" || message.Method == "__dispose__")
+        if (method == "__adopt__" || method == "__dispose__")
         {
             return;
         }
-        if (!_byGuid.TryGetValue(message.Guid, out var bound))
+        string guid = message.GetProperty("guid").GetString()!;
+        if (!_byGuid.TryGetValue(guid, out var bound))
         {
-            Failures.Enqueue($"{message.Method} is an event of {message.Guid}, which the driver did not create");
+            Failures.Enqueue($"{method} is an event of {guid}, which the driver did not create");
             return;
         }
-        JsonElement? @params = message.Params.ValueKind == JsonValueKind.Undefined ? null : message.Params;
-        bool valid = true;
-        object? validated = Validate($"{bound.Type}.{message.Method} event", () => FindValidator(bound.Type, message.Method, "Event"), @params, () => valid = false);
-        if (valid)
-        {
-            bound.Channel.Emit(message.Method, validated);
-        }
+        Validate($"{bound.Type}.{method} event", () => FindValidator(bound.Type, method, "Event"), @params);
     }
 
     private static string Normalize(JsonElement? json)
@@ -249,14 +242,9 @@ internal sealed class ProtocolHarness : IDisposable
 
     private Bound Bind(string guid, string type)
     {
+        // The channels of the harness stand for the objects in a message that it validates.
+        // The channels that send and raise events are the ones of the client.
         var channel = Protocol.Channel.Create(type);
-        // What ChannelOwner._createChannel() does upstream, over the connection of the current client.
-        channel._call = async (method, @params, options) =>
-        {
-            var validatedParams = (Dictionary<string, object?>?)FindValidator(type, method, "Params")(@params, string.Empty, _toWire);
-            var result = await _connection.GetObject(guid).SendMessageToServerAsync(method, validatedParams, keepNulls: true, timeout: (float)options.Timeout);
-            return FindValidator(type, method, "Result")(result, string.Empty, _fromWire);
-        };
         var bound = new Bound(guid, type, channel);
         _byGuid[guid] = bound;
         _byChannel[channel] = bound;
@@ -266,7 +254,7 @@ internal sealed class ProtocolHarness : IDisposable
     /// <summary>
     /// Validates what was on the wire, and checks that the protocol object keeps all of it.
     /// </summary>
-    private object? Validate(string what, Func<Validator> findValidator, JsonElement? json, Action? failed = null)
+    private void Validate(string what, Func<Validator> findValidator, JsonElement? json)
     {
         Interlocked.Increment(ref _validated);
         Validated.AddOrUpdate(what, 1, (_, count) => count + 1);
@@ -288,13 +276,10 @@ internal sealed class ProtocolHarness : IDisposable
                 int from = Math.Max(0, at - 80);
                 Failures.Enqueue($"{what}: ...{Clip(expected, from, at + 40)} came back as ...{Clip(actual, from, at + 40)}");
             }
-            return validated;
         }
         catch (Exception e)
         {
             Failures.Enqueue($"{what}: {e.GetType().Name}: {e.Message} in {Clip(Normalize(json), 0, 300)}");
-            failed?.Invoke();
-            return null;
         }
     }
 
@@ -321,7 +306,6 @@ internal sealed class ProtocolHarness : IDisposable
             {
                 throw new ValidationException($"{path}: expected channel {Names(names)}");
             }
-            bound.Channel._object ??= _connection.GetObject(bound.Guid);
             return bound.Channel;
         }
         throw new ValidationException($"{path}: expected channel {Names(names)}");
@@ -334,7 +318,5 @@ internal sealed class ProtocolHarness : IDisposable
         public string Type { get; } = type;
 
         public Channel Channel { get; } = channel;
-
-        public object? Initializer { get; set; }
     }
 }

@@ -223,8 +223,8 @@ public class PageWaitForNavigationTests : PageTestEx
         {
             UrlFunc = (url) =>
             {
-                var query = new Uri(url).Query.ParseQueryString();
-                return query.ContainsKey("foo") && query["foo"] == "bar";
+                var query = System.Web.HttpUtility.ParseQueryString(new Uri(url).Query);
+                return query["foo"] == "bar";
             }
         }).ContinueWith(t => response3 = t.Result);
 

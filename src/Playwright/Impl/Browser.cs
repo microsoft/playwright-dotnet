@@ -29,6 +29,8 @@ internal class Browser : ChannelOwner<channels.BrowserChannel, channels.BrowserI
     internal List<BrowserContext> _contexts = new();
     private volatile bool _isConnected = true;
     private readonly ManualPromise<bool> _closedPromise;
+    // .NET: the driver is another process, and its browsers are gone when the connection to it closes.
+    private readonly EventHandler<Exception>? _onConnectionClosed;
     internal bool _shouldCloseConnectionOnClose;
     internal BrowserType _browserType = null!;
     private BrowserTypeLaunchOptions _options = new();
@@ -56,6 +58,11 @@ internal class Browser : ChannelOwner<channels.BrowserChannel, channels.BrowserI
             _closedPromise.Resolve(true);
         };
         Disconnected += onDisconnected;
+        if (!_connection.IsRemote())
+        {
+            _onConnectionClosed = (_, _) => DidClose();
+            _connection.Closed += _onConnectionClosed;
+        }
     }
 
     public event EventHandler<IBrowserContext>? Context;
@@ -247,6 +254,14 @@ internal class Browser : ChannelOwner<channels.BrowserChannel, channels.BrowserI
 
     internal void DidClose()
     {
+        if (_onConnectionClosed != null)
+        {
+            if (!_isConnected)
+            {
+                return;
+            }
+            _connection.Closed -= _onConnectionClosed;
+        }
         _isConnected = false;
         Disconnected?.Invoke(this, this);
     }

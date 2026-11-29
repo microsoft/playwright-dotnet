@@ -155,7 +155,7 @@ internal sealed class SocksProxy
         {
             socket.Close();
         }
-        _server.Stop();
+        SafeAccept.Stop(_server);
         await Task.CompletedTask.ConfigureAwait(false);
     }
 

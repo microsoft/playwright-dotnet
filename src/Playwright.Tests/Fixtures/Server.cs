@@ -227,7 +227,7 @@ public sealed class Server
     {
         _stopped = true;
         Reset();
-        _listener.Stop();
+        SafeAccept.Stop(_listener);
         await Task.CompletedTask.ConfigureAwait(false);
     }
 

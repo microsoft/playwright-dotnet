@@ -221,7 +221,7 @@ public sealed class TestProxy
         {
             socket.Close();
         }
-        _listener.Stop();
+        SafeAccept.Stop(_listener);
         await Task.CompletedTask.ConfigureAwait(false);
     }
 

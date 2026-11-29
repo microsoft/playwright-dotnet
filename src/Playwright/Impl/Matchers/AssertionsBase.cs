@@ -32,8 +32,7 @@ internal class ExpectMetaInfo
     public bool IsNot { get; set; }
 }
 
-// .NET: the class is public for the test framework packages, which set the default timeout.
-public class AssertionsBase
+internal class AssertionsBase
 {
     // .NET: there is no expectConfig(). Assertions.SetDefaultExpectTimeout() changes the
     // default timeout for the process.

@@ -22,15 +22,14 @@
  * SOFTWARE.
  */
 
-using Microsoft.Playwright.Core;
+using Microsoft.Playwright.Impl;
 using Microsoft.Playwright.Protocol;
 
 namespace Microsoft.Playwright.Tests;
 
 /// <summary>
-/// The generated channels (Microsoft.Playwright.Protocol) against a real driver. The
-/// client does not use them yet, so <see cref="ProtocolHarness"/> connects them to a
-/// driver of its own.
+/// The generated channels (Microsoft.Playwright.Protocol) against a real driver.
+/// <see cref="ProtocolHarness"/> starts a driver of its own and validates every message.
 /// </summary>
 public class ProtocolChannelsTests : PlaywrightTestEx
 {

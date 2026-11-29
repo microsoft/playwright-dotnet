@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-using Microsoft.Playwright.Core;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright.Tests;
 
@@ -167,7 +167,7 @@ public class PageAddLocatorHandlerTests : PageTestEx
             window.setupAnnoyingInterstitial('mouseover', 1);
         }");
         var error = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.Locator("#target").ClickAsync());
-        StringAssert.Contains(DriverMessages.TargetClosedExceptionMessage, error.Message);
+        StringAssert.Contains(Errors.TargetClosedErrorMessage, error.Message);
     }
 
     [PlaywrightTest("page-add-locator-handler.spec.ts", "should throw when handler times out")]

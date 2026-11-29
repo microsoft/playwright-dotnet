@@ -207,7 +207,7 @@ internal static class UrlMatch
         return GlobToRegexPattern(glob);
     }
 
-    private static string? ToWebSocketBaseUrl(string? baseURL)
+    internal static string? ToWebSocketBaseUrl(string? baseURL)
     {
         // Allow http(s) baseURL to match ws(s) urls. Schemes are case-insensitive,
         // same as elsewhere in this file, so 'HTTP://...' should be rewritten too.

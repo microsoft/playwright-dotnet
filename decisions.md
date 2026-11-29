@@ -194,10 +194,10 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
 
 ## Matchers
 
-- `AssertionsBase` and `FunctionAssertions` are public, because the NUnit, MSTest and xUnit
-  packages call `AssertionsBase.SetDefaultTimeout()` and set
-  `FunctionAssertions.AttemptRunner`, the function that runs one attempt of `ToPassAsync()`.
-  Their other members are internal.
+- `AssertionsBase` and `FunctionAssertions` are internal, as in the old client. The NUnit,
+  MSTest and xUnit packages call `AssertionsBase.SetDefaultTimeout()` and set
+  `FunctionAssertions.AttemptRunner`, the function that runs one attempt of `ToPassAsync()`,
+  through the `InternalsVisibleTo` items of `Playwright.csproj`.
 - A matcher is `CallMatcherAsStepAsync(name, info, state => ...)` around the upstream body.
   The message of a failure has the layout of `matcherHint.ts`, in the .NET form that
   `src/Playwright.Tests/AGENTS.md` describes. No diff is printed: where upstream prints one,
@@ -252,59 +252,59 @@ out, `ConfigureAwait(false)` and `[MethodImpl]` have no mark.
   `(?i)`, into flags, and writes the flags in the order `ism`.
 - A storage state string has no indentation, from a context and from a request context.
 - A frame of a call location has no function name.
+- A browser of the connection to the driver is disconnected when that connection closes:
+  `IsConnected` is false and `Disconnected` fires after `Playwright.Dispose()` or when the
+  driver exits (#3285). No test pins this one. A browser of `ConnectAsync()` is as upstream.
 
 ## Verified
 
-The tests were not changed. They were compiled against `Impl/` in a scratch project outside
-of the repository, with the sources of `Microsoft.Playwright.NUnit` in the same assembly and
-shims for the members listed under "Open". Five test files that need more than a shim were
-left out: `ProtocolHarness.cs`, `ProtocolChannelsTests.cs`, `ExtensionTests.cs`,
-`InterceptionTests.cs` and `PageWaitForLoadStateTests.cs`. Each run is 5929 tests on macOS.
+The packages and the tests are on `Impl/`: `dotnet build ./src` has no errors, and
+`dotnet format ./src/ --verify-no-changes` has nothing to change. The 98 tests of
+`src/Playwright.TestingHarnessTest/` pass: they run the NUnit, MSTest and xUnit packages.
 
-| Browser | Passed | Failed | Beyond the three under "Open" |
-|---|---|---|---|
-| Chromium | 5750 | 5 | `ShouldPlayAudio`, `ConnectOverCdpTests.ShouldConnectWhenAnExistingPageHasBeenDiscarded` |
-| Firefox | 5534 | 11 | `ShouldPlayAudio`, three viewport tests, four old `ClientCertificatesTests` |
-| WebKit | 5234 | 340 | the tests that click, hover, drag or use the wheel |
+Each run of `src/Playwright.Tests/` is 5949 tests on macOS:
 
-The failures beyond the three are from the machine, which ran with its lid closed, and not
-from the port:
+| Browser | Passed | Failed | Skipped | The failures |
+|---|---|---|---|---|
+| Chromium | 5774 | 1 | 174 | `ConnectOverCdpTests.ShouldConnectWhenAnExistingPageHasBeenDiscarded` |
+| Firefox | 5557 | 7 | 385 | four old `ClientCertificatesTests`, two viewport tests, `ShouldWaitForNetworkidleToSucceedNavigation` |
+| WebKit | 5590 | 3 | 356 | `ShouldRejectNavigationWhenBrowserCloses` of `run-server`, two wheel tests |
 
-- The Chromium two passed in an earlier run with the display on. One plays audio, the other
-  is headed.
-- The Firefox viewport tests pass when they run alone. The four `ClientCertificatesTests`
-  navigate to an origin that asks for a client certificate and has none configured: the
-  Node.js client of `.upstream/` times out on the same navigation on this machine.
-- In WebKit no click reaches the page with the lid closed: the Node.js client fails
-  `page.click()` on a button in the same way. The same 337 tests passed in a WebKit run of the
-  build before the review fixes (5567 passed, 7 failed: the three, audio, two wheel tests and
-  one that another run disturbed). They are **not verified on the final build** and need one
-  more WebKit run with the display on.
+None of them is traced to the port:
 
-`dotnet build src/Playwright` has no warnings. `dotnet build ./src` fails in the five
-packages (`Playwright.NUnit`, `MSTest`, `MSTest.v4`, `Xunit`, `Xunit.v3`), each on its
-`using Microsoft.Playwright.Core;`, see "Open".
+- The Chromium one is headed. The Node.js client of `.upstream/` times out on the same test
+  on this machine, in the same click on `chrome://discards`.
+- The four `ClientCertificatesTests` navigate to an origin that asks for a client
+  certificate and has none configured: the Node.js client of `.upstream/` times out on the
+  same navigation on this machine. This was checked on an earlier build and not again.
+- The two Firefox viewport tests, the network idle test and the two WebKit wheel tests pass
+  when they run alone.
+- `Library.BrowsertypeConnectTests+Describe("run-server").ShouldRejectNavigationWhenBrowserCloses`
+  fails in WebKit in some runs, 5 of about 80. The body of the test passes and the messages of
+  the client are the same as in a run that passes. The teardown waits for `cli.js run-server`
+  to exit after its SIGINT, and the process stays alive. The Node.js client passes the test
+  40 times of 40, and a `run-server` that Node.js starts exits on a SIGINT at any delay after
+  the browser closed. Not found: why the one that the .NET fixture starts does not.
+
+What the wiring changed outside of `Impl/`:
+
+- `Playwright.csproj` has an `InternalsVisibleTo` item per package, see "Matchers".
+- `ProtocolHarness.cs` validates the messages of a session next to an `Impl.Connection`, and
+  no longer dispatches them itself: `Connection.Dispatch()` validates too.
+- `TracingTests.ShouldDisplayWaitForLoadStateEvenIfDidNotWaitForIt` expects the upstream
+  title, `Wait for load state`.
+- `Fixtures/SafeAccept.cs` has `Stop(listener)`. On macOS `TcpListener.Stop()` never returns
+  while a blocking accept waits on a listener that has not accepted a connection yet. A test
+  that failed stops the servers of the worker, so the second failure of a run made the run
+  hang. `Stop()` connects once to end that accept.
+- `UrlMatch.ToWebSocketBaseUrl` is internal, for `InterceptionTests`.
 
 ## Open
 
-- `TracingTests.ShouldDisplayWaitForLoadStateEvenIfDidNotWaitForIt` expects the old title
-  `Wait for event "frame.WaitForLoadStateAsync"`. The port gives the upstream title, `Wait for
-  load state`, as the upstream test expects.
-- What the packages and the tests still take from the old namespaces, and where it is now:
-
-  | Old | Now |
-  |---|---|
-  | `Core.AssertionsBase.SetDefaultTimeout` (NUnit, MSTest, xUnit packages) | `Impl.AssertionsBase.SetDefaultTimeout` |
-  | `Core.FunctionAssertions.AttemptRunner` (NUnit package) | `Impl.FunctionAssertions.AttemptRunner` |
-  | `Core.DriverMessages.TargetClosedExceptionMessage` (`PageAddLocatorHandlerTests`) | `Impl.Errors.TargetClosedErrorMessage` |
-  | `Core.Frame`, `frame._connection.Dispatcher` (`PageWaitForLoadStateTests`) | `Impl.Frame`, the same members |
-  | `Helpers.URLMatch` (`InterceptionTests`) | `Impl.UrlMatch.UrlMatches`, `GlobToRegexPattern`; `ToWebSocketBaseUrl` is private, as upstream |
-  | `Helpers` extensions `GetInlineFlags`, `GetSourceAndFlags` (`ExtensionTests`) | `Impl.Conversions.GetSourceAndFlags`; there is no `GetInlineFlags` |
-  | `Helpers` extensions `IsNegativeZero`, `ParseQueryString` (`JSHandlePropertiesTests`, `PageWaitForNavigationTests`) | gone, the library does not need them |
-  | `Transport.Connection`, `PlaywrightServerMessage` (`ProtocolHarness`, `ProtocolChannelsTests`) | `Impl.Connection`; a message is a `JsonElement` in `Dispatch()` and a dictionary in `OnMessage` |
-
-- The two `CLITests` that run `playwright.ps1` were not run: the scratch project has no such
-  file in its output.
+- The test fixture of the `run-server` kind, see "Verified".
+- Three old tests leave a browser open until the driver exits: the ones that launch at
+  `DownloadsPathTests.cs:93` and `:115`, and one of `DefaultBrowserContext1Tests` through
+  `LaunchPersistentAsync`.
 - `CLAUDE.md`, `docs/`, `rewrite.md`, `src/Playwright.Tests/AGENTS.md` and the skills still
   describe `Core/`. `docs/porting.md` section 9 describes the old wording of an assertion
   failure.

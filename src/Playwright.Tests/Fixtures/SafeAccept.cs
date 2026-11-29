@@ -22,6 +22,7 @@
  * SOFTWARE.
  */
 
+using System.Net;
 using System.Net.Sockets;
 
 namespace Microsoft.Playwright.Tests.Fixtures;
@@ -36,4 +37,32 @@ internal static class SafeAccept
     /// </summary>
     public static Task<TcpClient> AcceptAsync(TcpListener listener) =>
         Task.Factory.StartNew(listener.AcceptTcpClient, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+    /// <summary>
+    /// Stops a listener that <see cref="AcceptAsync"/> is accepting on. On macOS <c>Stop()</c> waits for the
+    /// blocking accept, forever when the listener has not accepted a connection yet. A connection ends that accept.
+    /// </summary>
+    public static void Stop(TcpListener listener)
+    {
+        try
+        {
+            var endpoint = (IPEndPoint)listener.LocalEndpoint;
+            var address = endpoint.Address;
+            if (address.Equals(IPAddress.IPv6Any))
+            {
+                address = IPAddress.IPv6Loopback;
+            }
+            else if (address.Equals(IPAddress.Any))
+            {
+                address = IPAddress.Loopback;
+            }
+            using var client = new TcpClient(address.AddressFamily);
+            client.Connect(address, endpoint.Port);
+        }
+        catch (Exception)
+        {
+            // The listener is not listening.
+        }
+        listener.Stop();
+    }
 }
