@@ -514,12 +514,28 @@ internal class Locator : ILocator
         return new Locator(_frame, _selector + " >> internal:describe=" + StringUtils.JsonStringify(description));
     }
 
+    // .NET: locatorCustomDescription() upstream parses the selector and reads its last part.
+    // Describe() is what adds that part, so the end of the selector is enough.
+    private static readonly Regex _descriptionRegex = new(" >> internal:describe=(\"(?:[^\"\\\\]|\\\\.)*\")\\z");
+
     public string? Description
     {
         get
         {
-            string? description = LocatorGenerators.LocatorCustomDescription(_selector);
-            return string.IsNullOrEmpty(description) ? null : description;
+            var match = _descriptionRegex.Match(_selector);
+            if (!match.Success)
+            {
+                return null;
+            }
+            try
+            {
+                string? description = JsonSerializer.Deserialize<string>(match.Groups[1].Value);
+                return string.IsNullOrEmpty(description) ? null : description;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
     }
 
@@ -1007,6 +1023,10 @@ internal class Locator : ILocator
 
 internal class FrameLocator : IFrameLocator
 {
+    // .NET: kAnyFrameSelector of selectorParser.ts, the one thing of it that the client needs.
+    // Matches in any frame of the subtree, instead of the frame itself. Only allowed as the first token.
+    internal const string AnyFrameSelector = "internal:control=any-frame";
+
     private readonly Frame _frame;
     private readonly string _frameSelector;
 
@@ -1018,7 +1038,7 @@ internal class FrameLocator : IFrameLocator
 
     private string ChildSelector(string selector)
     {
-        if (_frameSelector == SelectorParser.AnyFrameSelector)
+        if (_frameSelector == AnyFrameSelector)
         {
             return _frameSelector + " >> " + selector;
         }
@@ -1146,7 +1166,7 @@ internal class FrameLocator : IFrameLocator
 
     private string NthSelector(string nth)
     {
-        if (_frameSelector == SelectorParser.AnyFrameSelector)
+        if (_frameSelector == AnyFrameSelector)
         {
             throw new PlaywrightException("Selecting the nth frame is not allowed on frameLocator().");
         }

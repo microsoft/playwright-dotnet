@@ -1297,7 +1297,8 @@ internal class RouteHandler
 internal class RawHeaders
 {
     private readonly List<channels.NameValue> _headersArray;
-    private readonly MultiMap<string, string> _headersMap = new();
+    // .NET: a lookup is the MultiMap of upstream.
+    private readonly ILookup<string, string> _headersMap;
 
     internal static RawHeaders FromHeadersObjectLossy(IEnumerable<KeyValuePair<string, string>> headers)
     {
@@ -1308,10 +1309,7 @@ internal class RawHeaders
     internal RawHeaders(List<channels.NameValue> headers)
     {
         _headersArray = headers;
-        foreach (var header in headers)
-        {
-            _headersMap.Set(header.Name.ToLowerInvariant(), header.Value);
-        }
+        _headersMap = headers.ToLookup(header => header.Name.ToLowerInvariant(), header => header.Value);
     }
 
     internal string? Get(string name)
@@ -1326,13 +1324,13 @@ internal class RawHeaders
 
     internal List<string> GetAll(string name)
     {
-        return _headersMap.Get(name.ToLowerInvariant()).ToList();
+        return _headersMap[name.ToLowerInvariant()].ToList();
     }
 
     internal Dictionary<string, string> Headers()
     {
         var result = new Dictionary<string, string>();
-        foreach (string name in _headersMap.Keys())
+        foreach (string name in _headersMap.Select(values => values.Key))
         {
             result[name] = Get(name)!;
         }

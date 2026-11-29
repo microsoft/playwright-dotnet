@@ -655,7 +655,7 @@ internal class Frame : ChannelOwner<channels.FrameChannel, channels.FrameInitial
 
     public IFrameLocator FrameLocator(string? selector = default)
     {
-        return new FrameLocator(this, selector == null ? SelectorParser.AnyFrameSelector : selector);
+        return new FrameLocator(this, selector == null ? Impl.FrameLocator.AnyFrameSelector : selector);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

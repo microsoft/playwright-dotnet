@@ -29,7 +29,7 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
 | `packages/utils/x.ts` | `Impl/Utils/X.cs` |
 | `packages/protocol/src/serializers.ts` | `Impl/Protocol/Serializers.cs` |
 | `packages/playwright/src/matchers/` | `Impl/Matchers/` |
-| nothing | `Impl/DotNet/`: code that only .NET needs (`Conversions.cs`, `ValueConverter.cs`, ...) |
+| nothing | `Impl/DotNet/`: code that only .NET needs (`Conversions.cs`, `ValueConverter.cs`, `FormData.cs`) |
 
 - Every file is in the namespace `Microsoft.Playwright.Impl`, whatever its directory.
 - A file starts with the license header of its upstream file, as a `/* */` comment: `/**`
@@ -202,8 +202,10 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
   The message of a failure has the layout of `matcherHint.ts`, in the .NET form that
   `src/Playwright.Tests/AGENTS.md` describes. No diff is printed: where upstream prints one,
   the `Expected:` and `Received:` lines have the two values.
-- A value in a message is printed as its JavaScript value, by a port of the `stringify` of
-  `jest-matcher-utils` (`MatcherUtils.cs`).
+- A value in a message is printed as its JavaScript value, on one line (`MatcherUtils.cs`):
+  a scalar as `pretty-format` prints it, an array as `["R", "G"]`, an object as `{"a": 1}`.
+  `pretty-format` itself is not ported: no limit on the number of items, no sorting of the
+  keys, no dots for trailing spaces.
 - Every attempt of `ToPassAsync()` runs on the thread pool, through
   `FunctionAssertions.AttemptRunner`.
 - Not ported: `toHaveURL` with a predicate, snapshots and screenshots, steps, `soft`, `poll`,
@@ -229,6 +231,10 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
   everything else that only a member reaches that the .NET API does not have. The objects
   that the driver creates for Android and Electron get a `DummyChannelOwner`.
 - `eventEmitter.ts`, `types.ts` (the options are the classes of the API).
+- `selectorParser.ts` and `locatorGenerators.ts`. The client only builds selectors.
+  `Locator.Description` reads the part that `Describe()` added from the end of the selector
+  with a regular expression, and `kAnyFrameSelector` is `FrameLocator.AnyFrameSelector`.
+- `multimap.ts`: `RawHeaders` keeps its headers in an `ILookup`.
 - `toImpl`, raw buffers, the `headers` of a connection.
 
 ## Marks
