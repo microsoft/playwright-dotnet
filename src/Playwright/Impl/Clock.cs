@@ -45,13 +45,13 @@ internal class Clock : IClock
     {
         // .NET: "options.time" is three properties. Time and TimeString are both the string.
         (double? TimeNumber, string? TimeString) time = default;
-        if (options?.Time != null)
-        {
-            time = ParseTime(options.Time);
-        }
-        else if (options?.TimeString != null)
+        if (options?.TimeString != null)
         {
             time = ParseTime(options.TimeString);
+        }
+        else if (options?.Time != null)
+        {
+            time = ParseTime(options.Time);
         }
         else if (options?.TimeDate != null)
         {

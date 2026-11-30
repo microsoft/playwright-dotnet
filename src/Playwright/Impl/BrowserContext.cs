@@ -851,6 +851,7 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
             waiter.RejectOnEvent(this, Events.BrowserContext.Close, () => new TargetClosedException(EffectiveCloseReason()));
         }
         var result = await waiter.WaitForEventAsync(this, @event, predicate, action).ConfigureAwait(false);
+        await waiter.WaitForActionAsync().ConfigureAwait(false);
         waiter.Dispose();
         return result;
     });
@@ -979,9 +980,9 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
     // is read on the thread pool: the caller switches back to the dispatcher thread.
     private static async Task<channels.BrowserNewContextParamsStorageState> PrepareStorageStateAsync(string? storageState, string? storageStatePath)
     {
-        if (string.IsNullOrEmpty(storageStatePath))
+        if (storageState != null && string.IsNullOrEmpty(storageStatePath))
         {
-            return ParseStorageState(storageState!);
+            return ParseStorageState(storageState);
         }
         string json;
         try

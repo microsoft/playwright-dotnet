@@ -1,14 +1,12 @@
 /*
  * MIT License
  *
- * Copyright (c) 2020 Darío Kondratiuk
- * Copyright (c) 2020 Meir Blachman
- * Modifications copyright (c) Microsoft Corporation.
+ * Copyright (c) Microsoft Corporation.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
  * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
  * copies of the Software, and to permit persons to whom the Software is
  * furnished to do so, subject to the following conditions:
  *
@@ -225,6 +223,7 @@ internal class Frame : ChannelOwner<channels.FrameChannel, channels.FrameInitial
 
                 var request = navigatedEvent.NewDocument != null ? Request.FromNullable(navigatedEvent.NewDocument.Request) : null;
                 IResponse? response = request != null ? await waiter.WaitForPromiseAsync(request.FinalRequest().InternalResponseAsync()).ConfigureAwait(false) : null;
+                await waiter.WaitForActionAsync().ConfigureAwait(false);
                 waiter.Dispose();
                 return response;
             },
@@ -764,28 +763,28 @@ internal class Frame : ChannelOwner<channels.FrameChannel, channels.FrameInitial
     // .NET: the union of the values is six overloads. A single value that is null is the null
     // of upstream, which selects nothing.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(string selector, string values, FrameSelectOptionOptions? options = default)
-        => SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values == null ? null : new[] { values }), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(string selector, string values, FrameSelectOptionOptions? options = default)
+        => await SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values == null ? null : new[] { values }), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(string selector, IElementHandle values, FrameSelectOptionOptions? options = default)
-        => SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values == null ? null : new[] { values }), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(string selector, IElementHandle values, FrameSelectOptionOptions? options = default)
+        => await SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values == null ? null : new[] { values }), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(string selector, SelectOptionValue values, FrameSelectOptionOptions? options = default)
-        => SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values == null ? null : new[] { values }), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(string selector, SelectOptionValue values, FrameSelectOptionOptions? options = default)
+        => await SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values == null ? null : new[] { values }), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(string selector, IEnumerable<string> values, FrameSelectOptionOptions? options = default)
-        => SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(string selector, IEnumerable<string> values, FrameSelectOptionOptions? options = default)
+        => await SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(string selector, IEnumerable<IElementHandle> values, FrameSelectOptionOptions? options = default)
-        => SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(string selector, IEnumerable<IElementHandle> values, FrameSelectOptionOptions? options = default)
+        => await SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(string selector, IEnumerable<SelectOptionValue> values, FrameSelectOptionOptions? options = default)
-        => SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(string selector, IEnumerable<SelectOptionValue> values, FrameSelectOptionOptions? options = default)
+        => await SelectOptionAsync(selector, ElementHandle.ConvertSelectOptionValues(values), options).ConfigureAwait(false);
 
     // .NET: "values" is what convertSelectOptionValues() returns. Its options are the ones of
     // the params of ElementHandle.selectOption, another class of the protocol, so they are copied.
@@ -970,7 +969,7 @@ internal class Frame : ChannelOwner<channels.FrameChannel, channels.FrameInitial
                         throw;
                     }
                     var received = details.Received != null
-                        ? new ExpectResultReceived
+                        ? new ExpectReceived
                         {
                             Value = details.Received.Value != null ? JSHandle.ParseResult<object>(details.Received.Value) : null,
                             AriaSnapshot = details.Received.AriaSnapshot,
@@ -1039,7 +1038,7 @@ internal class FrameExpectOptions
     public string? Title { get; set; }
 }
 
-internal class ExpectResultReceived
+internal class ExpectReceived
 {
     public object? Value { get; set; }
 
@@ -1050,7 +1049,7 @@ internal class ExpectResult
 {
     public bool Matches { get; set; }
 
-    public ExpectResultReceived? Received { get; set; }
+    public ExpectReceived? Received { get; set; }
 
     public string[]? Log { get; set; }
 

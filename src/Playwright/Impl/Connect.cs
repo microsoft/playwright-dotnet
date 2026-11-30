@@ -98,7 +98,8 @@ internal static class Connect
                 if (remotePlaywright._initializer.PreLaunchedBrowser == null)
                 {
                     connection.Close();
-                    throw new PlaywrightException("Malformed endpoint. Did you use BrowserType.launchServer method?");
+                    // .NET: an ArgumentException, as before the port.
+                    throw new ArgumentException("Malformed endpoint. Did you use BrowserType.launchServer method?");
                 }
                 // .NET: "playwright.selectors = playwright.selectors" upstream assigns the property to
                 // itself, which C# does not compile. The browser gets its selectors from the browser

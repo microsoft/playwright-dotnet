@@ -7,7 +7,7 @@ Help the user roll to a new version of Playwright.
 ../../../ROLLING.md contains general instructions and scripts.
 See also [CLAUDE.md](../../../CLAUDE.md) for build, test, and architecture details.
 
-`DriverVersion` in `src/Common/Version.props` holds one `microsoft/playwright` commit. `.upstream/` (gitignored) is a full clone of `microsoft/playwright` at that commit. The driver is built from it, the API and the transport channels are generated from it, and the hand-written client ports its JS client. A roll moves `DriverVersion` from the old commit to the new one, and ports the diff between the two. Do not commit, branch or edit in `.upstream/`.
+`DriverVersion` in `src/Common/Version.props` holds one `microsoft/playwright` commit. `.upstream/` (gitignored) is a full clone of `microsoft/playwright` at that commit. The driver is built from it, the API and the protocol channels are generated from it, and the hand-written client ports its JS client. A roll moves `DriverVersion` from the old commit to the new one, and ports the diff between the two. Do not commit, branch or edit in `.upstream/`.
 
 Roll to the ref that the user names: a branch (`main`, `release-1.66`), a tag (`v1.66.0`) or a commit. Without one, roll to `main`.
 
@@ -25,13 +25,24 @@ Afterwards, walk through the upstream changes that affect the .NET client and po
 
 ## Determining what to port
 
-List the upstream commits between `$old` and `$new` that touched a client-relevant path. The paths cover everything that can change the public .NET surface or the wire protocol:
+`src/Playwright/Impl/` is a line-by-line port, so every change to a ported upstream file is mirrored in its `.cs` file, also a refactoring that changes no API. Start from the files that changed between `$old` and `$new`:
+
+```bash
+git -C .upstream diff --stat "$old" "$new" -- packages/playwright-core/src/client packages/isomorphic packages/utils \
+  packages/protocol/src packages/playwright/src/matchers utils/generate_channels.js
+```
+
+Section 1 of [docs/porting.md](../../../docs/porting.md) maps a file to its port: `client/page.ts` is `Impl/Page.cs`, `isomorphic/urlMatch.ts` is `Impl/Isomorphic/UrlMatch.cs`, `utils/generate_channels.js` is `utils/generate_dotnet_channels.js`. For each file that has a port, read `git -C .upstream diff "$old" "$new" -- <file>` and make the same change in the same method of the port. A file without a port (section 13 of porting.md) is skipped.
+
+Then list the upstream commits between `$old` and `$new` that touched a client-relevant path, for the docs, the protocol and the reason of each change. The paths cover everything that can change the .NET client:
 
 - `docs/src/api/` — the source of truth for `api.json`. Method/option additions, removals, and `langs:` filter changes flow from here.
 - `packages/playwright-core/src/client/` — the JS client implementation that the .NET client mirrors.
 - `packages/isomorphic/` — selector engines, locator generation/parsing, and aria-snapshot logic shared between client and server. Changes here can affect client-side helpers like `getByRoleSelector`.
-- `packages/playwright/src/matchers/matchers.ts` — assertion-method definitions. Changes here usually correspond to new options on `LocatorAssertions` / `PageAssertions`.
+- `packages/utils/crypto.ts`, `debug.ts`, `debugLogger.ts`, `stackTrace.ts` — the utilities that the client uses, ported in `Impl/Utils/` and `Impl/Errors.cs`.
+- `packages/playwright/src/matchers/` — the assertions, ported in `Impl/Matchers/`. A change to `matchers.ts` usually corresponds to new options on `LocatorAssertions` / `PageAssertions`.
 - `packages/protocol/spec/**.yml` — the wire protocol schema. Method/event additions, parameter renames, and result-shape changes affect what the .NET implementation classes need to send/receive.
+- `packages/protocol/src/serializers.ts`, `validatorPrimitives.ts` and `utils/generate_channels.js` — ported in `Impl/Protocol/` and `utils/generate_dotnet_channels.js`.
 
 ```bash
 ./build.sh --changes            # since DriverVersion at HEAD, oldest first
@@ -42,7 +53,7 @@ Walk that list top-to-bottom. For each commit:
 1. Read the commit (`git -C .upstream show <sha>`) to see what client/protocol/docs changed.
 2. If it's JS-internal (bundling, dispatcher conventions, electron, mcp, dashboard, trace-viewer, test-runner) — skip.
 3. If it touches `docs/src/api/` or types, check `langs:` annotations — features marked with languages other than "csharp" do not apply.
-4. If it adds/changes a public API method or option that applies to .NET, port it. The 'build.sh --roll' already regenerated the types/options, so we usually only need to update the implementation.
+4. If it adds/changes a public API method or option that applies to .NET, port it. The 'build.sh --roll' already regenerated the types/options, so we usually only need to update the implementation. A change to a ported file is ported also when it changes no API.
 5. Watch for follow-up reverts — a "feat: X" commit might be undone by a later "Revert X". Check whether the change still exists in `.upstream/` before porting.
 6. Maintain a running notes file (e.g. `/tmp/roll-notes.md`) listing each upstream PR as ported / skipped / verified-already-supported, with a one-line reason. This file becomes the body of the eventual PR.
 7. Do not forget to port tests that cover .NET-relevant changes. At least one test per every API method/option to excercise the new code paths. Some server-side implementation tests are not needed in this port.
@@ -108,4 +119,4 @@ Run as a background task — don't block the conversation on it. For each failur
 - When running git commands against the upstream repo, always use `git -C .upstream <subcommand>` instead of `cd .upstream && git <subcommand>`.
 - `.upstream/ is not at <commit>`: run `./build.sh --build-driver`. It checks out `DriverVersion` and builds the driver again when the commit changed.
 - `.upstream has local changes`: see them with `git -C .upstream status`, and discard them.
-- `./build.sh --generate` regenerates the API and the transport channels without moving `DriverVersion`.
+- `./build.sh --generate` regenerates the API and the protocol channels without moving `DriverVersion`.

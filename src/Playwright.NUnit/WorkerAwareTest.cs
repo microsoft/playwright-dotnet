@@ -108,7 +108,7 @@ public class WorkerAwareTest
         WorkerIndex = _currentWorker.WorkerIndex;
         if (PlaywrightSettingsProvider.ExpectTimeout.HasValue)
         {
-            AssertionsBase.SetDefaultTimeout(PlaywrightSettingsProvider.ExpectTimeout.Value);
+            Assertions.SetDefaultExpectTimeout(PlaywrightSettingsProvider.ExpectTimeout.Value);
         }
     }
 

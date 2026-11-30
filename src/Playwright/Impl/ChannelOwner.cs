@@ -174,7 +174,7 @@ internal abstract class ChannelOwner
     }
 
     // 'gc' | undefined
-    internal virtual void Dispose(string? reason)
+    internal void Dispose(string? reason)
     {
         // Clean up from parent and connection.
         _parent?._objects.Remove(_guid);

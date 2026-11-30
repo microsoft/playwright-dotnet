@@ -191,7 +191,14 @@ internal sealed class Dispatcher : IDisposable
         }
         catch (Exception ex)
         {
-            UnhandledException?.Invoke(this, ex);
+            try
+            {
+                UnhandledException?.Invoke(this, ex);
+            }
+            catch
+            {
+                // A handler that throws must not end the thread.
+            }
         }
 
         // A continuation is only inlined on a thread without a SynchronizationContext. Drop one

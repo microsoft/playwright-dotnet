@@ -40,7 +40,7 @@ Where user code runs:
    - a timer or a timeout (`Task.Delay`, `Task.WhenAny` over one), file or pipe I/O,
    - a `Task` that another call started and cached,
    - any library call in a flow that a message started and that nobody awaits (`_ = OnRouteAsync(route)`, `OnBindingAsync`, `OnLocatorHandlerTriggeredAsync`). Such a flow is not inside an API call, so the calls it makes are outermost and return on the thread pool.
-5. **Synchronous API never waits for the dispatcher.** It may be called from a handler that runs on it. Read a snapshot, or hand work to the dispatcher with `Dispatcher.RunOrPost`: it is ordered with the caller's other calls. `IPlaywright.Dispose()` is the exception: `Connection.CloseAndWait` returns when the connection has closed, and on the dispatcher thread the close is immediate.
+5. **Synchronous API never waits for the dispatcher.** It may be called from a handler that runs on it. Read a snapshot, or hand work to the dispatcher with `Dispatcher.RunOrPost`: it is ordered with the caller's other calls. `IPlaywright.Dispose()` is the exception: `Connection.CloseAndWait` returns when the connection has closed, and on the dispatcher thread the close is immediate. From another thread it waits for the dispatcher thread, so it does not return while a handler blocks that thread.
 6. **Hand out copy-on-write lists.** A collection that a getter returns, or that synchronous API enumerates, is replaced with `CopyOnWrite.Add` and `CopyOnWrite.Remove`, never mutated in place.
 7. **Never block the dispatcher thread.** No `.Result`, `.Wait()` or `GetAwaiter().GetResult()` on a Playwright call in library code that may run there. `Locator.ToString()` is the one place that blocks on a call, and on the dispatcher thread it returns `Locator@selector` instead.
 8. **Keep `ConfigureAwait(false)` everywhere**, and pass `TaskScheduler.Default` to `ContinueWith` and `StartNew`.
@@ -51,7 +51,7 @@ Where user code runs:
 - Events that the driver sent before a reply have been handled when the call returns.
 - Blocking is safe everywhere except in the synchronous part of a handler: a synchronous wait on a Playwright call there stalls the connection until it times out.
 - A handler that throws closes the connection, as before.
-- `+=` and `-=` on an event take effect at once, as with any C# event. After `-=` has returned, the handler is not called for an event that is raised later; only an event that is being raised on the dispatcher thread at that very moment may still reach it.
+- `+=` and `-=` on an event take effect at once, as with any C# event. After `-=` has returned, the handler is not called for an event that is raised later; only an event that is being raised on the dispatcher thread at that very moment may still reach it. An event that the server sends only on request (`Console`, `Dialog`, `Request` and the like, see "Events" in [porting.md](porting.md)) starts to come when the subscription has reached the server: subscribe before the action that causes the event, not after it has started.
 - Arguments are read when the call is made or when it runs on the dispatcher thread, shortly after. Do not mutate an options object or a buffer that a call in flight still uses.
 
 ## Tests

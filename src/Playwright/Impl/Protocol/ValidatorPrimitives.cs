@@ -31,7 +31,6 @@ using System.Text.Json;
 namespace Microsoft.Playwright.Protocol;
 
 // The types are in one file, as in validatorPrimitives.ts.
-#pragma warning disable SA1649 // File name should match first type name
 
 /// <summary>
 /// Checks a value against the scheme of its protocol type and converts it. On the way to

@@ -73,7 +73,7 @@ internal class Screencast : IScreencast
         return _page.WrapApiCallAsync(func, options);
     }
 
-    // .NET: the body touches state, so it is wrapped, see docs/threading.md.
+    // .NET: the body touches state, so it runs on the dispatcher thread, see docs/threading.md.
     [MethodImpl(MethodImplOptions.NoInlining)]
     public Task<IAsyncDisposable> StartAsync(ScreencastStartOptions? options = default) => _page.RunOnDispatcherAsync<IAsyncDisposable>(async () =>
     {

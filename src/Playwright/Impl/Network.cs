@@ -500,7 +500,8 @@ internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitial
         {
             if (!(options.Body == null && options.BodyBytes == null))
             {
-                throw new PlaywrightException("Can specify either body or json parameters");
+                // .NET: an ArgumentException, as before the port.
+                throw new ArgumentException("Can specify either body or json parameters");
             }
             body = Fetch.JsonStringify(options.Json);
         }
@@ -536,8 +537,15 @@ internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitial
         {
             // .NET: netstandard2.0 has no File.ReadAllBytesAsync().
             string path = options!.Path!;
-            byte[] buffer = await Task.Run(() => File.ReadAllBytes(path)).ConfigureAwait(false);
-            await _connection.Dispatcher.SwitchTo();
+            byte[] buffer;
+            try
+            {
+                buffer = await Task.Run(() => File.ReadAllBytes(path)).ConfigureAwait(false);
+            }
+            finally
+            {
+                await _connection.Dispatcher.SwitchTo();
+            }
             body = Convert.ToBase64String(buffer);
             isBase64 = true;
             length = buffer.Length;
@@ -606,7 +614,8 @@ internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitial
     {
         if (_handlingPromise == null)
         {
-            throw new PlaywrightException("Route is already handled!");
+            // .NET: an InvalidOperationException, as before the port.
+            throw new InvalidOperationException("Route is already handled!");
         }
     }
 
@@ -992,8 +1001,11 @@ internal class Response : ChannelOwner<channels.ResponseChannel, channels.Respon
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<JsonElement?> JsonAsync()
-        => JsonAsync<JsonElement?>();
+    public async Task<JsonElement?> JsonAsync()
+    {
+        // .NET: a body of "null" is a JsonElement of the kind Null, as before the port.
+        return await JsonAsync<JsonElement>().ConfigureAwait(false);
+    }
 
     // .NET: "JSON.parse(content)" into the type that the caller asked for.
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -1030,7 +1042,7 @@ internal class Response : ChannelOwner<channels.ResponseChannel, channels.Respon
 
 // .NET: a frame is "{ payload: string | Buffer }" upstream, and the message of a
 // WebSocketRoute is "string | Buffer". Both are an IWebSocketFrame in the API: Text for a
-// string, Binary for a Buffer.
+// string, Binary for a Buffer. A string has its UTF-8 bytes in Binary too, as before the port.
 internal class WebSocketFrame : IWebSocketFrame
 {
     internal WebSocketFrame(string payload, bool isBase64)
@@ -1042,10 +1054,11 @@ internal class WebSocketFrame : IWebSocketFrame
         else
         {
             Text = payload;
+            Binary = Encoding.UTF8.GetBytes(payload);
         }
     }
 
-    public byte[]? Binary { get; }
+    public byte[] Binary { get; }
 
     public string? Text { get; }
 }

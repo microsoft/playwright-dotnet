@@ -22,11 +22,14 @@
  * SOFTWARE.
  */
 
-namespace System.Diagnostics.CodeAnalysis;
+namespace Microsoft.Playwright.Core;
 
-// This can be dropped when we drop netstandard2.0
-[AttributeUsage(AttributeTargets.Parameter)]
-internal sealed class NotNullWhenAttribute(bool returnValue) : Attribute
+/// <summary>
+/// The name that the Microsoft.Playwright.NUnit, MSTest and Xunit packages up to 1.64 call to
+/// set the timeout of the assertions. Such a package works with a newer Microsoft.Playwright.
+/// They reach it through the InternalsVisibleTo items of Playwright.csproj; see the comment there.
+/// </summary>
+internal static class AssertionsBase
 {
-    public bool ReturnValue { get; } = returnValue;
+    public static void SetDefaultTimeout(float timeout) => Impl.AssertionsBase.SetDefaultTimeout(timeout);
 }

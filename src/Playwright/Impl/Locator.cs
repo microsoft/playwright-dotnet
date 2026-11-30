@@ -1,14 +1,12 @@
 /*
  * MIT License
  *
- * Copyright (c) 2020 Darío Kondratiuk
- * Copyright (c) 2020 Meir Blachman
- * Modifications copyright (c) Microsoft Corporation.
+ * Copyright (c) Microsoft Corporation.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
  * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
  * copies of the Software, and to permit persons to whom the Software is
  * furnished to do so, subject to the following conditions:
  *
@@ -72,22 +70,22 @@ internal class Locator : ILocator
         _frame = frame;
         _selector = selector;
 
-        if (!string.IsNullOrEmpty(options?.HasTextString))
-        {
-            _selector += $" >> internal:has-text={StringUtils.EscapeForTextSelector(options!.HasTextString!, false)}";
-        }
-        else if (options?.HasTextRegex != null)
+        if (options?.HasTextRegex != null)
         {
             _selector += $" >> internal:has-text={StringUtils.EscapeForTextSelector(options.HasTextRegex, false)}";
         }
-
-        if (!string.IsNullOrEmpty(options?.HasNotTextString))
+        else if (!string.IsNullOrEmpty(options?.HasTextString))
         {
-            _selector += $" >> internal:has-not-text={StringUtils.EscapeForTextSelector(options!.HasNotTextString!, false)}";
+            _selector += $" >> internal:has-text={StringUtils.EscapeForTextSelector(options!.HasTextString!, false)}";
         }
-        else if (options?.HasNotTextRegex != null)
+
+        if (options?.HasNotTextRegex != null)
         {
             _selector += $" >> internal:has-not-text={StringUtils.EscapeForTextSelector(options.HasNotTextRegex, false)}";
+        }
+        else if (!string.IsNullOrEmpty(options?.HasNotTextString))
+        {
+            _selector += $" >> internal:has-not-text={StringUtils.EscapeForTextSelector(options!.HasNotTextString!, false)}";
         }
 
         // .NET: a wrong argument is an ArgumentException, and its message names the option of
@@ -169,7 +167,7 @@ internal class Locator : ILocator
             },
             timeoutOption);
 
-    internal bool Equals(Locator locator)
+    internal bool EqualsInternal(Locator locator)
     {
         return _frame == locator._frame && _selector == locator._selector;
     }
@@ -599,8 +597,10 @@ internal class Locator : ILocator
     [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task<ILocator> NormalizeAsync()
     {
-        var result = await _frame._channel.ResolveSelectorAsync(new() { Selector = SelectorForQuery() }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
-        return new Locator(_frame, result.ResolvedSelector);
+        // .NET: the driver sends the description with the selector, so that ToString() of the
+        // new locator does not block on a call of its own.
+        var result = await _frame._channel.ResolveSelectorAsync(new() { Selector = SelectorForQuery(), SdkLanguage = "csharp" }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
+        return new Locator(_frame, result.ResolvedSelector) { _locatorDescription = result.LocatorCode };
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -1094,7 +1094,7 @@ internal class FrameLocator : IFrameLocator
     {
         if (((Locator)selectorOrLocator)._frame != _frame)
         {
-            throw new ArgumentException("Locators must belong to the same frame.");
+            throw new PlaywrightException("Locators must belong to the same frame.");
         }
         return new Locator(_frame, ChildSelector(((Locator)selectorOrLocator)._selector), new()
         {

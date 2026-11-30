@@ -79,7 +79,15 @@ public static class Playwright
             transport.Close(reason);
             transport.Dispose();
         };
-        return await connection.InitializePlaywrightAsync().ConfigureAwait(false);
+        try
+        {
+            return await connection.InitializePlaywrightAsync().ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            connection.Close(e);
+            throw;
+        }
     }
 
     private static void TraceMessage(string name, byte[] rawMessage)

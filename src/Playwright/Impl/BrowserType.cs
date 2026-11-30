@@ -22,6 +22,7 @@
  * SOFTWARE.
  */
 
+using System;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -191,7 +192,8 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
     {
         if (!string.IsNullOrEmpty(endpointURL) && Name != "chromium" && Name != "webkit")
         {
-            throw new PlaywrightException("Connecting over CDP is only supported in Chromium and WebKit.");
+            // .NET: an ArgumentException, as before the port.
+            throw new ArgumentException("Connecting over CDP is only supported in Chromium and WebKit.");
         }
 
         var result = await _channel.ConnectOverCDPAsync(

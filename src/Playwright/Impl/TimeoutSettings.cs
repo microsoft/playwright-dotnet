@@ -67,20 +67,20 @@ internal class TimeoutSettings
 
     internal channels.TimeoutOptions NavigationTimeout(float? timeout)
     {
-        return new() { Signal = null, Timeout = NavigationTimeoutInner(timeout.ToDouble()) };
+        return new() { Signal = null, Timeout = NavigationTimeoutInternal(timeout.ToDouble()) };
     }
 
     internal channels.TimeoutOptions Timeout(float? timeout)
     {
-        return new() { Signal = null, Timeout = TimeoutInner(timeout.ToDouble()) };
+        return new() { Signal = null, Timeout = TimeoutInternal(timeout.ToDouble()) };
     }
 
     internal channels.TimeoutOptions LaunchTimeout(float? timeout)
     {
-        return new() { Signal = null, Timeout = LaunchTimeoutInner(timeout.ToDouble()) };
+        return new() { Signal = null, Timeout = LaunchTimeoutInternal(timeout.ToDouble()) };
     }
 
-    private double NavigationTimeoutInner(double? timeout)
+    private double NavigationTimeoutInternal(double? timeout)
     {
         if (timeout != null)
         {
@@ -100,12 +100,12 @@ internal class TimeoutSettings
         }
         if (_parent != null)
         {
-            return _parent.NavigationTimeoutInner(timeout);
+            return _parent.NavigationTimeoutInternal(timeout);
         }
         return Time.DefaultPlaywrightTimeout;
     }
 
-    private double TimeoutInner(double? timeout)
+    private double TimeoutInternal(double? timeout)
     {
         if (timeout != null)
         {
@@ -121,12 +121,12 @@ internal class TimeoutSettings
         }
         if (_parent != null)
         {
-            return _parent.TimeoutInner(timeout);
+            return _parent.TimeoutInternal(timeout);
         }
         return Time.DefaultPlaywrightTimeout;
     }
 
-    private double LaunchTimeoutInner(double? timeout)
+    private double LaunchTimeoutInternal(double? timeout)
     {
         if (timeout != null)
         {
@@ -138,7 +138,7 @@ internal class TimeoutSettings
         }
         if (_parent != null)
         {
-            return _parent.LaunchTimeoutInner(timeout);
+            return _parent.LaunchTimeoutInternal(timeout);
         }
         return Time.DefaultPlaywrightLaunchTimeout;
     }

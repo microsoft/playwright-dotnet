@@ -900,4 +900,11 @@ public class LocatorAssertionsTests : PageTestEx
 #pragma warning restore SYSLIB0050
         }
     }
+
+    [PlaywrightTest]
+    public async Task ShouldMatchAnEmptyRegex()
+    {
+        await Page.SetContentAsync("<div>Text</div>");
+        await Expect(Page.Locator("div")).ToHaveTextAsync(new Regex(""));
+    }
 }

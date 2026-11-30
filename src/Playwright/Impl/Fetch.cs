@@ -501,7 +501,8 @@ internal class APIResponse : IAPIResponse
     [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task<JsonElement?> JsonAsync()
     {
-        return await JsonAsync<JsonElement?>().ConfigureAwait(false);
+        // .NET: a body of "null" is a JsonElement of the kind Null, as before the port.
+        return await JsonAsync<JsonElement>().ConfigureAwait(false);
     }
 
     // .NET: "JSON.parse()" into the type that the caller asked for.

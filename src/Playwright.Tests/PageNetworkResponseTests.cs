@@ -339,4 +339,21 @@ public class PageNetworkResponseTests : PageTestEx
             Assert.True(res.FromServiceWorker);
         }
     }
+
+    [PlaywrightTest]
+    public async Task FinishedShouldWorkAfterThePageIsClosed()
+    {
+        var response = await Page.GotoAsync(Server.EmptyPage);
+        Assert.Null(await response.FinishedAsync());
+        await Page.CloseAsync();
+        Assert.Null(await response.FinishedAsync());
+    }
+
+    [PlaywrightTest]
+    public async Task JsonShouldReturnANullElementForANullBody()
+    {
+        Server.SetRoute("/null.json", context => context.Response.WriteAsync("null"));
+        var response = await Page.GotoAsync(Server.Prefix + "/null.json");
+        Assert.AreEqual(System.Text.Json.JsonValueKind.Null, (await response.JsonAsync()).Value.ValueKind);
+    }
 }

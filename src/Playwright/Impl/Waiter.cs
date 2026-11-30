@@ -42,6 +42,7 @@ internal class Waiter
     private readonly ChannelOwner _channelOwner;
     private readonly string _waitId;
     private string? _error;
+    private Task? _actionTask;
     // .NET: no _savedZone. The zone without 'apiZone' is the empty AsyncLocal, see WaitForEvent().
 
     internal Waiter(ChannelOwner channelOwner, string @event)
@@ -153,50 +154,38 @@ internal class Waiter
 
     // .NET: "action" is the action of RunAndWaitForXxxAsync(action, options), which upstream
     // does not have. It starts when the waiter listens, and runs on the thread pool, outside
-    // of the API zone. The wait fails when the action fails, and ends when both are done.
+    // of the API zone. This wait and every later one of the waiter fail when the action fails.
+    // The caller awaits WaitForActionAsync() when its waits are done.
     internal async Task<T> WaitForPromiseAsync<T>(Task<T> promise, Action? dispose = null, Func<Task>? action = null)
     {
         var dispatcher = _channelOwner._connection.Dispatcher;
-        Task? actionTask = null;
         try
         {
             if (_immediateError != null)
             {
                 throw _immediateError;
             }
-            var race = new List<Task> { promise };
-            race.AddRange(_failures);
             if (action != null)
             {
-                actionTask = RunActionAsync(action);
+                var actionTask = RunActionAsync(action);
                 actionTask.IgnoreException();
+                _actionTask = actionTask;
                 // The action races only when it fails.
                 async Task ActionFailedAsync()
                 {
                     await actionTask.ConfigureAwait(false);
                     await new TaskCompletionSource<bool>().Task.ConfigureAwait(false);
                 }
-                var actionFailed = ActionFailedAsync();
-                actionFailed.IgnoreException();
-                race.Add(actionFailed);
+                RejectOn(ActionFailedAsync());
             }
+            var race = new List<Task> { promise };
+            race.AddRange(_failures);
             var first = await Task.WhenAny(race).ConfigureAwait(false);
             // .NET: the timer and the action end on another thread.
             await dispatcher.SwitchTo();
             await first.ConfigureAwait(false);
             var result = await promise.ConfigureAwait(false);
             dispose?.Invoke();
-            if (actionTask != null)
-            {
-                try
-                {
-                    await actionTask.ConfigureAwait(false);
-                }
-                finally
-                {
-                    await dispatcher.SwitchTo();
-                }
-            }
             return result;
         }
         catch (Exception e)
@@ -209,13 +198,36 @@ internal class Waiter
             string logRecording = FormatLogRecording(_logs);
             // .NET: the message of an exception can not be changed, so the log goes into a new
             // exception. An exception of the action or of a predicate is thrown as it is.
-            bool actionFailed = actionTask is { IsFaulted: true } && ReferenceEquals(actionTask.Exception!.InnerException, e);
+            bool actionFailed = _actionTask is { IsFaulted: true } && ReferenceEquals(_actionTask.Exception!.InnerException, e);
             if (logRecording.Length == 0 || actionFailed || !(e is PlaywrightException or TimeoutException))
             {
                 throw;
             }
             throw Errors.RewriteErrorMessage(e, e.Message + logRecording);
         }
+    }
+
+    // .NET: the call ends when its waits and the action are done. Once the waits are done, the
+    // timeout does not end the action.
+    internal async Task WaitForActionAsync()
+    {
+        if (_actionTask == null)
+        {
+            return;
+        }
+        var dispatcher = _channelOwner._connection.Dispatcher;
+        try
+        {
+            await _actionTask.ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            await dispatcher.SwitchTo();
+            _error = e.Message;
+            Dispose();
+            throw;
+        }
+        await dispatcher.SwitchTo();
     }
 
     // .NET: user code must not inherit the API zone of the wait: its calls are calls of their own.

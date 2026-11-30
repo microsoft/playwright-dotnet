@@ -352,4 +352,15 @@ public class PageWaitForNavigationTests : PageTestEx
 
         Assert.False(failed);
     }
+
+    [PlaywrightTest]
+    public async Task ShouldNotTimeOutWhenTheActionOutlivesTheTimeout()
+    {
+        var response = await Page.RunAndWaitForNavigationAsync(async () =>
+        {
+            await Page.GotoAsync(Server.EmptyPage);
+            await Task.Delay(2500);
+        }, new() { Timeout = 1500 });
+        Assert.AreEqual(Server.EmptyPage, response.Url);
+    }
 }

@@ -161,9 +161,14 @@ internal static class Conversions
     }
 
     // What "regex.source" does to the pattern in JavaScript: a "/" outside of a class and a
-    // line terminator are escaped, so that "/source/flags" can be read back.
+    // line terminator are escaped, so that "/source/flags" can be read back, and an empty
+    // pattern is "(?:)".
     private static string EscapeRegExpSource(string source)
     {
+        if (source.Length == 0)
+        {
+            return "(?:)";
+        }
         if (source.IndexOfAny(new[] { '/', '\n', '\r', '\u2028', '\u2029' }) == -1)
         {
             return source;

@@ -24,25 +24,32 @@ copy. How to find what a roll has to port is in
 
 - **One file per upstream file**, with the types of that file in the upstream order:
   `Network.cs` has `Request`, `Response`, `Route` and the rest of `network.ts`. A change to
-  `page.ts` is a change to `Page.cs`, in the same method.
+  `page.ts` is a change to `Page.cs`, in the same method. A function that the client takes
+  from a file with no port of its own is in the file that uses it: `createCallIdGenerator()`
+  of `isomorphic/trace/traceUtils.ts` in `Connection.cs`, `rewriteErrorMessage()` of
+  `utils/stackTrace.ts` in `Errors.cs`. `Impl/Matchers/` has the classes of the .NET assertions (`LocatorAssertions`,
+  `PageAssertions`, `APIResponseAssertions`, `FunctionAssertions`, `AssertionsBase`,
+  `MatcherUtils`) next to the ported files.
 - **The functions of an upstream module are static methods.** When the file has a class of
   its own name, they are methods of that class: `verifyLoadState()` of `frame.ts` is
   `Frame.VerifyLoadState()`. Otherwise they are methods of a static class named after the
   file: `urlMatches()` of `urlMatch.ts` is `UrlMatch.UrlMatches()`, `validateHeaders()` of
   `network.ts` is `Network.ValidateHeaders()`.
 - **Every file is in the namespace `Microsoft.Playwright.Impl`**, whatever its directory. There
-  are two exceptions. The channels layer in `Impl/Protocol/` (the generated files, `Channel.cs`,
+  are three exceptions. The channels layer in `Impl/Protocol/` (the generated files, `Channel.cs`,
   `IProtocolObject.cs` and `ValidatorPrimitives.cs`) is in `Microsoft.Playwright.Protocol`,
   because some of its types have the name of a type of the API or of `Impl/`. The attributes
   in `Impl/DotNet/` that `netstandard2.0` lacks are in the `System` namespaces where the
-  compiler looks for them.
+  compiler looks for them. `Impl/DotNet/CoreAssertionsBase.cs` is
+  `Microsoft.Playwright.Core.AssertionsBase`, the name that the NUnit, MSTest and xUnit
+  packages up to 1.64 call: do not move or rename it.
 - **A file starts with the MIT header of this repository**, as a `/* */` comment: `/**` is a
   documentation comment in C#. Copy it from `Impl/DotNet/Dispatcher.cs`, not from the
   upstream file.
 - **`Impl/DotNet/`** has what upstream has no file for: `Dispatcher.cs` (section 4),
   `StdIOTransport.cs` and `Driver.cs` (section 11), `Conversions.cs` and `ValueConverter.cs`
   (sections 7 and 8), `EnumMemberJsonConverter.cs` (section 8), `FormData.cs`,
-  `TaskHelper.cs`, `TaskQueue.cs`, `CopyOnWrite.cs`.
+  `TaskHelper.cs`, `TaskQueue.cs`, `CopyOnWrite.cs`, `CoreAssertionsBase.cs`.
 - **`// .NET:` marks a place where the port differs from the upstream text** for a reason
   that a reader can not see from the rules of this file, and says why. A rename, an options
   class written out, `ConfigureAwait(false)` and `[MethodImpl]` have no mark.
@@ -104,8 +111,12 @@ Where the generated layer differs from upstream:
 - A channel is made with `Channel.Create(type)`, because the class has to be the one of the
   protocol type: an `ElementHandle` needs an `ElementHandleChannel`, and its base class is
   typed on `JSHandleChannel`.
-- `InitializerTraits`, `EventsTraits`, `EventTargetTraits`, the `XxxEventTarget` interfaces
-  and the `_type_Xxx` brands are not generated.
+- `InitializerTraits`, `EventsTraits`, `EventTargetTraits`, the `XxxEventTarget` interfaces,
+  the `XxxEvents` maps and the `_type_Xxx` brands are not generated, and neither are the
+  `channels.d.ts` of the server and the checks of `protocol.yml` at the end of the upstream
+  script.
+- An empty object is a class too (`PageBringToFrontParams`), and `ElementHandleInitializer`
+  extends `JSHandleInitializer`.
 
 A channel owner and its calls:
 
@@ -143,7 +154,9 @@ A channel owner and its calls:
 - **User code never runs with the zone set**: a predicate, a handler, an action. The code
   that calls it clears `Connection.ApiZone` around the call.
 - **A result is validated in `Connection.Dispatch`**, with the type and the method of the
-  callback, as upstream. An event is validated there too.
+  callback, as upstream. An event is validated there too. A message that fails validation
+  closes the connection, as upstream: with the 32-bit `int`, `Request.SizesAsync()` of a
+  body of 2 GiB does that.
 - **The instrumentation is a no-op.** `ClientInstrumentation.cs` has the interface and a list
   of listeners that is empty. The calls to it are where upstream has them: port a new one.
 - **The `logger` option is not in .NET**: there is no `_logger`.
@@ -265,11 +278,12 @@ to add to an upstream body:
   public or not, and subscribes an `EventHandler<T>`.
 - **`Waiter.WaitForEventAsync(emitter, event, predicate, action)` has one more parameter than
   upstream**, the action of `RunAndWaitForXxxAsync(action, options)`. The action starts when
-  the waiter listens, runs on the thread pool outside of the API zone, and fails the wait
-  when it fails. The call ends when the event has come and the action is done; once the event
-  has come, the timeout does not end the action. A timeout or a rejecting event that comes
-  first ends the call at once, as `waitForPromise()` does upstream: the action keeps
-  running, and what it throws after that is dropped.
+  the waiter listens, runs on the thread pool outside of the API zone, and fails this wait
+  and every later wait of the waiter when it fails. The caller awaits
+  `Waiter.WaitForActionAsync()` after its last wait, so the call ends when the waits and the
+  action are done; once the waits are done, the timeout does not end the action. A timeout or
+  a rejecting event that comes first ends the call at once, as `waitForPromise()` does
+  upstream: the action keeps running, and what it throws after that is dropped.
 - **The name of an event in a message is the .NET name**: `Timeout 30000ms exceeded while
   waiting for event "Request"`, and the trace title `Wait for event "Console"`.
 - **`PageError` and `WebError` carry a string**, the stack of the error or `name: message`,
@@ -281,7 +295,10 @@ The interfaces in `API/Generated/` are generated from the upstream docs by
 `utils/generateDotnetApi.js`, the ones in `API/Supplements/` are written by hand, and the
 classes of `Impl/` implement both. The public API is frozen: package validation compares it
 with the 1.52.0 baseline (`CompatibilitySuppressions.xml`). A port changes what is `internal`
-and nothing else.
+and nothing else. The port itself removed three types that were public by accident and that
+no member of the API used: `Microsoft.Playwright.Core.ResponseData`,
+`Microsoft.Playwright.Helpers.URLMatch` and
+`Microsoft.Playwright.Transport.Protocol.InputFilesList`.
 
 - **Names.** `goto` is `GotoAsync`. A getter without arguments is a property: `page.url()` is
   `Url`, `context.pages()` is `Pages`, `locator.first()` is `First`. `$`, `$$`, `$eval` and
@@ -322,13 +339,14 @@ and nothing else.
     `float.ToDouble()` of `Conversions.cs` converts through the text of the `float`, so that
     the driver gets `0.1`. Use it for every `float` that goes into the params.
   - On the way in, a value that the driver sends loses what a `float` can not hold. Small
-    numbers are fine. A time since 1970 is not: `ConsoleMessage.Timestamp` and
-    `RequestTimingResult.StartTime` (milliseconds) are off by up to 65 seconds, and
-    `Cookie.Expires` (seconds) by up to 64. Only a change of the public type fixes that.
+    numbers are fine. A time since 1970 is not: `ConsoleMessage.Timestamp`,
+    `ScreencastFrame.Timestamp` and `RequestTimingResult.StartTime` (milliseconds) are off by
+    up to 65 seconds, and `Cookie.Expires` (seconds) by up to 64. Only a change of the public type fixes that.
   - A number inside a message is `number.ToJsString()`, and a `bool` is `bool.ToJsString()`.
 - **`Regex`** goes as a source and flags (`GetSourceAndFlags`). Only `i`, `m` and `s` exist
   as `RegexOptions`; any other option throws. A group of inline options at the start of the
-  pattern, `(?i)`, becomes flags, and the flags are in the order `ism`. Otherwise a pattern
+  pattern, `(?i)`, becomes flags, and the flags are in the order `ism`. An empty pattern is
+  `(?:)`, as the `source` of `new RegExp('')`. Otherwise a pattern
   is used as written: .NET and JavaScript regular expressions differ, and the driver runs the
   JavaScript one.
 - **Other types.** `Buffer` is `byte[]`. `Date` is `DateTime`. `URL` is a `string`.
@@ -342,7 +360,10 @@ and nothing else.
   driver decides), and `typeof pageFunction === 'function'` branches have no port.
 - **`EvaluateAsync` without a type argument returns `JsonElement?`**, as do
   `EvalOnSelectorAsync`, `EvalOnSelectorAllAsync`, `Response.JsonAsync` and
-  `CDPSession.SendAsync`. With a type argument, see "Values that cross to the page" below.
+  `CDPSession.SendAsync`. `JsonAsync()` of a body of `null` is a `JsonElement` of the kind
+  `Null`, not a C# `null`.
+- **A frame of a WebSocket** is an `IWebSocketFrame` with `Text` and `Binary`, where upstream
+  has `string | Buffer`. A text frame has its UTF-8 bytes in `Binary` too. With a type argument, see "Values that cross to the page" below.
 - **Bindings are delegates.** `ExposeBindingAsync` and `ExposeFunctionAsync` have generic
   overloads for up to four arguments. `BindingCall.CallAsync` reads the parameters of the
   delegate by reflection, converts each argument to the type of its parameter, calls
@@ -367,7 +388,7 @@ type argument. `JSHandle.SerializeArgument(arg)` and `JSHandle.ParseResult<T>(va
 the classes call.
 
 - **To the page.** A `null` is `{ v: 'null' }`: .NET has no `undefined`. An enum is its
-  number. `int`, `long`, `short`, `decimal` and `double` are `n`. `DateTime` is `d` in the
+  number. Every numeric type is `n`, and a `char` is a string. `DateTime` is `d` in the
   round-trip format, `Uri` is `u`, `BigInteger` is `bi`, `Guid` is a string, an exception is
   `e`, a `Regex` is `r`. An `ExpandoObject` and an `IDictionary` with string keys are
   objects (a `Dictionary<object, object>` too, when it has keys and all are strings), any
@@ -383,12 +404,15 @@ the classes call.
   `object` and `ExpandoObject` get it as it is, `JsonElement` gets it serialized, and any
   other type is filled by reflection: properties and public fields matched without regard to
   case, dictionaries by their generic arguments, arrays by element. A type without a
-  parameterless constructor throws `Return type mismatch`.
+  parameterless constructor throws `Return type mismatch`, and so does an object of the page
+  for a scalar type (`EvaluateAsync<int>("() => ({})")`) and a value that does not convert.
 - **A number is a `double`** until the type argument says otherwise, and the conversion is
   where `EvaluateAsync<int>` gets its `int`. A `bigint` keeps its digits in an integer type
   and in a `decimal`. A `Date` outside of the years of a `DateTime` throws.
 - **A result of the type `JsonElement`** is written with the reference handling of
-  System.Text.Json: an object has an `$id`. An array has none, so a value with an array that
+  System.Text.Json: an object has an `$id`. A typed array is an array of numbers, also a
+  `Uint8Array`, a `bigint` is a number, a `RegExp` is `{"source", "flags"}`, an error is
+  `{"name", "message", "stack"}`, and `NaN` and the infinities are strings. An array has none, so a value with an array that
   holds itself is written with lists, which have one: `{"$id":"1","$values":[...]}`.
 - **An error that is a value** (`EvaluateAsync<Exception>`) is a `PlaywrightException` whose
   message is the stack of the error, or `name: message` without one.
@@ -409,6 +433,12 @@ the classes call.
 - **`assert(value, message)`** is `if (!value) throw new PlaywrightException(message);`.
 - **A wrong argument that the client finds is an `ArgumentException`**: no path and no
   content for a script, a screenshot path with an unknown extension.
+- **A check that threw another class before the port still throws it**, with a `// .NET:`
+  mark, because a `catch` of the user names the class: `Route is already handled!` is an
+  `InvalidOperationException`, a buffer of 50 MB for `SetInputFilesAsync` a
+  `NotSupportedException`, and `Connecting over CDP is only supported...`, `Malformed
+  endpoint...` and `Can specify either body or json parameters` are `ArgumentException`s. Do
+  not turn them into the `PlaywrightException` of an upstream `assert` or `throw new Error`.
 - **The message of an exception can not be changed.** `rewriteErrorMessage(e, message)` is
   `Errors.RewriteErrorMessage(e, message)`, which returns a new exception of the same kind
   with `e` as its cause.
@@ -441,8 +471,9 @@ the classes call.
   needs the PDB of the user's assembly. `.Protocol` is in the list because the methods of a
   generated channel are on the stack of a call that is not wrapped; a new namespace for
   library code has to be added too. A frame has no function name.
-- **`[MethodImpl(MethodImplOptions.NoInlining)]` is on every public method** of `Impl/`,
-  so that the frame of the caller is there. A ported public method keeps it.
+- **`[MethodImpl(MethodImplOptions.NoInlining)]` is on every public async method** of
+  `Impl/`, so that the frame of the caller is there. A ported public async method keeps it. A
+  synchronous method captures no stack and needs none.
 - **The stack is captured before the hop** to the dispatcher thread, in `WrapApiCallAsync`
   and `RunOnDispatcherAsync`.
 - **The zone is an `AsyncLocal<ApiZone?>`** on the dispatcher, shared by connections that
@@ -485,8 +516,10 @@ the classes call.
 - **The objects that the driver creates for Android and Electron** get a
   `DummyChannelOwner`: the initializer of `Playwright` has their channels, and its validation
   needs them to exist.
-- **`DEBUG`** is read once per connection. `pw:channel:send` and `pw:channel:recv` print the
-  raw messages. `PWAPI_TO_STDOUT` moves the log of the driver from stderr to stdout.
+- **`DEBUG`** is read once per connection, and matched as the `debug` package does:
+  `pw:channel:send` and `pw:channel:recv` print the raw messages, `pw:api` the calls, and
+  `pw:*` and `*` all of them. `PWAPI_TO_STDOUT` moves the log of the driver from stderr to
+  stdout. **`PWDEBUG`** makes the default timeouts 0, as upstream.
 
 ## 12. The assertions
 
@@ -526,6 +559,9 @@ they are part of the client: `Assertions.Expect(...)` in `API/Assertions.cs`, an
   `Locator.Description` reads the part that `Describe()` added from the end of the selector
   with a regular expression, and `kAnyFrameSelector` is `FrameLocator.AnyFrameSelector`.
 - `multimap.ts`: `RawHeaders` keeps its headers in an `ILookup`.
+- `rtti.ts` and `assert.ts` (sections 7 and 9), `zones.ts` and the capture functions of
+  `stackTrace.ts` (section 10), `abortSignal.ts` (section 5), `utilityScriptSerializers.ts`
+  (it serves `exposeFunctions`) and `ascii.ts`.
 - Cancellation (section 5), and what only an in-process connection uses (section 11).
 - What only the test runner uses: `_defaultLaunchOptions`, `_defaultContextTimeout` and
   `_defaultContextNavigationTimeout` of `Playwright` with the merges that read them,

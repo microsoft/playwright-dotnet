@@ -105,15 +105,15 @@ internal class LongStandingScope
 
     internal async Task<T> RaceAsync<T>(Task<T> promise)
     {
-        return (await RaceInnerAsync(new Task[] { promise }, false, default(T)).ConfigureAwait(false))!;
+        return (await RaceInternalAsync(new Task[] { promise }, false, default(T)).ConfigureAwait(false))!;
     }
 
     internal async Task<T?> SafeRaceAsync<T>(Task<T> promise, T? defaultValue = default)
     {
-        return await RaceInnerAsync(new Task[] { promise }, true, defaultValue).ConfigureAwait(false);
+        return await RaceInternalAsync(new Task[] { promise }, true, defaultValue).ConfigureAwait(false);
     }
 
-    private async Task<T?> RaceInnerAsync<T>(Task[] promises, bool safe, T? defaultValue)
+    private async Task<T?> RaceInternalAsync<T>(Task[] promises, bool safe, T? defaultValue)
     {
         var terminatePromise = new ManualPromise<Exception>(_dispatcher);
         // .NET: upstream captures the stack of the caller here, for cloneError(). An exception
@@ -127,7 +127,8 @@ internal class LongStandingScope
             terminatePromise.Resolve(CloneError(_closeError));
         }
         // .NET: a call on a closed connection fails before it is awaited, where upstream it is
-        // rejected later than the scope that is closed already. So that scope wins the race.
+        // rejected later than the scope that is closed already. So that scope wins the race
+        // over a promise that failed.
         bool terminated = terminatePromise.IsDone();
         _terminatePromises.Add(terminatePromise);
         try
@@ -137,7 +138,7 @@ internal class LongStandingScope
             var first = await System.Threading.Tasks.Task.WhenAny(all).ConfigureAwait(false);
             // .NET: a task that something else than the dispatcher completed ends on another thread.
             await _dispatcher.SwitchTo();
-            if (first == terminatePromise.Task || terminated)
+            if (first == terminatePromise.Task || (terminated && first.Status != TaskStatus.RanToCompletion))
             {
                 foreach (var promise in promises)
                 {

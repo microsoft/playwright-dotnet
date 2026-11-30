@@ -1,14 +1,12 @@
 /*
  * MIT License
  *
- * Copyright (c) 2020 Darío Kondratiuk
- * Copyright (c) 2020 Meir Blachman
- * Modifications copyright (c) Microsoft Corporation.
+ * Copyright (c) Microsoft Corporation.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
  * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
  * copies of the Software, and to permit persons to whom the Software is
  * furnished to do so, subject to the following conditions:
  *
@@ -447,7 +445,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
     // .NET: frameSelector of upstream is a name or a url matcher here.
     private Frame? Frame(string? name, URLMatch? url)
     {
-        if (string.IsNullOrEmpty(name) && (url == null || (url.Glob?.Length == 0 && url.RegExp == null && url.Function == null)))
+        if (string.IsNullOrEmpty(name) && (url == null || (string.IsNullOrEmpty(url.Glob) && url.RegExp == null && url.Function == null)))
         {
             throw new PlaywrightException("Either name or url matcher should be specified");
         }
@@ -745,7 +743,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
         {
             int uid = entry.Key;
             var data = entry.Value;
-            if (data.Locator.Equals((Locator)locator))
+            if (data.Locator.EqualsInternal((Locator)locator))
             {
                 _locatorHandlers.Remove(uid);
                 try
@@ -969,6 +967,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
             waiter.RejectOnEvent(this, Events.Page.Close, () => CloseErrorWithReason());
         }
         var result = await waiter.WaitForEventAsync(this, @event, predicate, action).ConfigureAwait(false);
+        await waiter.WaitForActionAsync().ConfigureAwait(false);
         waiter.Dispose();
         return result;
     }
@@ -1081,7 +1080,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
         }
         if (options?.Update == true)
         {
-            await ((Tracing)_browserContext.Tracing).RecordIntoHARAsync(har, this, options).ConfigureAwait(false);
+            await _browserContext.Tracing.RecordIntoHARAsync(har, this, options).ConfigureAwait(false);
             return;
         }
         // .NET: "url" of upstream is three properties of the options.

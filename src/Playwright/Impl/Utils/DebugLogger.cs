@@ -32,7 +32,7 @@ namespace Microsoft.Playwright.Impl;
 // .NET: upstream uses the "debug" package. Here the names of the DEBUG environment variable
 // are matched by hand, a line goes to stderr and to System.Diagnostics.Trace, and the
 // variable is read when a connection is made. The raw messages of the protocol are
-// 'pw:channel:send' and 'pw:channel:recv', which the transport logs.
+// 'pw:channel:send' and 'pw:channel:recv', which Playwright.CreateAsync() logs.
 internal static class DebugLogger
 {
     private static volatile string? _namespaces;

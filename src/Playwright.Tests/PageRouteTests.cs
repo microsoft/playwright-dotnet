@@ -782,4 +782,27 @@ public class PageRouteTests : PageTestEx
         await Page.GotoAsync(Server.EmptyPage);
         Assert.AreEqual(new List<string>() { "second" }, intercepted);
     }
+
+    [PlaywrightTest]
+    public async Task ShouldThrowInvalidOperationExceptionWhenARouteIsHandledTwice()
+    {
+        var tcs = new TaskCompletionSource<Exception>();
+        await Page.RouteAsync("**/*", async route =>
+        {
+            await route.ContinueAsync();
+            try
+            {
+                await route.ContinueAsync();
+                tcs.TrySetResult(null);
+            }
+            catch (Exception e)
+            {
+                tcs.TrySetResult(e);
+            }
+        });
+        await Page.GotoAsync(Server.EmptyPage);
+        var exception = await tcs.Task;
+        Assert.IsInstanceOf<InvalidOperationException>(exception);
+        Assert.AreEqual("Route is already handled!", exception.Message);
+    }
 }

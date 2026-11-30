@@ -229,4 +229,11 @@ public class FrameHierarchyTests : PageTestEx
         }
         Assert.AreEqual(6, Page.Frames.Count);
     }
+
+    [PlaywrightTest]
+    public void FrameByUrlShouldThrowWithoutAMatcher()
+    {
+        Assert.Throws<PlaywrightException>(() => Page.FrameByUrl((string)null));
+        Assert.Throws<PlaywrightException>(() => Page.FrameByUrl((System.Text.RegularExpressions.Regex)null));
+    }
 }

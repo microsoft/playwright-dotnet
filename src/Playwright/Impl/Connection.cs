@@ -1,14 +1,12 @@
 /*
  * MIT License
  *
- * Copyright (c) 2020 Darío Kondratiuk
- * Copyright (c) 2020 Meir Blachman
- * Modifications copyright (c) Microsoft Corporation.
+ * Copyright (c) Microsoft Corporation.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
  * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
  * copies of the Software, and to permit persons to whom the Software is
  * furnished to do so, subject to the following conditions:
  *
@@ -49,7 +47,8 @@ internal class Root : ChannelOwner<channels.RootChannel, channels.RootInitialize
             new()
             {
                 SdkLanguage = "csharp",
-                // .NET: no supportsLoneSurrogates, System.Text.Json replaces a lone surrogate.
+                // .NET: no supportsLoneSurrogates. The reader of System.Text.Json throws on a
+                // lone surrogate, so the driver is left to replace them.
             },
             TimeoutSettings.NoTimeout).ConfigureAwait(false)).Playwright);
     }
@@ -202,8 +201,6 @@ internal class Connection
     /// </summary>
     internal AsyncLocal<ApiZone?> ApiZone => Dispatcher.ApiZone;
 
-    internal bool IsClosed => _closedError != null;
-
     internal void RegisterObjectFactories(Dictionary<string, ChannelOwnerFactory> factories)
     {
         foreach (var entry in factories)
@@ -277,7 +274,7 @@ internal class Connection
         string type = @object._type;
         string id = options.CallId ?? _nextCallId();
         var message = new Dictionary<string, object?> { ["id"] = id, ["guid"] = guid, ["method"] = method, ["params"] = @params };
-        // .NET: the transport logs the raw message, with the metadata, as 'pw:channel:send'.
+        // .NET: Playwright.CreateAsync() logs the raw message, with the metadata, as 'pw:channel:send'.
         var location = options.Frames?.Count > 0 ? new channels.MetadataLocation { File = options.Frames[0].File, Line = options.Frames[0].Line, Column = options.Frames[0].Column } : null;
         var metadata = new channels.Metadata { Title = options.Title, Location = location, Internal = options.Internal, Timeout = options.Timeout };
         if (_tracingCount > 0 && options.Frames != null && type != "LocalUtils")
@@ -375,7 +372,7 @@ internal class Connection
         JsonElement? log = message.TryGetProperty("log", out var logElement) && logElement.ValueKind == JsonValueKind.Array ? logElement : null;
         if (!string.IsNullOrEmpty(id))
         {
-            // .NET: the transport logs the raw message as 'pw:channel:recv'.
+            // .NET: Playwright.CreateAsync() logs the raw message as 'pw:channel:recv'.
             if (!_callbacks.TryGetValue(id!, out var callback))
             {
                 throw new PlaywrightException($"Cannot find command to respond: {id}");

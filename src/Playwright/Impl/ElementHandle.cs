@@ -1,13 +1,12 @@
 /*
  * MIT License
  *
- * Copyright (c) 2020 Darío Kondratiuk
- * Modifications copyright (c) Microsoft Corporation.
+ * Copyright (c) Microsoft Corporation.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
  * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
  * copies of the Software, and to permit persons to whom the Software is
  * furnished to do so, subject to the following conditions:
  *
@@ -226,28 +225,28 @@ internal class ElementHandle : JSHandle, IElementHandle
     // .NET: the union of the values upstream is six overloads. A single value that is null is
     // the null of upstream, which selects nothing.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(string values, ElementHandleSelectOptionOptions? options = default)
-        => SelectOptionAsync(ConvertSelectOptionValues(values == null ? null : new[] { values }), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(string values, ElementHandleSelectOptionOptions? options = default)
+        => await SelectOptionAsync(ConvertSelectOptionValues(values == null ? null : new[] { values }), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(IElementHandle values, ElementHandleSelectOptionOptions? options = default)
-        => SelectOptionAsync(ConvertSelectOptionValues(values == null ? null : new[] { values }), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(IElementHandle values, ElementHandleSelectOptionOptions? options = default)
+        => await SelectOptionAsync(ConvertSelectOptionValues(values == null ? null : new[] { values }), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(SelectOptionValue values, ElementHandleSelectOptionOptions? options = default)
-        => SelectOptionAsync(ConvertSelectOptionValues(values == null ? null : new[] { values }), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(SelectOptionValue values, ElementHandleSelectOptionOptions? options = default)
+        => await SelectOptionAsync(ConvertSelectOptionValues(values == null ? null : new[] { values }), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(IEnumerable<string> values, ElementHandleSelectOptionOptions? options = default)
-        => SelectOptionAsync(ConvertSelectOptionValues(values), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(IEnumerable<string> values, ElementHandleSelectOptionOptions? options = default)
+        => await SelectOptionAsync(ConvertSelectOptionValues(values), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(IEnumerable<IElementHandle> values, ElementHandleSelectOptionOptions? options = default)
-        => SelectOptionAsync(ConvertSelectOptionValues(values), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(IEnumerable<IElementHandle> values, ElementHandleSelectOptionOptions? options = default)
+        => await SelectOptionAsync(ConvertSelectOptionValues(values), options).ConfigureAwait(false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<string>> SelectOptionAsync(IEnumerable<SelectOptionValue> values, ElementHandleSelectOptionOptions? options = default)
-        => SelectOptionAsync(ConvertSelectOptionValues(values), options);
+    public async Task<IReadOnlyList<string>> SelectOptionAsync(IEnumerable<SelectOptionValue> values, ElementHandleSelectOptionOptions? options = default)
+        => await SelectOptionAsync(ConvertSelectOptionValues(values), options).ConfigureAwait(false);
 
     private async Task<IReadOnlyList<string>> SelectOptionAsync((List<channels.ElementHandleChannel>? Elements, List<channels.ElementHandleSelectOptionParamsOptions>? Options) values, ElementHandleSelectOptionOptions? options)
     {
@@ -654,7 +653,8 @@ internal class ElementHandle : JSHandle, IElementHandle
         var payloads = files.ToList();
         if (FilePayloadExceedsSizeLimit(payloads))
         {
-            throw new PlaywrightException("Cannot set buffer larger than 50Mb, please write it to a file and pass its path instead.");
+            // .NET: a NotSupportedException, as before the port.
+            throw new NotSupportedException("Cannot set buffer larger than 50Mb, please write it to a file and pass its path instead.");
         }
         return Task.FromResult(new SetInputFilesFiles
         {

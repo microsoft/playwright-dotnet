@@ -44,7 +44,7 @@ internal class PlaywrightEvent<T>
 }
 
 // .NET: without the events of Android and Electron, of BrowserServer, and without
-// BrowserContext.ServiceWorker: they are not in the .NET API.
+// BrowserContext.ServiceWorker and Debugger.ApiCallsUpdated: they are not in the .NET API.
 internal static class Events
 {
     internal static class Browser
