@@ -52,7 +52,7 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
   `name.toLowerCase() === 'set-cookie'` stays `name.ToLowerInvariant() == "set-cookie"`.
 - `Transport/` is gone. `Dispatcher.cs` and `StdIOTransport.cs` are in `Impl/DotNet/`, and
   `Transport/Connection.cs` and `Transport/PlaywrightServerMessage.cs` are deleted.
-  `Playwright.cs` connects the transport to `Impl.Connection`. `Helpers/` stays where it was.
+  `API/Playwright.cs` connects the transport to `Impl.Connection`. `Helpers/` stays where it was.
 
 ## Names
 

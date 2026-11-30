@@ -28,10 +28,25 @@ using channels = Microsoft.Playwright.Protocol;
 namespace Microsoft.Playwright.Impl;
 
 /// <summary>Port of packages/playwright-core/src/client/errors.ts.</summary>
-// .NET: the error classes of upstream are exception classes of the API:
-// PlaywrightError is PlaywrightException, TimeoutError is System.TimeoutException and
-// TargetClosedError is TargetClosedException. "log" and "details" of PlaywrightError are in
-// Exception.Data, see Connection.LogDataKey. There is no AbortError: .NET has no cancellation.
+// .NET: the error classes of upstream are exception classes: PlaywrightError is
+// PlaywrightException of the API, TimeoutError is System.TimeoutException and
+// TargetClosedError is TargetClosedException below. "log" and "details" of PlaywrightError are
+// in Exception.Data, see Connection.LogDataKey. There is no AbortError: .NET has no cancellation.
+internal class TargetClosedException : PlaywrightException
+{
+    internal TargetClosedException() : base(Errors.TargetClosedErrorMessage)
+    {
+    }
+
+    internal TargetClosedException(string? message) : base(string.IsNullOrEmpty(message) ? Errors.TargetClosedErrorMessage : message!)
+    {
+    }
+
+    internal TargetClosedException(string message, Exception innerException) : base(message, innerException)
+    {
+    }
+}
+
 internal static class Errors
 {
     // .NET: the default message of TargetClosedError.

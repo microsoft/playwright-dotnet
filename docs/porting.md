@@ -62,9 +62,8 @@ to add to an upstream body:
 - **`Promise.all` is `Task.WhenAll`, `Promise.race` is `Task.WhenAny`.** `WhenAll` waits for
   all tasks before it fails; where upstream relies on `Promise.all` failing at once, that
   needs care. After `WhenAny` over a timer the code is on a pool thread: switch back.
-- **A timeout on the client** is `TaskHelper.WithTimeout` or `Task.Delay`, and it throws
-  `System.TimeoutException` unless told otherwise: pass the factory for the Playwright
-  `TimeoutException`.
+- **A timeout on the client** is a `Task.Delay` (`Waiter`, `Isomorphic/TimeoutRunner.cs`), and
+  it throws `System.TimeoutException`, which is the `TimeoutError` of the API.
 - **`DisposeAsync` returns `ValueTask`**, the rest of the API `Task`. `IPage`, `IBrowser`,
   `IBrowserContext`, `IJSHandle`, `IAPIRequestContext`, `IAPIResponse` and `ICDPSession` are
   `IAsyncDisposable`, and dispose is close. `IPlaywright` is `IDisposable`: it closes the
@@ -203,7 +202,7 @@ conversion of a result to the type argument is in `Impl/DotNet/ValueConverter.cs
 ## 6. Errors
 
 - **Classes.** `Error` is `PlaywrightException`, `TimeoutError` is
-  `Microsoft.Playwright.TimeoutException`, `TargetClosedError` is `TargetClosedException`, a
+  `System.TimeoutException`, `TargetClosedError` is `TargetClosedException`, a
   failed assertion is `PlaywrightAssertionException`. `isTargetClosedError(e)` is
   `e is TargetClosedException`. A wrong argument that the client finds is an
   `ArgumentException`.

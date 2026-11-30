@@ -1,3 +1,5 @@
+using Microsoft.Playwright.Impl;
+
 namespace Microsoft.Playwright.Tests;
 
 public class PlaywrightDisposeTests : PlaywrightTestEx
