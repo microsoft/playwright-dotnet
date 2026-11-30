@@ -56,15 +56,16 @@ internal class APIRequest : IAPIRequest
         options = new APIRequestNewContextOptions(options ?? new());
         await _playwright._instrumentation.RunBeforeCreateRequestContextAsync(options).ConfigureAwait(false);
         await _playwright._connection.Dispatcher.SwitchTo();
-        // .NET: a storage state is a JSON string, StorageState, or a file, StorageStatePath.
+        // .NET: a storage state is a JSON string, StorageState, or a file, StorageStatePath,
+        // which wins when both are set, as before.
         string? storageStateJson = !string.IsNullOrEmpty(options.StorageState) ? options.StorageState : null;
-        if (storageStateJson == null && !string.IsNullOrEmpty(options.StorageStatePath))
+        if (!string.IsNullOrEmpty(options.StorageStatePath))
         {
             string storageStatePath = options.StorageStatePath!;
             storageStateJson = await Task.Run(() => File.ReadAllText(storageStatePath)).ConfigureAwait(false);
             await _playwright._connection.Dispatcher.SwitchTo();
         }
-        var storageState = storageStateJson != null ? Fetch.ParseStorageState(storageStateJson) : null;
+        var storageState = storageStateJson != null ? BrowserContext.ParseStorageState<channels.PlaywrightNewRequestParams>(storageStateJson, "Playwright", "newRequest").StorageState : null;
         // .NET: the certificates are read from files, so they are read before the params are
         // made, and the method switches back to the dispatcher thread.
         var clientCertificates = await BrowserContext.ToClientCertificatesProtocolAsync(options.ClientCertificates).ConfigureAwait(false);
@@ -80,15 +81,13 @@ internal class APIRequest : IAPIRequest
                 Proxy = options.Proxy != null ? new channels.PlaywrightNewRequestParamsProxy { Server = options.Proxy.Server, Bypass = options.Proxy.Bypass, Username = options.Proxy.Username, Password = options.Proxy.Password } : null,
                 ExtraHTTPHeaders = options.ExtraHTTPHeaders != null ? Headers.HeadersObjectToArray(options.ExtraHTTPHeaders) : null,
                 StorageState = storageState,
-                TracesDir = _playwright._defaultLaunchOptions?.TracesDir, // We do not expose tracesDir in the API, so do not allow options to accidentally override it.
                 ClientCertificates = clientCertificates,
                 HttpCredentials = BrowserContext.ToHttpCredentialsProtocol(options.HttpCredentials, options.HttpCredentialsList),
             },
             TimeoutSettings.NoTimeout).ConfigureAwait(false)).Request);
         _contexts.Add(context);
         context._request = this;
-        context._timeoutSettings.SetDefaultTimeout(options.Timeout ?? _playwright._defaultContextTimeout);
-        context._tracing._tracesDir = _playwright._defaultLaunchOptions?.TracesDir;
+        context._timeoutSettings.SetDefaultTimeout(options.Timeout);
         await context._instrumentation.RunAfterCreateRequestContextAsync(context).ConfigureAwait(false);
         return context;
     });
@@ -268,7 +267,7 @@ internal class APIRequestContext : ChannelOwner<channels.APIRequestContextChanne
         // string, DataByte for a Buffer and DataObject for a Serializable.
         string? dataString = options.Data ?? options.DataString;
         bool hasData = dataString != null || options.DataByte != null || options.DataObject != null;
-        if ((hasData ? 1 : 0) + (options.Form == null ? 0 : 1) + (options.Multipart == null ? 0 : 1) > 1)
+        if (new object?[] { options.Data, options.DataString, options.DataByte, options.DataObject, options.Form, options.Multipart }.Count(x => x != null) > 1)
         {
             throw new PlaywrightException("Only one of 'Data', 'Form' or 'Multipart' can be specified");
         }
@@ -315,7 +314,7 @@ internal class APIRequestContext : ChannelOwner<channels.APIRequestContextChanne
             else
             {
                 // .NET: DataObject is any object, so there is no "Unexpected 'data' type".
-                jsonData = Fetch.JsonStringify(options.DataObject);
+                jsonData = Fetch.JsonStringifyDataObject(options.DataObject);
             }
         }
         else if (options.Form != null)
@@ -380,7 +379,7 @@ internal class APIRequestContext : ChannelOwner<channels.APIRequestContextChanne
     {
         var state = await _channel.StorageStateAsync(new() { IndexedDB = options?.IndexedDB, Opfs = options?.Opfs }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
         // .NET: a storage state is a JSON string. The method returns the text that it writes to the file.
-        string json = Fetch.StringifyStorageState(state, ValidatorToWireContext());
+        string json = BrowserContext.StringifyStorageState(state, _type, ValidatorToWireContext());
         string? path = options?.Path;
         if (!string.IsNullOrEmpty(path))
         {
@@ -402,7 +401,6 @@ internal class APIResponse : IAPIResponse
     private readonly channels.APIResponse _initializer;
     private readonly RawHeaders _headers;
     internal readonly APIRequestContext _request;
-    internal readonly string _apiName = "APIResponse";
 
     internal APIResponse(APIRequestContext context, channels.APIResponse initializer)
     {
@@ -543,12 +541,19 @@ internal class APIResponse : IAPIResponse
 // IFormData for the fields, and a file of it is a FilePayload.
 internal static class Fetch
 {
-    // .NET: "JSON.stringify()" does not escape what System.Text.Json escapes by default, and
-    // a property of a .NET object, "FirstName", is "firstName" in JSON.
+    // .NET: "JSON.stringify()" does not escape what System.Text.Json escapes by default.
     private static readonly JsonSerializerOptions _jsonStringifyOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    // .NET: DataObject is a .NET object. A property of it, "FirstName", is "firstName" in JSON,
+    // and an enum is the value of its [EnumMember], as before.
+    private static readonly JsonSerializerOptions _dataObjectOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new EnumMemberJsonConverter() },
     };
 
     internal static bool IsJsonParsable(string value)
@@ -627,30 +632,8 @@ internal static class Fetch
         return JsonSerializer.Serialize(value, _jsonStringifyOptions);
     }
 
-    // .NET: "JSON.parse()" of a storage state. The API has it as a JSON string and the params
-    // have a protocol object, which the validator of the params makes from JSON, as it does
-    // for a message of the driver. The validator also checks it, as upstream does on the way
-    // to the wire: "storageState.cookies[0].name: expected string, got undefined".
-    internal static channels.PlaywrightNewRequestParamsStorageState? ParseStorageState(string json)
+    internal static string JsonStringifyDataObject(object? value)
     {
-        var @params = JsonSerializer.SerializeToElement(new Dictionary<string, JsonElement> { ["storageState"] = JsonSerializer.Deserialize<JsonElement>(json) });
-        var validatorContext = new channels.ValidatorContext
-        {
-            TChannelImpl = (names, arg, path, context) => throw new channels.ValidationException($"{path}: unexpected channel"),
-            Binary = "fromBase64",
-            IsUnderTest = DebugUtils.IsUnderTest,
-        };
-        var validator = channels.ValidatorPrimitives.FindValidator("Playwright", "newRequest", "Params");
-        return ((channels.PlaywrightNewRequestParams)validator(@params, string.Empty, validatorContext)!).StorageState;
-    }
-
-    // .NET: "JSON.stringify(state)" of a storage state. The validator makes what the JSON
-    // serializer writes from the protocol object, with the names of the protocol. The text has
-    // no indentation and the escapes of System.Text.Json, as before, and as the one of
-    // BrowserContext.StorageStateAsync().
-    internal static string StringifyStorageState(channels.APIRequestContextStorageStateResult state, channels.ValidatorContext validatorContext)
-    {
-        var validator = channels.ValidatorPrimitives.FindValidator("APIRequestContext", "storageState", "Result");
-        return JsonSerializer.Serialize(validator(state, string.Empty, validatorContext));
+        return JsonSerializer.Serialize(value, _dataObjectOptions);
     }
 }

@@ -68,11 +68,6 @@ internal class Screencast : IScreencast
         }
     }
 
-    private Task<TResult> WrapApiCallAsync<TResult>(Func<Task<TResult>> func, ApiCallOptions? options = null)
-    {
-        return _page.WrapApiCallAsync<TResult>(func, options);
-    }
-
     private Task WrapApiCallAsync(Func<Task> func, ApiCallOptions? options = null)
     {
         return _page.WrapApiCallAsync(func, options);

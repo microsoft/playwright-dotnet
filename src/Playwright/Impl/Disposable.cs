@@ -23,8 +23,6 @@
  */
 
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -94,15 +92,5 @@ internal class DisposableStub : IAsyncDisposable
             }
             throw;
         }
-    }
-}
-
-internal static class Disposables
-{
-    internal static async Task DisposeAllAsync(List<IAsyncDisposable> disposables)
-    {
-        var copy = disposables.ToArray();
-        disposables.Clear();
-        await Task.WhenAll(copy.Select(d => d.DisposeAsync().AsTask())).ConfigureAwait(false);
     }
 }

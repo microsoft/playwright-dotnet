@@ -40,6 +40,7 @@ internal class Video : IVideo
     }
 
     // .NET: the method awaits nothing, so it is not async and an error is a failed task.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public Task<string> PathAsync()
     {
         if (_isRemote)

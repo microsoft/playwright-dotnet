@@ -22,7 +22,6 @@
  * SOFTWARE.
  */
 
-using System;
 using System.Collections.Generic;
 using channels = Microsoft.Playwright.Protocol;
 
@@ -31,15 +30,12 @@ namespace Microsoft.Playwright.Impl;
 /// <summary>Port of packages/isomorphic/headers.ts.</summary>
 // .NET: HeadersArray is a list of channels.NameValue, and HeadersObject is what the API takes
 // for headers, IEnumerable<KeyValuePair<string, string>>. Without splitSetCookieHeader(),
-// which the client does not reach.
+// headersArrayToObject() and the separators of headersObjectToArray(), which the client does
+// not reach.
 internal static class Headers
 {
-    internal static List<channels.NameValue> HeadersObjectToArray(IEnumerable<KeyValuePair<string, string>>? headers, string? separator = null, string? setCookieSeparator = null)
+    internal static List<channels.NameValue> HeadersObjectToArray(IEnumerable<KeyValuePair<string, string>>? headers)
     {
-        if (string.IsNullOrEmpty(setCookieSeparator))
-        {
-            setCookieSeparator = separator;
-        }
         var result = new List<channels.NameValue>();
         if (headers == null)
         {
@@ -53,28 +49,7 @@ internal static class Headers
             {
                 continue;
             }
-            if (!string.IsNullOrEmpty(separator))
-            {
-                string sep = name.ToLowerInvariant() == "set-cookie" ? setCookieSeparator! : separator!;
-                foreach (string value in values.Split(new[] { sep }, StringSplitOptions.None))
-                {
-                    result.Add(new() { Name = name, Value = value.Trim() });
-                }
-            }
-            else
-            {
-                result.Add(new() { Name = name, Value = values });
-            }
-        }
-        return result;
-    }
-
-    internal static Dictionary<string, string> HeadersArrayToObject(IEnumerable<channels.NameValue> headers, bool lowerCase)
-    {
-        var result = new Dictionary<string, string>();
-        foreach (var header in headers)
-        {
-            result[lowerCase ? header.Name.ToLowerInvariant() : header.Name] = header.Value;
+            result.Add(new() { Name = name, Value = values });
         }
         return result;
     }

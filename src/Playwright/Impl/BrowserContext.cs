@@ -877,7 +877,7 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
     public async Task<string> StorageStateAsync(BrowserContextStorageStateOptions? options = default)
     {
         var state = await _channel.StorageStateAsync(new() { IndexedDB = options?.IndexedDB, Opfs = options?.Opfs, Credentials = options?.Credentials }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
-        string json = StringifyStorageState(state, ValidatorToWireContext());
+        string json = StringifyStorageState(state, _type, ValidatorToWireContext());
         string? path = options?.Path;
         if (!string.IsNullOrEmpty(path))
         {
@@ -889,11 +889,12 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
 
     // .NET: the argument is the path of a file, there is no overload that takes a storage state.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public async Task SetStorageStateAsync(string storageStatePath)
+    public Task SetStorageStateAsync(string storageStatePath) => RunOnDispatcherAsync(async () =>
     {
         var state = await PrepareStorageStateAsync(null, storageStatePath).ConfigureAwait(false);
+        await _connection.Dispatcher.SwitchTo();
         await _channel.SetStorageStateAsync(new() { StorageState = new() { Cookies = state.Cookies, Origins = state.Origins, Credentials = state.Credentials } }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
-    }
+    });
 
     public IReadOnlyList<IPage> BackgroundPages => Array.Empty<IPage>();
 
@@ -932,7 +933,6 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
         {
             CopyOnWrite.Remove(ref _browser._contexts, this);
         }
-        _browser?._browserType._contexts.Remove(this);
         _browser?._browserType._playwright.Selectors._contextsForSelectors.Remove(this);
         DisposeHarRouters();
         Tracing.ResetStackCounter();
@@ -975,11 +975,11 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
 
     // .NET: a storage state is a JSON string (StorageState) or the path of a file with one
     // (StorageStatePath), where upstream has an object or a path. So both get parsed, and only
-    // an error of the file is rewritten. The file is read on the thread pool: the caller
-    // switches back to the dispatcher thread.
+    // an error of the file is rewritten. The path wins when both are set, as before. The file
+    // is read on the thread pool: the caller switches back to the dispatcher thread.
     private static async Task<channels.BrowserNewContextParamsStorageState> PrepareStorageStateAsync(string? storageState, string? storageStatePath)
     {
-        if (!string.IsNullOrEmpty(storageState))
+        if (string.IsNullOrEmpty(storageStatePath))
         {
             return ParseStorageState(storageState!);
         }
@@ -1000,7 +1000,9 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
     // validator of the params makes from JSON, as it does for a message of the driver. The
     // validator also checks it, as upstream does on the way to the wire:
     // "storageState.cookies[0].name: expected string, got undefined".
-    private static channels.BrowserNewContextParamsStorageState ParseStorageState(string json)
+    // The result is the params of the method, which have the storage state: the ones of
+    // Browser.newContext, and the ones of Playwright.newRequest for APIRequest.NewContextAsync().
+    internal static TParams ParseStorageState<TParams>(string json, string type, string method)
     {
         var @params = JsonSerializer.SerializeToElement(new Dictionary<string, JsonElement> { ["storageState"] = JsonSerializer.Deserialize<JsonElement>(json) });
         var validatorContext = new channels.ValidatorContext
@@ -1009,16 +1011,22 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
             Binary = "fromBase64",
             IsUnderTest = DebugUtils.IsUnderTest,
         };
-        var validator = channels.ValidatorPrimitives.FindValidator("Browser", "newContext", "Params");
-        return ((channels.BrowserNewContextParams)validator(@params, string.Empty, validatorContext)!).StorageState!;
+        var validator = channels.ValidatorPrimitives.FindValidator(type, method, "Params");
+        return (TParams)validator(@params, string.Empty, validatorContext)!;
+    }
+
+    private static channels.BrowserNewContextParamsStorageState ParseStorageState(string json)
+    {
+        return ParseStorageState<channels.BrowserNewContextParams>(json, "Browser", "newContext").StorageState!;
     }
 
     // .NET: "JSON.stringify(state)" of a storage state. The validator makes what the JSON
     // serializer writes from the protocol object, with the names of the protocol. The text has
-    // no indentation and the escapes of System.Text.Json, as before.
-    private static string StringifyStorageState(channels.BrowserContextStorageStateResult state, channels.ValidatorContext validatorContext)
+    // no indentation and the escapes of System.Text.Json, as before. "type" is the type of
+    // the object whose storageState() gave the state.
+    internal static string StringifyStorageState(object state, string type, channels.ValidatorContext validatorContext)
     {
-        var validator = channels.ValidatorPrimitives.FindValidator("BrowserContext", "storageState", "Result");
+        var validator = channels.ValidatorPrimitives.FindValidator(type, "storageState", "Result");
         return JsonSerializer.Serialize(validator(state, string.Empty, validatorContext));
     }
 

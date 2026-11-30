@@ -535,7 +535,9 @@ internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitial
         if (!string.IsNullOrEmpty(options?.Path))
         {
             // .NET: netstandard2.0 has no File.ReadAllBytesAsync().
-            byte[] buffer = File.ReadAllBytes(options!.Path!);
+            string path = options!.Path!;
+            byte[] buffer = await Task.Run(() => File.ReadAllBytes(path)).ConfigureAwait(false);
+            await _connection.Dispatcher.SwitchTo();
             body = Convert.ToBase64String(buffer);
             isBase64 = true;
             length = buffer.Length;
@@ -947,19 +949,19 @@ internal class Response : ChannelOwner<channels.ResponseChannel, channels.Respon
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<Dictionary<string, string>> AllHeadersAsync() => WrapApiCallAsync(async () =>
+    public Task<Dictionary<string, string>> AllHeadersAsync() => RunOnDispatcherAsync(async () =>
     {
         return (await ActualHeadersAsync().ConfigureAwait(false)).Headers();
     });
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<IReadOnlyList<Header>> HeadersArrayAsync() => WrapApiCallAsync<IReadOnlyList<Header>>(async () =>
+    public Task<IReadOnlyList<Header>> HeadersArrayAsync() => RunOnDispatcherAsync<IReadOnlyList<Header>>(async () =>
     {
         return (await ActualHeadersAsync().ConfigureAwait(false)).HeadersArray().Select(header => new Header { Name = header.Name, Value = header.Value }).ToList();
     });
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<string?> HeaderValueAsync(string name) => WrapApiCallAsync(async () =>
+    public Task<string?> HeaderValueAsync(string name) => RunOnDispatcherAsync(async () =>
     {
         return (await ActualHeadersAsync().ConfigureAwait(false)).Get(name);
     });

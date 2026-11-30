@@ -82,19 +82,6 @@ internal class Artifact : ChannelOwner<channels.ArtifactChannel, channels.Artifa
         return stream.StreamImpl();
     }
 
-    internal Task<byte[]> ReadIntoBufferAsync() => RunOnDispatcherAsync(async () =>
-    {
-        var stream = await CreateReadStreamAsync().ConfigureAwait(false);
-        // .NET: the 'data', 'end' and 'error' events of the stream are a copy that completes or
-        // fails. Nothing destroys a System.IO.Stream at its end, so it is disposed here.
-        using (stream)
-        using (var chunks = new MemoryStream())
-        {
-            await stream.CopyToAsync(chunks).ConfigureAwait(false);
-            return chunks.ToArray();
-        }
-    });
-
     internal async Task CancelAsync()
     {
         await _channel.CancelAsync(new(), TimeoutSettings.NoTimeout).ConfigureAwait(false);

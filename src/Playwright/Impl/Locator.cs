@@ -26,6 +26,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -57,6 +58,7 @@ internal class LocatorOptions
 
 // .NET: no restrictToVisible() and no restrictNestedToVisible(), see Locator.SelectorForQuery().
 
+[DebuggerDisplay("Locator@{_selector,nq}")]
 internal class Locator : ILocator
 {
     internal readonly Frame _frame;
@@ -970,9 +972,9 @@ internal class Locator : ILocator
             _frame.Timeout(options?.Timeout)).ConfigureAwait(false);
     }
 
-    internal Task<ExpectResult> ExpectAsync(string expression, FrameExpectOptions options)
+    internal async Task<ExpectResult> ExpectAsync(string expression, FrameExpectOptions options)
     {
-        return _frame.ExpectAsync(expression, new()
+        var result = await _frame.ExpectAsync(expression, new()
         {
             ExpressionArg = options.ExpressionArg,
             Pseudo = options.Pseudo,
@@ -984,7 +986,14 @@ internal class Locator : ILocator
             Timeout = options.Timeout,
             Title = options.Title,
             Selector = SelectorForQuery(),
-        });
+        }).ConfigureAwait(false);
+        // .NET: the message of a matcher that fails has the locator in it. The description is
+        // asked for here, so that ToString() does not block on the call.
+        if (result.Matches == options.IsNot)
+        {
+            await ToStringAsync().ConfigureAwait(false);
+        }
+        return result;
     }
 
     // .NET: upstream makes the description on the client, asLocatorDescription('javascript', selector)
@@ -998,16 +1007,29 @@ internal class Locator : ILocator
         {
             return _locatorDescription;
         }
+        if (_frame._connection.Dispatcher.IsCurrent)
+        {
+            return $"Locator@{_selector}";
+        }
+#pragma warning disable VSTHRD002
+        return ToStringAsync().GetAwaiter().GetResult();
+#pragma warning restore VSTHRD002
+    }
+
+    internal async Task<string> ToStringAsync()
+    {
+        if (_locatorDescription != null)
+        {
+            return _locatorDescription;
+        }
         var localUtils = _frame._connection.LocalUtils();
-        if (localUtils == null || _frame._connection.Dispatcher.IsCurrent)
+        if (localUtils == null)
         {
             return $"Locator@{_selector}";
         }
         try
         {
-#pragma warning disable VSTHRD002
-            _locatorDescription = localUtils._channel.AsLocatorDescriptionAsync(new() { Selector = _selector, SdkLanguage = "csharp" }, TimeoutSettings.NoTimeout).GetAwaiter().GetResult().Description;
-#pragma warning restore VSTHRD002
+            _locatorDescription = (await localUtils._channel.AsLocatorDescriptionAsync(new() { Selector = _selector, SdkLanguage = "csharp" }, TimeoutSettings.NoTimeout).ConfigureAwait(false)).Description;
             return _locatorDescription;
         }
         catch (Exception)

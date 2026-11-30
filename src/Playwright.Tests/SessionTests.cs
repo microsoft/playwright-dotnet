@@ -220,4 +220,31 @@ public class SessionTests : PageTestEx
 
         void eventHandler(object sender, JsonElement? eventArgs) => events.Add(eventArgs);
     }
+
+    [PlaywrightTest]
+    [Skip(SkipAttribute.Targets.Firefox, SkipAttribute.Targets.Webkit)]
+    public async Task ShouldSendNestedParamsInCamelCaseWithEnumsAsStrings()
+    {
+        var client = await Page.Context.NewCDPSessionAsync(Page);
+        var response = await client.SendAsync("Runtime.evaluate", new Dictionary<string, object>
+        {
+            ["expression"] = "1 + 2",
+            ["returnByValue"] = true,
+            ["serializationOptions"] = new SerializationOptions { Serialization = Serialization.Json, MaxDepth = null },
+        });
+        Assert.AreEqual(3, (int)response.Value.Deserialize<JsonNode>()["result"]["value"]);
+    }
+
+    private enum Serialization
+    {
+        [System.Runtime.Serialization.EnumMember(Value = "json")]
+        Json,
+    }
+
+    private class SerializationOptions
+    {
+        public Serialization Serialization { get; set; }
+
+        public int? MaxDepth { get; set; }
+    }
 }

@@ -222,7 +222,6 @@ internal abstract class ChannelOwner
                 async apiZone =>
                 {
                     object? validatedParams = validator(@params, string.Empty, ValidatorToWireContext());
-                    var signal = options.Signal;
                     double timeout = options.Timeout;
                     if (apiZone.Internal != true && !apiZone.Reported)
                     {
@@ -230,11 +229,11 @@ internal abstract class ChannelOwner
                         apiZone.Reported = true;
                         _instrumentation.OnApiCallBegin(apiZone, new() { Type = _type, Method = prop, Params = @params });
                         LogApiCall($"=> {apiZone.ApiName} started");
-                        return await _connection.SendMessageToServerAsync(this, prop, validatedParams, new(apiZone) { Signal = signal, Timeout = timeout }).ConfigureAwait(false);
+                        return await _connection.SendMessageToServerAsync(this, prop, validatedParams, new(apiZone) { Timeout = timeout }).ConfigureAwait(false);
                     }
                     // Since this api call is either internal, or has already been reported/traced once,
                     // passing as internal.
-                    return await _connection.SendMessageToServerAsync(this, prop, validatedParams, new() { Internal = true, Signal = signal, Timeout = timeout }).ConfigureAwait(false);
+                    return await _connection.SendMessageToServerAsync(this, prop, validatedParams, new() { Internal = true, Timeout = timeout }).ConfigureAwait(false);
                 },
                 new() { Internal = @internal }).ConfigureAwait(false);
         };

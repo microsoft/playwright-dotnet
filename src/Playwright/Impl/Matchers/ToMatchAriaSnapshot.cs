@@ -109,18 +109,13 @@ internal static class ToMatchAriaSnapshot
 
         if (!string.IsNullOrEmpty(errorMessage))
         {
-            return new() { Pass = @this.IsNot, Message = message, Name = "ToMatchAriaSnapshotAsync", Expected = expected };
+            return new() { Pass = @this.IsNot, Message = message };
         }
 
         return new()
         {
-            Name = matcherName,
-            Expected = expected,
             Message = message,
             Pass = pass,
-            Actual = typedReceivedRaw,
-            Log = log,
-            Timeout = timedOut == true ? timeout : null,
         };
     }
 

@@ -22,8 +22,8 @@
  * SOFTWARE.
  */
 
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using channels = Microsoft.Playwright.Protocol;
 
 namespace Microsoft.Playwright.Impl;
@@ -45,10 +45,8 @@ internal class Playwright : ChannelOwner<channels.PlaywrightChannel, channels.Pl
 
     public APIRequest APIRequest { get; }
 
-    // Instrumentation.
-    internal BrowserTypeLaunchOptions? _defaultLaunchOptions;
-    internal float? _defaultContextTimeout;
-    internal float? _defaultContextNavigationTimeout;
+    // .NET: no _defaultLaunchOptions, _defaultContextTimeout and _defaultContextNavigationTimeout.
+    // The test runner sets them upstream.
 
     internal Playwright(ChannelOwner parent, string type, string guid, channels.PlaywrightInitializer initializer) : base(parent, type, guid, initializer)
     {
@@ -86,30 +84,11 @@ internal class Playwright : ChannelOwner<channels.PlaywrightChannel, channels.Pl
             Microsoft.Playwright.BrowserType.Chromium => Chromium,
             Microsoft.Playwright.BrowserType.Firefox => Firefox,
             Microsoft.Playwright.BrowserType.Webkit => Webkit,
-            _ => null!,
+            _ => throw new ArgumentException($"Unknown browser type: {browserType}"),
         };
 
-    private List<BrowserType> BrowserTypes()
-    {
-        return new() { Chromium, Firefox, Webkit };
-    }
-
-    internal Browser PreLaunchedBrowser()
-    {
-        var browser = Browser.From(_initializer.PreLaunchedBrowser!);
-        browser.ConnectToBrowserType((BrowserType)this[browser._name], new());
-        return browser;
-    }
-
-    internal List<BrowserContext> AllContexts()
-    {
-        return BrowserTypes().SelectMany(type => type._contexts).ToList();
-    }
-
-    internal List<Page> AllPages()
-    {
-        return AllContexts().SelectMany(context => context._pages).ToList();
-    }
+    // .NET: no _browserTypes(), _preLaunchedBrowser(), _allContexts() and _allPages(), which
+    // the test runner calls upstream.
 
     // .NET: IPlaywright is IDisposable. Closing the connection makes the driver exit, see
     // Playwright.CreateAsync().

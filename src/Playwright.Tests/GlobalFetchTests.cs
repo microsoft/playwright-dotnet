@@ -737,4 +737,23 @@ public class GlobalFetchTests : PlaywrightTestEx
         Assert.IsEmpty(await ValuesAsync());
         await request.DisposeAsync();
     }
+
+    [PlaywrightTest]
+    public async Task ShouldSerializeDataObjectInCamelCaseWithEnumsAsStrings()
+    {
+        var request = await Playwright.APIRequest.NewContextAsync();
+        Server.SetRoute("/echo", ctx => ctx.Request.Body.CopyToAsync(ctx.Response.Body));
+        var response = await request.PostAsync(Server.Prefix + "/echo", new() { DataObject = new { FirstName = "John", Scheme = ColorScheme.NoPreference, Nested = new { Media = (Media?)Media.Print } } });
+        Assert.AreEqual("{\"firstName\":\"John\",\"scheme\":\"no-preference\",\"nested\":{\"media\":\"print\"}}", await response.TextAsync());
+        await request.DisposeAsync();
+    }
+
+    [PlaywrightTest]
+    public async Task ShouldThrowWhenTwoKindsOfDataAreSet()
+    {
+        var request = await Playwright.APIRequest.NewContextAsync();
+        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => request.PostAsync(Server.EmptyPage, new() { DataByte = new byte[] { 1 }, DataObject = new { a = 1 } }));
+        StringAssert.Contains("Only one of 'Data', 'Form' or 'Multipart' can be specified", exception.Message);
+        await request.DisposeAsync();
+    }
 }

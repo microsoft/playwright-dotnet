@@ -412,6 +412,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
 
     public IBrowserContext Context => _browserContext;
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public Task<IPage?> OpenerAsync()
     {
         if (_opener == null || _opener.IsClosed)

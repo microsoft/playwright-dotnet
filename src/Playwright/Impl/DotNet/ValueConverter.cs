@@ -121,8 +121,83 @@ internal static class ValueConverter
     /// </summary>
     internal static JsonElement ToJsonElement(object? value)
     {
+        // System.Text.Json writes no "$id" for an array, so it never comes to the end of an
+        // array that holds itself. It writes one for a list, as an object with "$values".
+        if (HasArrayCycle(value))
+        {
+            value = ArraysToLists(value, new());
+        }
         // The element is not backed by a document that somebody disposes.
         return JsonSerializer.Deserialize<JsonElement>(JsonSerializer.SerializeToUtf8Bytes(value, _jsonOptions), _jsonOptions);
+    }
+
+    // An object is written once, so only a cycle of arrays alone has no end.
+    private static bool HasArrayCycle(object? value)
+    {
+        var arrays = new List<object?[]>();
+        CollectArrays(value, new(), arrays);
+        // false: the array is on the path, true: it is done.
+        var states = new Dictionary<object, bool>();
+        bool Visit(object?[] array)
+        {
+            if (states.TryGetValue(array, out bool done))
+            {
+                return !done;
+            }
+            states[array] = false;
+            if (array.Any(item => item is object?[] inner && Visit(inner)))
+            {
+                return true;
+            }
+            states[array] = true;
+            return false;
+        }
+        return arrays.Any(Visit);
+    }
+
+    private static void CollectArrays(object? value, HashSet<object> seen, List<object?[]> arrays)
+    {
+        if (value is object?[] array && seen.Add(array))
+        {
+            arrays.Add(array);
+            foreach (object? item in array)
+            {
+                CollectArrays(item, seen, arrays);
+            }
+        }
+        else if (value is ExpandoObject expando && seen.Add(expando))
+        {
+            foreach (var entry in expando)
+            {
+                CollectArrays(entry.Value, seen, arrays);
+            }
+        }
+    }
+
+    private static object? ArraysToLists(object? value, Dictionary<object, object> copies)
+    {
+        if (value is object?[] or ExpandoObject && copies.TryGetValue(value, out object? copy))
+        {
+            return copy;
+        }
+        if (value is object?[] array)
+        {
+            var list = new List<object?>(array.Length);
+            copies[array] = list;
+            list.AddRange(array.Select(item => ArraysToLists(item, copies)));
+            return list;
+        }
+        if (value is ExpandoObject expando)
+        {
+            IDictionary<string, object?> result = new ExpandoObject();
+            copies[expando] = result;
+            foreach (var entry in expando)
+            {
+                result[entry.Key] = ArraysToLists(entry.Value, copies);
+            }
+            return result;
+        }
+        return value;
     }
 
     private static object? ToScalar(object value, Type type)
@@ -180,7 +255,14 @@ internal static class ValueConverter
         }
         if (value is BigInteger bigInteger)
         {
-            value = (double)bigInteger;
+            // A bigint keeps its digits in an integer and in a decimal.
+            value = Type.GetTypeCode(type) switch
+            {
+                TypeCode.SByte or TypeCode.Int16 or TypeCode.Int32 or TypeCode.Int64 => (long)bigInteger,
+                TypeCode.Byte or TypeCode.UInt16 or TypeCode.UInt32 or TypeCode.UInt64 => (ulong)bigInteger,
+                TypeCode.Decimal => (decimal)bigInteger,
+                _ => (double)bigInteger,
+            };
         }
         if (typeof(IConvertible).IsAssignableFrom(type) && value is IConvertible)
         {

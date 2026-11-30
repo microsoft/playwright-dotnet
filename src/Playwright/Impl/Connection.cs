@@ -71,7 +71,7 @@ internal class SendMessageOptions
     {
     }
 
-    // .NET: "{ ...apiZone, signal, timeout }" upstream.
+    // .NET: "{ ...apiZone, signal, timeout }" upstream, without the signal: no cancellation.
     public SendMessageOptions(ApiZone apiZone)
     {
         ApiName = apiZone.ApiName;
@@ -90,8 +90,6 @@ internal class SendMessageOptions
     public List<channels.StackFrame>? Frames { get; set; }
 
     public string? CallId { get; set; }
-
-    public CancellationToken? Signal { get; set; }
 
     public required double Timeout { get; set; }
 }
@@ -299,7 +297,7 @@ internal class Connection
             sendTask.IgnoreException();
             return null;
         }
-        var callback = new ConnectionCallback { Title = options.Title, Type = type, Method = method };
+        var callback = new ConnectionCallback { Type = type, Method = method };
         _callbacks[id] = callback;
         _ = sendTask.ContinueWith(
             t => Dispatcher.RunOrPost(() =>
@@ -383,26 +381,38 @@ internal class Connection
                 throw new PlaywrightException($"Cannot find command to respond: {id}");
             }
             _callbacks.Remove(id!);
-            if (error != null && result == null)
+            try
             {
-                // .NET: the error of a message is a SerializedError, which upstream reads as it is.
-                var serializedError = (channels.SerializedError)ValidatorPrimitives.Scheme["SerializedError"](error, string.Empty, ValidatorFromWireContext())!;
-                var logList = log?.EnumerateArray().Select(l => l.GetString()).ToList() ?? new();
-                // .NET: an exception gets its message when it is made, so the call log goes to
-                // parseError(), where upstream calls rewriteErrorMessage() on the parsed error.
-                var parsedError = Errors.ParseError(serializedError, FormatCallLog(logList));
-                parsedError.Data[LogDataKey] = logList.ToArray();
-                var detailsValidator = ValidatorPrimitives.MaybeFindValidator(callback.Type, callback.Method, "ErrorDetails");
-                if (detailsValidator != null)
+                if (error != null && result == null)
                 {
-                    parsedError.Data[ErrorDetailsDataKey] = detailsValidator(errorDetails ?? EmptyObject, string.Empty, ValidatorFromWireContext());
+                    // .NET: the error of a message is a SerializedError, which upstream reads as it is.
+                    var serializedError = (channels.SerializedError)ValidatorPrimitives.Scheme["SerializedError"](error, string.Empty, ValidatorFromWireContext())!;
+                    var logList = log?.EnumerateArray().Select(l => l.GetString()).ToList() ?? new();
+                    // .NET: an exception gets its message when it is made, so the call log goes to
+                    // parseError(), where upstream calls rewriteErrorMessage() on the parsed error.
+                    var parsedError = Errors.ParseError(serializedError, FormatCallLog(logList));
+                    parsedError.Data[LogDataKey] = logList.ToArray();
+                    var detailsValidator = ValidatorPrimitives.MaybeFindValidator(callback.Type, callback.Method, "ErrorDetails");
+                    if (detailsValidator != null)
+                    {
+                        // .NET: Exception.Data of .NET Framework takes only values that are serializable,
+                        // so the details are kept as JSON, and ErrorDetails() validates them.
+                        parsedError.Data[ErrorDetailsDataKey] = (errorDetails ?? EmptyObject).GetRawText();
+                    }
+                    callback.Reject(Dispatcher, parsedError);
                 }
-                callback.Reject(Dispatcher, parsedError);
+                else
+                {
+                    var validator = ValidatorPrimitives.FindValidator(callback.Type, callback.Method, "Result");
+                    callback.Resolve(Dispatcher, validator(result, string.Empty, ValidatorFromWireContext()));
+                }
             }
-            else
+            catch (Exception e)
             {
-                var validator = ValidatorPrimitives.FindValidator(callback.Type, callback.Method, "Result");
-                callback.Resolve(Dispatcher, validator(result, string.Empty, ValidatorFromWireContext()));
+                // .NET: the connection closes with this error, and closing fails only the calls
+                // that still have a callback.
+                callback.Reject(Dispatcher, e);
+                throw;
             }
             return;
         }
@@ -440,6 +450,17 @@ internal class Connection
     }
 
     private static readonly JsonElement EmptyObject = JsonSerializer.Deserialize<JsonElement>("{}");
+
+    // .NET: "error.details" upstream, see Dispatch().
+    internal object? ErrorDetails(Exception error, string type, string method)
+    {
+        if (error.Data[ErrorDetailsDataKey] is not string json)
+        {
+            return null;
+        }
+        using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 1000 });
+        return ValidatorPrimitives.FindValidator(type, method, "ErrorDetails")(document.RootElement.Clone(), string.Empty, ValidatorFromWireContext());
+    }
 
     internal void Close(string? cause = null)
     {
@@ -479,10 +500,10 @@ internal class Connection
             finally
             {
                 ApiZone.Value = savedZone;
-            }
-            if (_ownsDispatcher)
-            {
-                Dispatcher.Dispose();
+                if (_ownsDispatcher)
+                {
+                    Dispatcher.Dispose();
+                }
             }
         });
 
@@ -559,8 +580,6 @@ internal class Connection
 internal class ConnectionCallback
 {
     internal TaskCompletionSource<object?> Promise { get; } = new();
-
-    internal string? Title { get; set; }
 
     internal required string Type { get; set; }
 

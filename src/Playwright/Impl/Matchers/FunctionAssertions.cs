@@ -42,18 +42,20 @@ internal class FunctionAssertions : IFunctionAssertions
 
     internal FunctionAssertions(Func<Task> callback, string? message = null)
     {
-        _callback = callback;
+        _callback = callback ?? throw new ArgumentNullException(nameof(callback));
         _info = new() { Message = message, IsNot = false };
     }
 
     // .NET: a callback that is not async.
     internal FunctionAssertions(Action callback, string? message = null)
         : this(
-            () =>
-            {
-                callback();
-                return Task.CompletedTask;
-            },
+            callback == null
+                ? throw new ArgumentNullException(nameof(callback))
+                : () =>
+                {
+                    callback();
+                    return Task.CompletedTask;
+                },
             message)
     {
     }

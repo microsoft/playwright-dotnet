@@ -281,4 +281,15 @@ public sealed class BrowserContextStorageStateTests : PageTestEx
         localStorage = await page.EvaluateAsync<string>("window.localStorage.getItem('name1')");
         Assert.AreEqual("value1", localStorage);
     }
+
+    [PlaywrightTest]
+    public async Task ShouldPreferStorageStatePathOverStorageState()
+    {
+        using var tempDir = new TempDirectory();
+        string path = Path.Combine(tempDir.Path, "storage-state.json");
+        File.WriteAllText(path, @"{""cookies"":[],""origins"":[{""origin"":""https://www.example.com"",""localStorage"":[{""name"":""from"",""value"":""path""}]}]}");
+        string state = @"{""cookies"":[],""origins"":[{""origin"":""https://www.example.com"",""localStorage"":[{""name"":""from"",""value"":""string""}]}]}";
+        await using var context = await Browser.NewContextAsync(new() { StorageStatePath = path, StorageState = state });
+        StringAssert.Contains(@"""value"":""path""", await context.StorageStateAsync());
+    }
 }

@@ -41,7 +41,8 @@ copy. How to find what a roll has to port is in
   upstream file.
 - **`Impl/DotNet/`** has what upstream has no file for: `Dispatcher.cs` (section 4),
   `StdIOTransport.cs` and `Driver.cs` (section 11), `Conversions.cs` and `ValueConverter.cs`
-  (sections 7 and 8), `FormData.cs`, `TaskHelper.cs`, `TaskQueue.cs`, `CopyOnWrite.cs`.
+  (sections 7 and 8), `EnumMemberJsonConverter.cs` (section 8), `FormData.cs`,
+  `TaskHelper.cs`, `TaskQueue.cs`, `CopyOnWrite.cs`.
 - **`// .NET:` marks a place where the port differs from the upstream text** for a reason
   that a reader can not see from the rules of this file, and says why. A rename, an options
   class written out, `ConfigureAwait(false)` and `[MethodImpl]` have no mark.
@@ -206,15 +207,18 @@ to add to an upstream body:
 - **`Promise.all` is `Task.WhenAll`, `Promise.race` is `Task.WhenAny`.** `WhenAll` waits for
   all tasks before it fails; where upstream relies on `Promise.all` failing at once, that
   needs care. After `WhenAny` over a timer the code is on a pool thread: switch back.
-- **A timeout on the client** is a `Task.Delay` (`Waiter`, `Isomorphic/TimeoutRunner.cs`), and
-  it throws `System.TimeoutException`, which is the `TimeoutError` of the API.
+- **A timeout on the client** is a `System.Threading.Timer` in `Waiter` and a `Task.Delay` in
+  `Isomorphic/TimeoutRunner.cs`, and it throws `System.TimeoutException`, which is the
+  `TimeoutError` of the API.
 - **`DisposeAsync` returns `ValueTask`**, the rest of the API `Task`. `IPage`, `IBrowser`,
   `IBrowserContext`, `IJSHandle`, `IAPIRequestContext`, `IAPIResponse` and `ICDPSession` are
   `IAsyncDisposable`, and dispose is close. `IPlaywright` is `IDisposable`: it closes the
   connection and with it the driver.
 - **`Locator.ToString()` blocks on a driver call** (`asLocatorDescription`), because
   `ToString` is synchronous. On the dispatcher thread it returns `Locator@selector` instead,
-  and it caches the answer. It is the one sync-over-async call in the library.
+  and it caches the answer. It is the one sync-over-async call in the library. Library code
+  awaits `Locator.ToStringAsync()` instead: `Locator.ExpectAsync` does, when a matcher is
+  about to fail, so that the message of the matcher has the description without blocking.
 - **An exception in user code inside a message** (an event handler that throws) closes the
   connection. A binding that throws rejects the call in the page.
 
@@ -263,7 +267,9 @@ to add to an upstream body:
   upstream**, the action of `RunAndWaitForXxxAsync(action, options)`. The action starts when
   the waiter listens, runs on the thread pool outside of the API zone, and fails the wait
   when it fails. The call ends when the event has come and the action is done; once the event
-  has come, the timeout does not end the action.
+  has come, the timeout does not end the action. A timeout or a rejecting event that comes
+  first ends the call at once, as `waitForPromise()` does upstream: the action keeps
+  running, and what it throws after that is dropped.
 - **The name of an event in a message is the .NET name**: `Timeout 30000ms exceeded while
   waiting for event "Request"`, and the trace title `Wait for event "Console"`.
 - **`PageError` and `WebError` carry a string**, the stack of the error or `name: message`,
@@ -364,9 +370,12 @@ the classes call.
   number. `int`, `long`, `short`, `decimal` and `double` are `n`. `DateTime` is `d` in the
   round-trip format, `Uri` is `u`, `BigInteger` is `bi`, `Guid` is a string, an exception is
   `e`, a `Regex` is `r`. An `ExpandoObject` and an `IDictionary` with string keys are
-  objects, any other `IEnumerable` is an array, a `ChannelOwner` is a handle, and anything
-  else is an object of its public properties (`TypeDescriptor.GetProperties`), which is how
-  an anonymous object works. Order matters: a string is an `IEnumerable`, a dictionary too.
+  objects (a `Dictionary<object, object>` too, when it has keys and all are strings), any
+  other `IEnumerable` is an array, a `JSHandle` is a handle, any other `ChannelOwner` throws,
+  and anything else is an object of its public properties (`TypeDescriptor.GetProperties`),
+  which is how an anonymous object works. Order matters: a string is an `IEnumerable`, a
+  dictionary too. An error that came from the page goes back with its name, message and
+  stack; any other exception is the name of its type, its message and its stack trace.
 - **Cycles** are tracked by reference, in a dictionary with a reference comparer.
 - **From the page.** The value is first an `ExpandoObject`, `object[]`, `double`, `string`,
   `bool`, `DateTime`, `Uri`, `BigInteger`, `Regex` or an array of numbers for a typed array;
@@ -376,13 +385,19 @@ the classes call.
   case, dictionaries by their generic arguments, arrays by element. A type without a
   parameterless constructor throws `Return type mismatch`.
 - **A number is a `double`** until the type argument says otherwise, and the conversion is
-  where `EvaluateAsync<int>` gets its `int`.
+  where `EvaluateAsync<int>` gets its `int`. A `bigint` keeps its digits in an integer type
+  and in a `decimal`. A `Date` outside of the years of a `DateTime` throws.
 - **A result of the type `JsonElement`** is written with the reference handling of
-  System.Text.Json: an object has an `$id`.
+  System.Text.Json: an object has an `$id`. An array has none, so a value with an array that
+  holds itself is written with lists, which have one: `{"$id":"1","$values":[...]}`.
 - **An error that is a value** (`EvaluateAsync<Exception>`) is a `PlaywrightException` whose
   message is the stack of the error, or `name: message` without one.
-- **`APIRequestContextOptions.DataObject` and `RouteFulfillOptions.Json`** are written with
-  `Fetch.JsonStringify`, which makes the names of the properties camel case.
+- **A .NET object that becomes JSON** is written as `main` wrote it, and the three places
+  differ. `RouteFulfillOptions.Json` goes through `Fetch.JsonStringify`: the names as they
+  are written, an enum as its number, as `JSON.stringify()`. `APIRequestContextOptions.DataObject`
+  goes through `Fetch.JsonStringifyDataObject`: the names in camel case, an enum as the value
+  of its `[EnumMember]`. The params of `CDPSession.SendAsync` are as `DataObject`, and a
+  property that is `null` is left out.
 
 ## 9. Errors
 
@@ -403,10 +418,14 @@ the classes call.
 - **The call log** is appended to the message as `\nCall log:\n...`, in `Errors.ParseError`.
   `error.log` and `error.details` of upstream are `Exception.Data[Connection.LogDataKey]` (a
   `string[]`, under `playwright.log`) and `Exception.Data[Connection.ErrorDetailsDataKey]`
-  (the protocol object, for example a `channels.FrameExpectErrorDetails`, under
-  `playwright.errorDetails`).
+  (the JSON text of the details, under `playwright.errorDetails`), which
+  `Connection.ErrorDetails()` turns into the protocol object, for example a
+  `channels.FrameExpectErrorDetails`. Only a serializable value goes into `Exception.Data`:
+  .NET Framework throws for any other one (#3342).
 - **An exception of user code is thrown as it is**, without the log of the waiter: the action
-  of `RunAndWaitForXxxAsync`, a predicate.
+  of `RunAndWaitForXxxAsync`, a predicate. A `PlaywrightException` or a `TimeoutException`
+  that a predicate throws does get the log: upstream adds it to every error, and the waiter
+  can not tell these two from its own.
 - **A message names .NET members**: `Use SaveAsAsync()`, `'MaxRedirects' must be`,
   `Browser.NewContextAsync()`. A locator in a message is C# code, `Locator("div")`, because
   the client tells the driver `sdkLanguage: "csharp"`.
@@ -491,8 +510,9 @@ they are part of the client: `Assertions.Expect(...)` in `API/Assertions.cs`, an
 - **Every attempt of `ToPassAsync()` runs on the thread pool**, through
   `FunctionAssertions.AttemptRunner`, the function that runs one attempt.
 - **`AssertionsBase` and `FunctionAssertions` are internal.** The NUnit, MSTest and xUnit
-  packages call `AssertionsBase.SetDefaultTimeout()` and set `FunctionAssertions.AttemptRunner`
-  through the `InternalsVisibleTo` items of `Playwright.csproj`.
+  packages call `AssertionsBase.SetDefaultTimeout()`, and the NUnit package sets
+  `FunctionAssertions.AttemptRunner`, through the `InternalsVisibleTo` items of
+  `Playwright.csproj`.
 - **Not ported**: `toHaveURL` with a predicate, snapshots and screenshots, steps, `soft`,
   `poll`, the aria snapshot files.
 
@@ -507,6 +527,10 @@ they are part of the client: `Assertions.Expect(...)` in `API/Assertions.cs`, an
   with a regular expression, and `kAnyFrameSelector` is `FrameLocator.AnyFrameSelector`.
 - `multimap.ts`: `RawHeaders` keeps its headers in an `ILookup`.
 - Cancellation (section 5), and what only an in-process connection uses (section 11).
+- What only the test runner uses: `_defaultLaunchOptions`, `_defaultContextTimeout` and
+  `_defaultContextNavigationTimeout` of `Playwright` with the merges that read them,
+  `_allContexts()`, `_allPages()`, `BrowserType._contexts`, and the properties of a matcher
+  result other than `message` and `pass`.
 
 ## 14. The language and the platform
 

@@ -62,10 +62,8 @@ internal static class ToBeTruthy
         {
             return new()
             {
-                Name = matcherName,
                 Message = () => string.Empty,
                 Pass = pass,
-                Expected = expected,
             };
         }
 
@@ -103,11 +101,6 @@ internal static class ToBeTruthy
         {
             Message = message,
             Pass = pass,
-            Actual = receivedValue,
-            Name = matcherName,
-            Expected = expected,
-            Log = log,
-            Timeout = timedOut == true ? timeout : null,
             AriaSnapshot = received?.AriaSnapshot,
         };
     }

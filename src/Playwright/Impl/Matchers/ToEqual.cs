@@ -70,10 +70,8 @@ internal static class ToEqual
         {
             return new()
             {
-                Name = matcherName,
                 Message = () => string.Empty,
                 Pass = pass,
-                Expected = expected,
             };
         }
 
@@ -144,13 +142,8 @@ internal static class ToEqual
         // or create a different error message
         return new()
         {
-            Actual = receivedValue,
-            Expected = expected,
             Message = message,
-            Name = matcherName,
             Pass = pass,
-            Log = log,
-            Timeout = timedOut == true ? timeout : null,
             AriaSnapshot = received?.AriaSnapshot,
         };
     }

@@ -31,23 +31,13 @@ namespace Microsoft.Playwright.Impl;
 
 // Port of packages/playwright/src/matchers/matcherHint.ts.
 
-// .NET: no "diff", "suggestedRebaseline", "attachments", "softError" and "shouldNotRetryTest":
-// they are for the test runner.
+// .NET: no "name", "expected", "actual", "log", "timeout", "diff", "suggestedRebaseline",
+// "attachments", "softError" and "shouldNotRetryTest": they are for the test runner.
 internal class MatcherResult
 {
-    public string? Name { get; set; }
-
-    public object? Expected { get; set; }
-
     public required Func<string> Message { get; set; }
 
     public required bool Pass { get; set; }
-
-    public object? Actual { get; set; }
-
-    public IReadOnlyList<string>? Log { get; set; }
-
-    public double? Timeout { get; set; }
 
     public string? AriaSnapshot { get; set; }
 

@@ -508,6 +508,10 @@ internal class Frame : ChannelOwner<channels.FrameChannel, channels.FrameInitial
         // .NET: "files" of upstream is two properties, FilePaths and Files.
         if (payload.FilePaths != null || payload.Files != null)
         {
+            if (payload.FilePaths != null && payload.Files != null)
+            {
+                throw new PlaywrightException("File paths cannot be mixed with buffers");
+            }
             var converted = payload.FilePaths != null
                 ? await ElementHandle.ConvertInputFilesAsync(payload.FilePaths, (BrowserContext)Page.Context).ConfigureAwait(false)
                 : await ElementHandle.ConvertInputFilesAsync(payload.Files!, (BrowserContext)Page.Context).ConfigureAwait(false);
@@ -961,7 +965,7 @@ internal class Frame : ChannelOwner<channels.FrameChannel, channels.FrameInitial
                     }
                     // .NET: a call that the closing connection failed has no details. Upstream
                     // fails with a TypeError there.
-                    if (e.Data[Connection.ErrorDetailsDataKey] is not channels.FrameExpectErrorDetails details)
+                    if (_connection.ErrorDetails(e, _type, "expect") is not channels.FrameExpectErrorDetails details)
                     {
                         throw;
                     }

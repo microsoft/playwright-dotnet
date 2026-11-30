@@ -180,4 +180,11 @@ public class FunctionAssertionsTests : PageTestEx
         }).ToPassAsync(new() { Timeout = 0, Intervals = [10] });
         Assert.AreEqual(3, i);
     }
+
+    [PlaywrightTest]
+    public void ShouldThrowForANullCallback()
+    {
+        Assert.Throws<ArgumentNullException>(() => Expect((Func<Task>)null));
+        Assert.Throws<ArgumentNullException>(() => Expect((Action)null));
+    }
 }

@@ -98,6 +98,7 @@ function inlineType(type, indent, name, sink) {
       return { cs: 'string', scheme: 'TString', optional };
     if (type === 'boolean')
       return { cs: 'bool', scheme: 'TBoolean', optional };
+    // C# only: tUndefined upstream. The protocol has no property of this type.
     if (type === 'undefined')
       throw new Error('"undefined" has no C# type');
     if (type === 'number')
@@ -442,6 +443,8 @@ for (const [name, item] of Object.entries(protocol)) {
 
 // Struct types (objects and enums) are identical for the client and the server, so
 // upstream generates them once into a shared structs.d.ts file. An enum is a string in C#.
+// C# only: the schemes of the structs and of the enums are added here, where upstream adds
+// them at the end of the loop of generateChannels().
 function generateStructs() {
   const structs_cs = [fileHeader('packages/protocol/src/structs.d.ts', ['System.Collections.Generic', 'System.Diagnostics.CodeAnalysis'], { classes: true })];
   // C# only: the mixins go first, because a class cannot be declared twice.
@@ -540,6 +543,8 @@ function generateChannels() {
         method = {};
 
       for (const className of [name, ...(derivedClasses.get(name) || [])]) {
+        // C# only: the checks of protocol.yml that upstream has here ("must have a title", ...)
+        // are not repeated: upstream ran them on this protocol.
         const props = [];
         if (method.internal)
           props.push(`Internal = ${method.internal}`);

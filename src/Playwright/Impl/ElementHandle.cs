@@ -143,6 +143,7 @@ internal class ElementHandle : JSHandle, IElementHandle
     [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task DispatchEventAsync(string type, object? eventInit = default)
     {
+        // .NET: "eventInit: Object = {}".
         await _elementChannel.DispatchEventAsync(new() { Type = type, EventInit = SerializeArgument(eventInit ?? new Dictionary<string, object?>()) }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
     }
 
@@ -592,22 +593,29 @@ internal class ElementHandle : JSHandle, IElementHandle
             if (context._connection.IsRemote())
             {
                 // .NET: Directory.GetFiles() gives the files with their paths, in all directories.
-                var filePaths = localDirectory != null ? Directory.GetFiles(localDirectory, "*", SearchOption.AllDirectories).ToList() : localPaths!;
+                // The files are listed on the thread pool, where upstream awaits readdir() and stat().
+                var (filePaths, tempFiles) = await Task.Run(() =>
+                {
+                    var paths = localDirectory != null ? Directory.GetFiles(localDirectory, "*", SearchOption.AllDirectories).ToList() : localPaths!;
+                    var tempFiles = paths.Select(file =>
+                    {
+                        double lastModifiedMs = (File.GetLastWriteTimeUtc(file) - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+                        return new channels.BrowserContextCreateTempFilesParamsItems
+                        {
+                            // .NET: netstandard2.0 has no Path.GetRelativePath(). The file is inside of the directory.
+                            Name = localDirectory != null ? file.Substring(localDirectory.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : Path.GetFileName(file),
+                            LastModifiedMs = lastModifiedMs,
+                        };
+                    }).ToList();
+                    return (paths, tempFiles);
+                }).ConfigureAwait(false);
+                await context._connection.Dispatcher.SwitchTo();
                 var result = await context.WrapApiCallAsync(
                     () => context._channel.CreateTempFilesAsync(
                         new()
                         {
                             RootDirName = localDirectory != null ? Path.GetFileName(localDirectory) : null,
-                            Items = filePaths.Select(file =>
-                            {
-                                double lastModifiedMs = (File.GetLastWriteTimeUtc(file) - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
-                                return new channels.BrowserContextCreateTempFilesParamsItems
-                                {
-                                    // .NET: netstandard2.0 has no Path.GetRelativePath(). The file is inside of the directory.
-                                    Name = localDirectory != null ? file.Substring(localDirectory.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : Path.GetFileName(file),
-                                    LastModifiedMs = lastModifiedMs,
-                                };
-                            }).ToList(),
+                            Items = tempFiles,
                         },
                         TimeoutSettings.NoTimeout),
                     new() { Internal = true }).ConfigureAwait(false);

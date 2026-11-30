@@ -22,7 +22,6 @@
  * SOFTWARE.
  */
 
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -36,7 +35,6 @@ namespace Microsoft.Playwright.Impl;
 // not in the .NET API.
 internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.BrowserTypeInitializer>, IBrowserType
 {
-    internal readonly HashSet<BrowserContext> _contexts = new();
     internal Playwright _playwright = null!;
 
     internal static BrowserType From(channels.BrowserTypeChannel browserType)
@@ -66,29 +64,9 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
     public Task<IBrowser> LaunchAsync(BrowserTypeLaunchOptions? options = default) => WrapApiCallAsync<IBrowser>(async () =>
     {
         // .NET: the options have no userDataDir and no port, so there is nothing to assert.
-        var defaultLaunchOptions = _playwright._defaultLaunchOptions;
-        // .NET: "{ ...this._playwright._defaultLaunchOptions, ...options }" upstream.
-        options = new()
-        {
-            Args = options?.Args ?? defaultLaunchOptions?.Args,
-            ArtifactsDir = options?.ArtifactsDir ?? defaultLaunchOptions?.ArtifactsDir,
-            Channel = options?.Channel ?? defaultLaunchOptions?.Channel,
-            ChromiumSandbox = options?.ChromiumSandbox ?? defaultLaunchOptions?.ChromiumSandbox,
-            DownloadsPath = options?.DownloadsPath ?? defaultLaunchOptions?.DownloadsPath,
-            Env = options?.Env ?? defaultLaunchOptions?.Env,
-            ExecutablePath = options?.ExecutablePath ?? defaultLaunchOptions?.ExecutablePath,
-            FirefoxUserPrefs = options?.FirefoxUserPrefs ?? defaultLaunchOptions?.FirefoxUserPrefs,
-            HandleSIGHUP = options?.HandleSIGHUP ?? defaultLaunchOptions?.HandleSIGHUP,
-            HandleSIGINT = options?.HandleSIGINT ?? defaultLaunchOptions?.HandleSIGINT,
-            HandleSIGTERM = options?.HandleSIGTERM ?? defaultLaunchOptions?.HandleSIGTERM,
-            Headless = options?.Headless ?? defaultLaunchOptions?.Headless,
-            IgnoreAllDefaultArgs = options?.IgnoreAllDefaultArgs ?? defaultLaunchOptions?.IgnoreAllDefaultArgs,
-            IgnoreDefaultArgs = options?.IgnoreDefaultArgs ?? defaultLaunchOptions?.IgnoreDefaultArgs,
-            Proxy = options?.Proxy ?? defaultLaunchOptions?.Proxy,
-            SlowMo = options?.SlowMo ?? defaultLaunchOptions?.SlowMo,
-            Timeout = options?.Timeout ?? defaultLaunchOptions?.Timeout,
-            TracesDir = options?.TracesDir ?? defaultLaunchOptions?.TracesDir,
-        };
+        // Nothing sets the default launch options of the playwright object, the test runner
+        // does upstream, so there is no "{ ...this._playwright._defaultLaunchOptions, ...options }".
+        options = new BrowserTypeLaunchOptions(options!);
         var launchOptions = ToLaunchParams(options);
         var browser = Browser.From((await _channel.LaunchAsync(launchOptions, new TimeoutSettings().LaunchTimeout(options.Timeout)).ConfigureAwait(false)).Browser);
         browser.ConnectToBrowserType(this, options);
@@ -98,31 +76,10 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
     [MethodImpl(MethodImplOptions.NoInlining)]
     public Task<IBrowserContext> LaunchPersistentContextAsync(string userDataDir, BrowserTypeLaunchPersistentContextOptions? options = default) => WrapApiCallAsync<IBrowserContext>(async () =>
     {
-        // .NET: the options have no port, so there is nothing to assert.
-        var defaultLaunchOptions = _playwright._defaultLaunchOptions;
-        // .NET: "{ ...this._playwright._defaultLaunchOptions, ...options }" upstream. The options
-        // of the selectors go into the params below, see Selectors.WithSelectorOptions().
-        options = new BrowserTypeLaunchPersistentContextOptions(options!)
-        {
-            Args = options?.Args ?? defaultLaunchOptions?.Args,
-            ArtifactsDir = options?.ArtifactsDir ?? defaultLaunchOptions?.ArtifactsDir,
-            Channel = options?.Channel ?? defaultLaunchOptions?.Channel,
-            ChromiumSandbox = options?.ChromiumSandbox ?? defaultLaunchOptions?.ChromiumSandbox,
-            DownloadsPath = options?.DownloadsPath ?? defaultLaunchOptions?.DownloadsPath,
-            Env = options?.Env ?? defaultLaunchOptions?.Env,
-            ExecutablePath = options?.ExecutablePath ?? defaultLaunchOptions?.ExecutablePath,
-            FirefoxUserPrefs = options?.FirefoxUserPrefs ?? defaultLaunchOptions?.FirefoxUserPrefs,
-            HandleSIGHUP = options?.HandleSIGHUP ?? defaultLaunchOptions?.HandleSIGHUP,
-            HandleSIGINT = options?.HandleSIGINT ?? defaultLaunchOptions?.HandleSIGINT,
-            HandleSIGTERM = options?.HandleSIGTERM ?? defaultLaunchOptions?.HandleSIGTERM,
-            Headless = options?.Headless ?? defaultLaunchOptions?.Headless,
-            IgnoreAllDefaultArgs = options?.IgnoreAllDefaultArgs ?? defaultLaunchOptions?.IgnoreAllDefaultArgs,
-            IgnoreDefaultArgs = options?.IgnoreDefaultArgs ?? defaultLaunchOptions?.IgnoreDefaultArgs,
-            Proxy = options?.Proxy ?? defaultLaunchOptions?.Proxy,
-            SlowMo = options?.SlowMo ?? defaultLaunchOptions?.SlowMo,
-            Timeout = options?.Timeout ?? defaultLaunchOptions?.Timeout,
-            TracesDir = options?.TracesDir ?? defaultLaunchOptions?.TracesDir,
-        };
+        // .NET: the options have no port, so there is nothing to assert, and no default launch
+        // options, see LaunchAsync(). The options of the selectors go into the params below,
+        // see Selectors.WithSelectorOptions().
+        options = new BrowserTypeLaunchPersistentContextOptions(options!);
         await _instrumentation.RunBeforeCreateBrowserContextAsync(options).ConfigureAwait(false);
 
         // .NET: an options class per method. prepareBrowserContextParams() takes the options of

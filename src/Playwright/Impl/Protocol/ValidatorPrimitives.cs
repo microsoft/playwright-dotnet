@@ -70,7 +70,14 @@ internal static partial class ValidatorPrimitives
         }
         if (IsNumber(arg))
         {
-            return Convert.ToDouble(arg, CultureInfo.InvariantCulture);
+            double number = Convert.ToDouble(arg, CultureInfo.InvariantCulture);
+            // .NET: JSON has no NaN and no Infinity. JSON.stringify() writes null, which the
+            // server does not take for a float, and the JSON writer of .NET throws.
+            if (double.IsNaN(number) || double.IsInfinity(number))
+            {
+                throw new ValidationException($"{path}: expected float, got {(double.IsNaN(number) ? "NaN" : number > 0 ? "Infinity" : "-Infinity")}");
+            }
+            return number;
         }
         throw new ValidationException($"{path}: expected float, got {TypeOf(arg)}");
     };

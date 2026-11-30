@@ -58,7 +58,7 @@ internal static class ToMatchText
         {
             string expectedErrorMessage = $"Error: expected value must be a string or regular expression\n{MatcherUtils.PrintWithType("Expected", expected, MatcherUtils.PrintExpected)}";
             // .NET: a wrong argument is an ArgumentException.
-            throw new ArgumentException(MatcherHint.FormatMatcherMessage(new() { IsNot = @this.IsNot, Locator = locator?.ToString(), MatcherName = matcherName, Expectation = "expected", ErrorMessage = expectedErrorMessage }));
+            throw new ArgumentException(MatcherHint.FormatMatcherMessage(new() { IsNot = @this.IsNot, Locator = locator != null ? await locator.ToStringAsync().ConfigureAwait(false) : null, MatcherName = matcherName, Expectation = "expected", ErrorMessage = expectedErrorMessage }));
         }
 
         double timeout = options?.Timeout ?? @this.Timeout;
@@ -74,10 +74,8 @@ internal static class ToMatchText
         {
             return new()
             {
-                Name = matcherName,
                 Message = () => string.Empty,
                 Pass = pass,
-                Expected = expected,
             };
         }
 
@@ -143,13 +141,8 @@ internal static class ToMatchText
 
         return new()
         {
-            Name = matcherName,
-            Expected = expected,
             Message = message,
             Pass = pass,
-            Actual = receivedValue,
-            Log = log,
-            Timeout = timedOut == true ? timeout : null,
             AriaSnapshot = received?.AriaSnapshot,
         };
     }

@@ -24,7 +24,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Microsoft.Playwright.Impl;
@@ -104,26 +103,9 @@ internal class LongStandingScope
         return _isClosed;
     }
 
-    internal static async Task<T> RaceMultipleAsync<T>(IEnumerable<LongStandingScope> scopes, Task<T> promise)
-    {
-        // .NET: Promise.race() settles as its first promise does, Task.WhenAny() gives that task.
-        var races = scopes.Select(s => s.RaceAsync(promise)).ToList();
-        foreach (var race in races)
-        {
-            race.IgnoreException();
-        }
-        return await (await System.Threading.Tasks.Task.WhenAny(races).ConfigureAwait(false)).ConfigureAwait(false);
-    }
-
     internal async Task<T> RaceAsync<T>(Task<T> promise)
     {
         return (await RaceInnerAsync(new Task[] { promise }, false, default(T)).ConfigureAwait(false))!;
-    }
-
-    // .NET: race(promises) of upstream, for tasks without a value.
-    internal async Task RaceAsync(params Task[] promises)
-    {
-        await RaceInnerAsync<object?>(promises, false, null).ConfigureAwait(false);
     }
 
     internal async Task<T?> SafeRaceAsync<T>(Task<T> promise, T? defaultValue = default)

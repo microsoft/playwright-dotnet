@@ -97,7 +97,12 @@ internal static class Serializers
         }
         if (value.D != null)
         {
-            return DateTime.Parse(value.D, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+            // .NET: a Date has years that a DateTime does not have.
+            if (!DateTime.TryParse(value.D, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date))
+            {
+                throw new PlaywrightException($"Cannot convert the date {value.D} to a DateTime");
+            }
+            return date;
         }
         if (value.U != null)
         {
@@ -179,11 +184,6 @@ internal static class Serializers
         return InnerSerializeValue(value, handleSerializer, new VisitorInfo(), new List<object>());
     }
 
-    internal static channels.SerializedValue SerializePlainValue(object? arg)
-    {
-        return SerializeValue(arg, value => null);
-    }
-
     // .NET: the tests of the type of the value are the ones of .NET, in an order that matters:
     // a string is an IEnumerable, and so is a dictionary.
     private static channels.SerializedValue InnerSerializeValue(object? value, Func<object?, channels.SerializedValue?> handleSerializer, VisitorInfo visitorInfo, List<object> accessChain)
@@ -254,6 +254,11 @@ internal static class Serializers
         }
         if (value is Exception exception)
         {
+            // .NET: an error that came from the page has its parts in the data, see ParseSerializedValue().
+            if (exception.Data["name"] is string name && exception.Data["message"] is string message)
+            {
+                return new() { E = new() { N = name, M = message, S = exception.Data["stack"] as string ?? string.Empty } };
+            }
             return new() { E = new() { N = exception.GetType().Name, M = exception.Message, S = exception.StackTrace ?? string.Empty } };
         }
         if (value is DateTime dateTime)
@@ -343,7 +348,8 @@ internal static class Serializers
         var arguments = dictionary.GetType().GetInterfaces()
             .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDictionary<,>))
             ?.GetGenericArguments();
-        return arguments == null ? dictionary.Keys.Cast<object>().All(key => key is string) : arguments[0] == typeof(string);
+        // A dictionary of another type is an object when it has keys and all of them are strings.
+        return arguments?[0] == typeof(string) || (dictionary.Count > 0 && dictionary.Keys.Cast<object>().All(key => key is string));
     }
 
     private static IEnumerable<(string Name, object? Value)> DictionaryEntries(object dictionary)

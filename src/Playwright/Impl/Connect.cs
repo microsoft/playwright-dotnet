@@ -25,7 +25,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
-using System.Threading;
 using System.Threading.Tasks;
 using channels = Microsoft.Playwright.Protocol;
 
@@ -90,8 +89,7 @@ internal static class Connect
             connection.Dispatcher.Post(() => browser?.DidClose());
         };
 
-        var result = await RaceAgainstDeadlineAsync(
-            connection.Dispatcher,
+        var result = await TimeoutRunner.RaceAgainstDeadlineAsync(
             async () =>
             {
                 // .NET: no __testHookBeforeCreateBrowser. The local is "playwright" upstream, which
@@ -111,6 +109,8 @@ internal static class Connect
                 return browser;
             },
             deadline).ConfigureAwait(false);
+        // .NET: the timer ends on a thread of the pool.
+        await connection.Dispatcher.SwitchTo();
         if (!result.TimedOut)
         {
             return result.Result!;
@@ -121,27 +121,6 @@ internal static class Connect
             // .NET: a timeout is a TimeoutException, an Error upstream.
             throw new TimeoutException($"Timeout {timeout.ToJsString()}ms exceeded");
         }
-    }
-
-    // .NET: raceAgainstDeadline() of packages/isomorphic/timeoutRunner.ts. The timer ends on
-    // a thread of the pool, so this switches back to the dispatcher thread.
-    private static async Task<(T? Result, bool TimedOut)> RaceAgainstDeadlineAsync<T>(Dispatcher dispatcher, Func<Task<T>> cb, double deadline)
-    {
-        var promise = cb();
-        if (deadline == 0)
-        {
-            return (await promise.ConfigureAwait(false), false);
-        }
-        using var timer = new CancellationTokenSource();
-        var first = await Task.WhenAny(promise, Task.Delay(TimeSpan.FromMilliseconds(Math.Max(0, deadline - Time.MonotonicTime())), timer.Token)).ConfigureAwait(false);
-        timer.Cancel();
-        await dispatcher.SwitchTo();
-        if (first != promise)
-        {
-            promise.IgnoreException();
-            return (default, true);
-        }
-        return (await promise.ConfigureAwait(false), false);
     }
 
     internal static async Task<Connection> ConnectToEndpointAsync(Connection parentConnection, channels.LocalUtilsConnectParams @params, channels.TimeoutOptions timeout)
@@ -195,7 +174,7 @@ internal static class Connect
             }
             catch (Exception e)
             {
-                closeError = e.ToString();
+                closeError = e.Message;
                 transport.CloseAsync().IgnoreException();
             }
         });

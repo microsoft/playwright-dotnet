@@ -108,6 +108,8 @@ public class ProtocolValidatorTests
         Assert.AreEqual("path: expected integer, got float 1.5", Message(TInt, Json("1.5"), FromWire));
         Assert.AreEqual("path: expected 32-bit integer, got 4294967296", Message(TInt, Json("4294967296"), FromWire));
         Assert.AreEqual("path: expected float, got boolean", Message(TFloat, true, ToWire));
+        Assert.AreEqual("path: expected float, got NaN", Message(TFloat, double.NaN, ToWire));
+        Assert.AreEqual("path: expected float, got -Infinity", Message(TFloat, float.NegativeInfinity, ToWire));
         Assert.AreEqual("path: expected Buffer, got string", Message(TBinary, "AQID", ToWire));
         Assert.AreEqual("path: expected base64-encoded buffer, got number", Message(TBinary, Json("1"), FromWire));
         Assert.AreEqual("path: expected undefined, got string", Message(TUndefined, "x", ToWire));
@@ -118,6 +120,10 @@ public class ProtocolValidatorTests
         Assert.AreEqual("path: expected object, got undefined", Message(Scheme["Point"], null, ToWire));
         Assert.AreEqual("path: expected object, got number", Message(Scheme["Point"], 1, ToWire));
         Assert.AreEqual("path.y: expected float, got undefined", Message(Scheme["Point"], Json("""{"x":1}"""), FromWire));
+        // An array is not an object, where upstream takes it: "typeof [] === 'object'".
+        Assert.AreEqual("path: expected object, got object", Message(Scheme["Point"], Json("[]"), FromWire));
+        // Only undefined is "not set", null is a value.
+        Assert.AreEqual("path: expected string, got object", Message(TOptional(TString), Json("null"), FromWire));
         Assert.AreEqual("path: unknown type \"Nope\"", Message(TType("Nope"), 1, ToWire));
         var exception = Assert.Throws<ValidationException>(() => FindValidator("Page", "nope", "Params"));
         Assert.AreEqual("Unknown scheme for Params: Page.nope", exception.Message);
@@ -128,6 +134,19 @@ public class ProtocolValidatorTests
         Assert.AreEqual(3.0, TInt(3.0, string.Empty, ToWire));
         Assert.IsInstanceOf<int>(TInt(Json("3.0"), string.Empty, FromWire));
         Assert.IsNull(TOptional(TString)(null, string.Empty, ToWire));
+    }
+
+    [Test]
+    public void ShouldPassJsonAsItIs()
+    {
+        var value = new Dictionary<string, object> { ["expression"] = "1 + 2" };
+        var wire = (Dictionary<string, object?>)FindValidator("CDPSession", "send", "Params")(new CDPSessionSendParams { Method = "Runtime.evaluate", Params = value }, string.Empty, ToWire)!;
+        Assert.AreSame(value, wire["params"]);
+
+        var result = (CDPSessionSendResult)FindValidator("CDPSession", "send", "Result")(Json("""{"result":{"value":3}}"""), string.Empty, FromWire)!;
+        Assert.AreEqual("""{"value":3}""", ((JsonElement)result.Result!).GetRawText());
+        result = (CDPSessionSendResult)FindValidator("CDPSession", "send", "Result")(Json("""{"result":null}"""), string.Empty, FromWire)!;
+        Assert.AreEqual(JsonValueKind.Null, ((JsonElement)result.Result!).ValueKind);
     }
 
     [Test]

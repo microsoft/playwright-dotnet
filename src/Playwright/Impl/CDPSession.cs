@@ -27,6 +27,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using channels = Microsoft.Playwright.Protocol;
 
@@ -73,12 +74,21 @@ internal class CDPSession : ChannelOwner<channels.CDPSessionChannel, channels.CD
         return _events.GetOrAdd(eventName, name => new CDPSessionEvent(name));
     }
 
-    // .NET: the result is the JsonElement of the message, and the params go as they are to
-    // the JSON serializer: both are "json" in the protocol.
+    // .NET: a value of the params can be a .NET object. A property of it, "FirstName", is
+    // "firstName" in JSON, it is left out when it is null, and an enum is the value of its
+    // [EnumMember], as before.
+    private static readonly JsonSerializerOptions _paramsOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Converters = { new EnumMemberJsonConverter() },
+    };
+
+    // .NET: the result is the JsonElement of the message: it is "json" in the protocol, as the params.
     [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task<JsonElement?> SendAsync(string method, Dictionary<string, object>? args = default, CDPSessionSendOptions? options = default)
     {
-        var result = await _channel.SendAsync(new() { Method = method, Params = args }, new() { Signal = null, Timeout = options?.Timeout.ToDouble() ?? 0 }).ConfigureAwait(false);
+        var result = await _channel.SendAsync(new() { Method = method, Params = args != null ? JsonSerializer.SerializeToElement(args, _paramsOptions) : null }, new() { Signal = null, Timeout = options?.Timeout.ToDouble() ?? 0 }).ConfigureAwait(false);
         return result.Result as JsonElement?;
     }
 

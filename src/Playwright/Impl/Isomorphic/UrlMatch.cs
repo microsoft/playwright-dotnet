@@ -25,8 +25,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Microsoft.Playwright.Impl;
@@ -59,9 +57,6 @@ internal static class UrlMatch
 {
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions#escaping
     private static readonly HashSet<char> _escapedChars = new() { '$', '^', '+', '.', '*', '(', ')', '|', '\\', '?', '{', '}', '[', ']' };
-
-    // .NET: JSON.stringify() of a string does not escape what the default encoder escapes.
-    private static readonly JsonSerializerOptions _jsonStringifyOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private static readonly char[] _globMetacharacters = { '*', '?', '{', '}', '\\' };
 
@@ -121,7 +116,7 @@ internal static class UrlMatch
                 case '{':
                     if (inGroup)
                     {
-                        throw new PlaywrightException($"Invalid glob pattern {JsonSerializer.Serialize(glob, _jsonStringifyOptions)}: nested '{{' is not supported");
+                        throw new PlaywrightException($"Invalid glob pattern {StringUtils.JsonStringify(glob)}: nested '{{' is not supported");
                     }
                     inGroup = true;
                     tokens.Add("(");
@@ -129,7 +124,7 @@ internal static class UrlMatch
                 case '}':
                     if (!inGroup)
                     {
-                        throw new PlaywrightException($"Invalid glob pattern {JsonSerializer.Serialize(glob, _jsonStringifyOptions)}: unmatched '}}'");
+                        throw new PlaywrightException($"Invalid glob pattern {StringUtils.JsonStringify(glob)}: unmatched '}}'");
                     }
                     inGroup = false;
                     tokens.Add(")");
@@ -149,7 +144,7 @@ internal static class UrlMatch
         }
         if (inGroup)
         {
-            throw new PlaywrightException($"Invalid glob pattern {JsonSerializer.Serialize(glob, _jsonStringifyOptions)}: unmatched '{{'");
+            throw new PlaywrightException($"Invalid glob pattern {StringUtils.JsonStringify(glob)}: unmatched '{{'");
         }
         tokens.Add("$");
         return string.Join(string.Empty, tokens);

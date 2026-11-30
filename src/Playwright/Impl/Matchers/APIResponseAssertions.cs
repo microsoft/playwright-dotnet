@@ -40,7 +40,7 @@ internal class APIResponseAssertions : IAPIResponseAssertions
 
     public APIResponseAssertions(IAPIResponse response, bool isNot, string? message = null)
     {
-        _response = (APIResponse)response;
+        _response = (APIResponse)(response ?? throw new ArgumentNullException(nameof(response)));
         _info = new() { Message = message, IsNot = isNot };
     }
 

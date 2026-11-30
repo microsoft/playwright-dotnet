@@ -139,14 +139,11 @@ internal class Browser : ChannelOwner<channels.BrowserChannel, channels.BrowserI
     {
         context.Tracing._tracesDir = _options.TracesDir;
         context.APIRequest._tracing._tracesDir = _options.TracesDir;
-        _browserType._contexts.Add(context);
+        // .NET: no _browserType._contexts and no default timeouts of the playwright object,
+        // which are for the test runner upstream.
         _browserType._playwright.Selectors._contextsForSelectors.Add(context);
-        // .NET: SetDefaultTimeout() of the API takes a float, and these can be undefined.
-        context._timeoutSettings.SetDefaultTimeout(_browserType._playwright._defaultContextTimeout);
-        context._timeoutSettings.SetDefaultNavigationTimeout(_browserType._playwright._defaultContextNavigationTimeout);
     }
 
-    // .NET: an array, as before.
     public IReadOnlyList<IBrowserContext> Contexts => _contexts;
 
     public string Version => _initializer.Version;
