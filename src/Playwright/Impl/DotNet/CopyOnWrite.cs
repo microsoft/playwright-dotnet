@@ -25,7 +25,7 @@
 using System.Collections.Generic;
 using System.Threading;
 
-namespace Microsoft.Playwright.Helpers;
+namespace Microsoft.Playwright.Impl;
 
 /// <summary>
 /// Lists that getters such as <c>BrowserContext.Pages</c> hand out to user code. The dispatcher

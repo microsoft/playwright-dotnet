@@ -27,7 +27,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Playwright.Helpers;
 using Microsoft.Playwright.Protocol;
 using channels = Microsoft.Playwright.Protocol;
 

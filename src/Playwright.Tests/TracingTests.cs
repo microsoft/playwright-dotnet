@@ -24,7 +24,7 @@
 
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using Microsoft.Playwright.Helpers;
+using Microsoft.Playwright.Impl;
 using Microsoft.Playwright.Tests.TestServer;
 
 namespace Microsoft.Playwright.Tests;

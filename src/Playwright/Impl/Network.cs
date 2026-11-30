@@ -33,7 +33,6 @@ using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Microsoft.Playwright.Helpers;
 using channels = Microsoft.Playwright.Protocol;
 
 namespace Microsoft.Playwright.Impl;

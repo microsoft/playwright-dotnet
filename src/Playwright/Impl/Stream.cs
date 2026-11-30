@@ -25,7 +25,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Playwright.Helpers;
 using channels = Microsoft.Playwright.Protocol;
 
 namespace Microsoft.Playwright.Impl;

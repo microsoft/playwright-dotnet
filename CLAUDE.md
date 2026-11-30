@@ -90,7 +90,7 @@ The rest of this section is about the older tests, in `src/Playwright.Tests/*.cs
 The client mirrors the JS event loop: each connection has one dispatcher thread (`Impl/DotNet/Dispatcher.cs`) that handles driver messages and runs all library code, one item at a time. Read [docs/threading.md](docs/threading.md) before changing code in `Impl/`; it has the model and the rules of thumb. The short version:
 - A public async method is one channel call plus the reading of its result, or wraps its whole body in `WrapApiCallAsync(async () => ...)` or `RunOnDispatcherAsync(async () => ...)`.
 - State is touched only on the dispatcher thread. A `TaskCompletionSource` is completed with `Dispatcher.Complete`/`Fail`, and code that awaited something else (a user callback, a timeout, I/O) calls `await _connection.Dispatcher.SwitchTo()` before it touches state.
-- Lists that getters hand out are copy-on-write (`Helpers/CopyOnWrite.cs`), and nothing blocks on the dispatcher thread.
+- Lists that getters hand out are copy-on-write (`Impl/DotNet/CopyOnWrite.cs`), and nothing blocks on the dispatcher thread.
 - `ThreadingModelTests.cs` and `DispatcherTests.cs` pin the rules.
 
 ## Commit Convention

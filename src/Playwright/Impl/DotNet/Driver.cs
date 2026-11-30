@@ -30,7 +30,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Microsoft.Playwright.Helpers;
+namespace Microsoft.Playwright.Impl;
 
 internal static class Driver
 {

@@ -29,12 +29,14 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
 | `packages/utils/x.ts` | `Impl/Utils/X.cs` |
 | `packages/protocol/src/serializers.ts` | `Impl/Protocol/Serializers.cs` |
 | `packages/playwright/src/matchers/` | `Impl/Matchers/` |
-| nothing | `Impl/DotNet/`: code that only .NET needs (`Conversions.cs`, `ValueConverter.cs`, `FormData.cs`, `Dispatcher.cs`, `StdIOTransport.cs`) |
+| nothing | `Impl/DotNet/`: code that only .NET needs (`Conversions.cs`, `ValueConverter.cs`, `FormData.cs`, `Dispatcher.cs`, `StdIOTransport.cs`, `Driver.cs`, `TaskHelper.cs`, `TaskQueue.cs`, `CopyOnWrite.cs`, the attributes that `netstandard2.0` lacks) |
 
 - Every file is in the namespace `Microsoft.Playwright.Impl`, whatever its directory. The
   exception is the channels layer in `Impl/Protocol/`: the generated files, `Channel.cs`,
   `IProtocolObject.cs` and `ValidatorPrimitives.cs` are in `Microsoft.Playwright.Protocol`,
-  because some of its types have the name of a type of the API or of `Impl/`.
+  because some of its types have the name of a type of the API or of `Impl/`. The attributes
+  in `Impl/DotNet/` that `netstandard2.0` lacks (`RequiredMemberAttribute` and the like) are in
+  the `System` namespaces where the compiler looks for them.
 - A file starts with the MIT header of this repository, not with the license header of its
   upstream file, as a `/* */` comment: `/**` is a documentation comment in C#. A file with
   the name of a file of the old client (`Core/Page.cs`, `Transport/Connection.cs`) has the
@@ -52,7 +54,8 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
   `name.toLowerCase() === 'set-cookie'` stays `name.ToLowerInvariant() == "set-cookie"`.
 - `Transport/` is gone. `Dispatcher.cs` and `StdIOTransport.cs` are in `Impl/DotNet/`, and
   `Transport/Connection.cs` and `Transport/PlaywrightServerMessage.cs` are deleted.
-  `API/Playwright.cs` connects the transport to `Impl.Connection`. `Helpers/` stays where it was.
+  `API/Playwright.cs` connects the transport to `Impl.Connection`. `Helpers/` is gone too: its
+  files are in `Impl/DotNet/`, in `Microsoft.Playwright.Impl`.
 
 ## Names
 

@@ -33,7 +33,7 @@ to add to an upstream body:
   of `RunAndWaitForXxxAsync` and the callback of `ToPassAsync` run on the thread pool, outside
   the API zone (`Waiter.RunActionAsync` clears it).
 - **A synchronous member never waits for the dispatcher.** A getter reads a snapshot: one
-  field, or a copy-on-write list (`Helpers/CopyOnWrite.cs`) for `Pages`, `Frames`,
+  field, or a copy-on-write list (`Impl/DotNet/CopyOnWrite.cs`) for `Pages`, `Frames`,
   `ChildFrames`, `Workers`, `Contexts`. An upstream `this._pages.add(page)` on such a list is
   `CopyOnWrite.Add`.
 - **State is asserted.** `Dispatcher.AssertCurrent()` sits in `ChannelOwner` and `Connection`,
@@ -51,7 +51,7 @@ to add to an upstream body:
   upstream have no caller.
 - **`ConfigureAwait(false)` on every await** in the library, and `TaskScheduler.Default` for
   `ContinueWith`.
-- **`promise.catch(() => {})` is `task.IgnoreException()`** (`Helpers/TaskHelper.cs`). A task
+- **`promise.catch(() => {})` is `task.IgnoreException()`** (`Impl/DotNet/TaskHelper.cs`). A task
   that fails unobserved is otherwise reported by the runtime. `Connection` does the same for
   the calls that it fails when it closes.
 - **A method that upstream leaves unawaited** stays unawaited, with `IgnoreException()`:
@@ -223,7 +223,7 @@ conversion of a result to the type argument is in `Impl/DotNet/ValueConverter.cs
 
 - **The location of a call** is taken in `ClientStackTrace.CaptureLibraryStackTrace` from
   `System.Diagnostics.StackTrace`: the frames that have a file name and whose method is not
-  in `Microsoft.Playwright`, `.Impl`, `.Helpers` or `.Protocol`
+  in `Microsoft.Playwright`, `.Impl` or `.Protocol`
   (`IsPlaywrightInternalNamespace`). It needs the
   PDB of the user's assembly. `.Protocol` is in the list because the methods of a generated
   channel are on the stack of a call that is not wrapped; a new namespace for library code
@@ -277,7 +277,7 @@ they are part of the client: `Assertions.Expect(...)` and `LocatorAssertions`,
 
 - **`netstandard2.0`, C# 12.** No default interface members, so an overload is a member of
   the interface and of the class. `init` and `required` need polyfill attributes
-  (`Helpers/RequiredMemberAttribute.cs` and the two next to it; there is none for `init`).
+  (`Impl/DotNet/RequiredMemberAttribute.cs` and the two next to it; there is none for `init`).
   `System.Text.Json` 6 and `Microsoft.Bcl.AsyncInterfaces` are packages.
 - **Warnings are errors**, with StyleCop, Roslynator, the .NET analyzers and the threading
   analyzers on. `VSTHRD200` (the `Async` suffix) is an error. A private field starts with an

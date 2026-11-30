@@ -24,7 +24,7 @@
  */
 
 using System.Net;
-using Microsoft.Playwright.Helpers;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright.Tests;
 

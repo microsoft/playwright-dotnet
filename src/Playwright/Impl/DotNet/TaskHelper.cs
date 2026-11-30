@@ -27,7 +27,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Microsoft.Playwright.Helpers;
+namespace Microsoft.Playwright.Impl;
 
 /// <summary>
 /// Task helper.

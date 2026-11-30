@@ -129,7 +129,6 @@ internal static class ClientStackTrace
         return namespaceName != null &&
             (namespaceName == "Microsoft.Playwright" ||
             namespaceName.StartsWith("Microsoft.Playwright.Impl", StringComparison.Ordinal) ||
-            namespaceName.StartsWith("Microsoft.Playwright.Helpers", StringComparison.Ordinal) ||
             namespaceName.StartsWith("Microsoft.Playwright.Protocol", StringComparison.Ordinal));
     }
 }

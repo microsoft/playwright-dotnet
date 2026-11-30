@@ -84,7 +84,7 @@ public class CLITests : PlaywrightTest
     [PlaywrightTest]
     public void ShouldQuoteEntrypointWithoutArguments()
     {
-        var method = typeof(Microsoft.Playwright.Helpers.Driver).GetMethod("GetPath", BindingFlags.NonPublic | BindingFlags.Static);
+        var method = typeof(Microsoft.Playwright.Impl.Driver).GetMethod("GetPath", BindingFlags.NonPublic | BindingFlags.Static);
         var path = Path.Combine(Path.GetTempPath(), "John Smith");
         var result = ((string ExecutablePath, Func<string, string> GetArgs))method.Invoke(null, new object[] { path });
         Assert.That(result.GetArgs(null), Is.EqualTo($"\"{Path.Combine(path, ".playwright", "package", "cli.js")}\""));

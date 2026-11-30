@@ -25,7 +25,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
-using Microsoft.Playwright.Helpers;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright.Tests;
 
