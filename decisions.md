@@ -35,9 +35,11 @@ port, and [docs/porting.md](docs/porting.md) what is .NET-specific.
   exception is the channels layer in `Impl/Protocol/`: the generated files, `Channel.cs`,
   `IProtocolObject.cs` and `ValidatorPrimitives.cs` are in `Microsoft.Playwright.Protocol`,
   because some of its types have the name of a type of the API or of `Impl/`.
-- A file starts with the license header of its upstream file, as a `/* */` comment: `/**`
-  is a documentation comment in C#. A file of `Impl/DotNet/` has the MIT header of this
-  repository.
+- A file starts with the MIT header of this repository, not with the license header of its
+  upstream file, as a `/* */` comment: `/**` is a documentation comment in C#. A file with
+  the name of a file of the old client (`Core/Page.cs`, `Transport/Connection.cs`) has the
+  header of that file, with its copyright lines. Any other file has the header of
+  `Impl/DotNet/Dispatcher.cs`.
 - The functions of an upstream module are static methods. When the file has a class of its
   own name, they are methods of that class: `verifyLoadState()` of `frame.ts` is
   `Frame.VerifyLoadState()`. Otherwise they are methods of a static class named after the
