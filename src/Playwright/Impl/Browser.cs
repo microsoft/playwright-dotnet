@@ -148,7 +148,7 @@ internal class Browser : ChannelOwner<channels.BrowserChannel, channels.BrowserI
     }
 
     // .NET: an array, as before.
-    public IReadOnlyList<IBrowserContext> Contexts => _contexts.ToArray();
+    public IReadOnlyList<IBrowserContext> Contexts => _contexts;
 
     public string Version => _initializer.Version;
 

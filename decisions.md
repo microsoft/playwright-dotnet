@@ -250,7 +250,6 @@ out, `ConfigureAwait(false)` and `[MethodImpl]` have no mark.
 
 ## Kept from the old client, where the tests pin it
 
-- `Browser.Contexts` is an array; the other lists are the copy-on-write lists.
 - An error that is a value from the page (`EvaluateAsync<Exception>`) is a `PlaywrightException`
   whose message is the stack of the error, or `name: message` without one.
 - An exception of user code, of the action of `RunAndWaitForXxxAsync` or of a predicate, is
