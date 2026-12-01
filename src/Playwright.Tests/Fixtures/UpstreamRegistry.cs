@@ -53,7 +53,7 @@ internal sealed class UpstreamTest
 
 /// <summary>
 /// The registry of the upstream tests, <c>tests/registry.md</c> at <c>DriverVersion</c>, and the names
-/// that the port of a test has. The rules are in <c>src/Playwright.Tests/AGENTS.md</c>.
+/// that the port of a test has. The rules are in <c>docs/tests.md</c>.
 /// </summary>
 internal static class UpstreamRegistry
 {

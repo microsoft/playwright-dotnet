@@ -29,7 +29,7 @@ namespace Microsoft.Playwright.Tests.Fixtures;
 
 /// <summary>
 /// The configuration of a run, the port of <c>tests/library/playwright.config.ts</c>: one project
-/// (browser) per run, chosen with the same environment variables as the old tests and upstream.
+/// (browser) per run, chosen with environment variables.
 /// </summary>
 internal static class Env
 {

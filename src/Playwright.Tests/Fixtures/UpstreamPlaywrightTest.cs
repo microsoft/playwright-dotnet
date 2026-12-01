@@ -300,7 +300,7 @@ public class UpstreamPlaywrightTest : WorkerAwareTest
             var port = 0;
             while (server == null)
             {
-                // Upstream uses 8907 + workerIndex * 4; the old tests of this repository use those ports.
+                // Upstream uses 8907 + workerIndex * 4; an upstream run on this machine uses those ports.
                 // Another test run on this machine takes the next block of ports.
                 port = 10907 + (_portBlock * 200) + (parallelIndex * 4);
                 try

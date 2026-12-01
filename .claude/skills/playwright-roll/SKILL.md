@@ -56,7 +56,7 @@ Walk that list top-to-bottom. For each commit:
 4. If it adds/changes a public API method or option that applies to .NET, port it. The 'build.sh --roll' already regenerated the types/options, so we usually only need to update the implementation. A change to a ported file is ported also when it changes no API.
 5. Watch for follow-up reverts — a "feat: X" commit might be undone by a later "Revert X". Check whether the change still exists in `.upstream/` before porting.
 6. Maintain a running notes file (e.g. `/tmp/roll-notes.md`) listing each upstream PR as ported / skipped / verified-already-supported, with a one-line reason. This file becomes the body of the eventual PR.
-7. Do not forget to port tests that cover .NET-relevant changes. At least one test per every API method/option to excercise the new code paths. Some server-side implementation tests are not needed in this port.
+7. Port the tests. `src/Playwright.Tests/{Page,Library}` are line-by-line ports of `tests/page` and `tests/library`: port every upstream test there that is new or changed between `$old` and `$new`, by the rules of [docs/tests.md](../../../docs/tests.md). `UpstreamRegistryTests` fails while a test of the new registry is neither ported nor listed in `src/Playwright.Tests/upstream_not_ported.txt`.
 
 ## Mimicking the JavaScript implementation
 
@@ -82,9 +82,9 @@ Key translation rules:
 
 **Wire format changes can be subtle.** A method's result shape can change without renaming anything. These are easy to miss when walking client.ts because the JS code just adapts; the regression only surfaces when an existing test's deserialization breaks. Always diff `packages/protocol/spec/*.yml` for each commit on the walk list, not just the client code. `git -C .upstream diff "$old" "$new" -- packages/protocol/spec` shows the whole change of the protocol.
 
-**Update tests similarly to upstream.** When upstream removes or modifies a test, apply similar changes.
+**Keep the ported tests in step with upstream.** When upstream changes or removes a test, make the same change in its port.
 
-**Test what only .NET does.** When the port of a change has to differ from upstream in a way that a .NET caller can see, and that matters (an overload or an option that only .NET has, a .NET value that crosses to the page, the thread that a callback runs on, the class of an exception), no upstream test covers that difference. Add a test for it to `src/Playwright.Tests/DotNet/`, in the file that owns the feature: section 15 of [docs/porting.md](../../../docs/porting.md) says when, and section 9 of [src/Playwright.Tests/AGENTS.md](../../../src/Playwright.Tests/AGENTS.md) how.
+**Test what only .NET does.** When the port of a change has to differ from upstream in a way that a .NET caller can see, and that matters (an overload or an option that only .NET has, a .NET value that crosses to the page, the thread that a callback runs on, the class of an exception), no upstream test covers that difference. Add a test for it to `src/Playwright.Tests/DotNet/`, in the file that owns the feature: section 15 of [docs/porting.md](../../../docs/porting.md) says when and how.
 
 ## Renaming generated types
 
@@ -104,7 +104,7 @@ The generated files come from the docs of `.upstream/` at `DriverVersion`, and C
 
 ## Running the full test suite
 
-After porting, run the chromium suite end-to-end before opening the PR — many regressions only surface in older tests that depended on now-changed behavior. Tests take ~8–10 minutes:
+After porting, run the chromium suite end-to-end before opening the PR — many regressions only surface in tests that depended on now-changed behavior. Tests take ~8–10 minutes:
 
 ```bash
 BROWSER=chromium dotnet test ./src/Playwright.Tests/Playwright.Tests.csproj \

@@ -32,23 +32,18 @@ grep "^  Failed" /tmp/test-results.txt        # list failures
 tail -5 /tmp/test-results.txt                  # summary
 ```
 
-- `--filter Playwright.Tests.PageRouteTests` runs one class, and `--filter "FullyQualifiedName=Microsoft.Playwright.Tests.PageRouteTests.ShouldIntercept"` runs one test. `BROWSER` is `chromium`, `firefox` or `webkit`; `HEADED=1` runs headed.
-- Each test has a timeout of 30 seconds; `[PlaywrightTest(TestConstants.SlowTestTimeout)]` gives 150. When `CI` is set, a failed test runs up to 3 times; use `env -u CI` to see one run.
+- `--filter "FullyQualifiedName~Microsoft.Playwright.Tests.Page.PageRouteTests"` runs one class, and `--filter "FullyQualifiedName=Microsoft.Playwright.Tests.Page.PageRouteTests.ShouldIntercept"` runs one test. `BROWSER` is `chromium`, `firefox` or `webkit`; `HEADED=1` runs headed.
+- Each test has a timeout of 30 seconds; `Info.Slow()` triples it. When `CI` is set, a failed test runs up to 3 times; use `env -u CI` to see one run.
 - `dotnet test` rebuilds what it needs. Run `dotnet build ./src` before you commit: it builds every project, also the ones that the tests do not reference, and `src/Playwright` treats analyzer warnings as errors.
 - The NUnit, MSTest and xUnit packages next to `src/Playwright.NUnit/` are tested from `src/Playwright.TestingHarnessTest/`, a Node suite that writes a small .NET test project per test: `npm ci` there once, then `npx playwright test tests/nunit.spec.ts`.
 
 ## Tests
 
-There are three sets of tests in `src/Playwright.Tests/`, and they run together.
+There are two sets of tests in `src/Playwright.Tests/`, and they run together.
 
-`Page/` and `Library/` are the line-by-line ports of upstream `tests/page` and `tests/library` at `DriverVersion`, with the harness in `Fixtures/`. The rules of these ports are in [src/Playwright.Tests/AGENTS.md](src/Playwright.Tests/AGENTS.md): read it before you add or change one. Do not write .NET-only tests there.
+`Page/` and `Library/` are the line-by-line ports of upstream `tests/page` and `tests/library` at `DriverVersion`, with the harness in `Fixtures/`. The rules of these ports are in [docs/tests.md](docs/tests.md): read it before you add or change one. Do not write .NET-only tests there.
 
-`DotNet/` has the tests on the same harness that are not ports, with `[DotNetTest]` in place of `[UpstreamTest]`: a test that only .NET has, or one that upstream has outside of `tests/page` and `tests/library`. Section 9 of that file has their rules. A new .NET-only test goes there, and so does a regression test for a bug that only the port has, in the file that owns the feature. When code that you port has to differ from upstream in a way that matters to a .NET caller, add a test for that difference there too: section 15 of [docs/porting.md](docs/porting.md) lists what counts. `ShouldTransferMessagesLargerThanTheReadBuffer` in `DotNet/PageEvaluateTests.cs` is a good model.
-
-The rest of this section is about the older tests, in `src/Playwright.Tests/*.cs`, `Locator/` and `Assertions/`: NUnit tests, one class per upstream spec file: `PageRouteTests.cs` ports `tests/page/page-route.spec.ts`. Do not add tests there.
-
-- `[PlaywrightTest("page-route.spec.ts", "should intercept")]` names the upstream spec file and test title that the test ports. Upstream titles carry an ID prefix, so grep for the title. `[PlaywrightTest]` without arguments marks a test that only the port has.
-- The base classes are in `BaseTests/`. `PageTestEx` gives `Page`, `Context`, `Browser` and `BrowserName`; `ContextTestEx` and `BrowserTestEx` stop at `Context` and `Browser` and add `NewContext(options)`. All give `Server`, a `SimpleServer` (`TestServer/SimpleServer.cs`) that serves `assets/`, with `Server.Prefix`, `Server.EmptyPage`, `Server.SetRoute(path, context => ...)` on an ASP.NET Core `HttpContext`, `Server.SetRedirect(from, to)` and `Server.WaitForRequest(path)`. Drive the page with `Page.SetContentAsync(...)` or `Page.GotoAsync(Server.Prefix + "/...")`. Do not start a server or a browser of your own. Override `ContextOptions()` when the class needs other context options, as `TapTests.cs` does.
+`DotNet/` has the tests on the same harness that are not ports, with `[DotNetTest]` in place of `[UpstreamTest]`: a test that only .NET has, or one that upstream has outside of `tests/page` and `tests/library`. A new .NET-only test goes there, and so does a regression test for a bug that only the port has, in the file that owns the feature. When code that you port has to differ from upstream in a way that matters to a .NET caller, add a test for that difference there too. Section 15 of [docs/porting.md](docs/porting.md) has the rules of these tests and lists what counts as such a difference. `ShouldTransferMessagesLargerThanTheReadBuffer` in `DotNet/PageEvaluateTests.cs` is a good model.
 
 ## Architecture
 
