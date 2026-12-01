@@ -136,7 +136,7 @@ To move to a new upstream commit, pass a `microsoft/playwright` branch, tag or c
 ./build.sh --roll <ref>
 ```
 
-This will set `DriverVersion`, build the driver and re-generate the necessary files. See [ROLLING.md](./ROLLING.md).
+This will set `DriverVersion`, build the driver and re-generate the necessary files. The roll then ports what changed upstream: see [the roll skill](./.claude/skills/playwright-roll/SKILL.md).
 
 ### Collecting coverage when running tests
 
