@@ -200,6 +200,16 @@ public partial interface IWebSocketRoute
     /// </para>
     /// </summary>
     /// <param name="message">Message to send.</param>
+    void Send(string message);
+
+    /// <summary>
+    /// <para>
+    /// Sends a message to the WebSocket. When called on the original WebSocket, sends the
+    /// message to the page. When called on the result of <see cref="IWebSocketRoute.ConnectToServer"/>,
+    /// sends the message to the server. See examples at the top for more details.
+    /// </para>
+    /// </summary>
+    /// <param name="message">Message to send.</param>
     void Send(byte[] message);
 
     /// <summary>

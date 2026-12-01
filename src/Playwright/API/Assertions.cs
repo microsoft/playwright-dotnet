@@ -28,7 +28,7 @@ using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright;
 
-public static class Assertions
+public static partial class Assertions
 {
     /// <summary>
     /// Sets the default timeout for all future <c>Expect</c> calls.
@@ -52,13 +52,13 @@ public static class Assertions
     /// </remarks>
     public static void SetDefaultExpectToPassTimeout(float timeout) => FunctionAssertions.SetDefaultTimeout(timeout);
 
-    public static ILocatorAssertions Expect(ILocator locator) => new LocatorAssertions(locator, false);
+    public static partial ILocatorAssertions Expect(ILocator locator) => new LocatorAssertions(locator, false);
 
-    public static IPageAssertions Expect(IPage page) => new PageAssertions(page, false);
+    public static partial IPageAssertions Expect(IPage page) => new PageAssertions(page, false);
 
-    public static IAPIResponseAssertions Expect(IAPIResponse response) => new APIResponseAssertions(response, false);
+    public static partial IAPIResponseAssertions Expect(IAPIResponse response) => new APIResponseAssertions(response, false);
 
-    public static IFunctionAssertions Expect(Func<Task> callback) => new FunctionAssertions(callback);
+    public static partial IFunctionAssertions Expect(Func<Task> callback) => new FunctionAssertions(callback);
 
     /// <summary>
     /// Creates assertions that retry a synchronous <paramref name="callback"/>.

@@ -23,6 +23,7 @@
  */
 
 using System;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Microsoft.Playwright;
@@ -85,6 +86,27 @@ public partial interface IWorker
     /// </param>
     /// <param name="arg">Optional argument to pass to <see cref="IWorker.EvaluateAsync"/>.</param>
     Task<T> EvaluateAsync<T>(string expression, object? arg = default);
+
+    /// <summary>
+    /// <para>Returns the return value of <see cref="IWorker.EvaluateAsync"/>.</para>
+    /// <para>
+    /// If the function passed to the <see cref="IWorker.EvaluateAsync"/> returns a <see
+    /// cref="Task"/>, then <see cref="IWorker.EvaluateAsync"/> would wait for the promise
+    /// to resolve and return its value.
+    /// </para>
+    /// <para>
+    /// If the function passed to the <see cref="IWorker.EvaluateAsync"/> returns a non-<see
+    /// cref="Serializable"/> value, then <see cref="IWorker.EvaluateAsync"/> returns <c>undefined</c>.
+    /// Playwright also supports transferring some additional values that are not serializable
+    /// by <c>JSON</c>: <c>-0</c>, <c>NaN</c>, <c>Infinity</c>, <c>-Infinity</c>.
+    /// </para>
+    /// </summary>
+    /// <param name="expression">
+    /// JavaScript expression to be evaluated in the browser context. If the expression
+    /// evaluates to a function, the function is automatically invoked.
+    /// </param>
+    /// <param name="arg">Optional argument to pass to <see cref="IWorker.EvaluateAsync"/>.</param>
+    Task<JsonElement?> EvaluateAsync(string expression, object? arg = default);
 
     /// <summary>
     /// <para>

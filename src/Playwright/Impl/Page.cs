@@ -537,8 +537,8 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<JsonElement?> EvalOnSelectorAsync(string selector, string expression, object? arg = default)
-        => EvalOnSelectorAsync<JsonElement?>(selector, expression, arg);
+    public Task<JsonElement?> EvalOnSelectorAsync(string selector, string expression, object? arg = default, PageEvalOnSelectorOptions? options = default)
+        => EvalOnSelectorAsync<JsonElement?>(selector, expression, arg, options);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task<T> EvalOnSelectorAllAsync<T>(string selector, string expression, object? arg = default)

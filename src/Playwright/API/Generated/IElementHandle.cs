@@ -24,6 +24,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Microsoft.Playwright;
@@ -312,6 +313,38 @@ public partial interface IElementHandle : IJSHandle
 
     /// <summary>
     /// <para>
+    /// This method does not wait for the element to pass actionability checks and therefore
+    /// can lead to the flaky tests. Use <see cref="ILocator.EvaluateAsync"/>, other <see
+    /// cref="ILocator"/> helper methods or web-first assertions instead.
+    /// </para>
+    /// <para>Returns the return value of <see cref="IElementHandle.EvalOnSelectorAsync"/>.</para>
+    /// <para>
+    /// The method finds an element matching the specified selector in the <c>ElementHandle</c>s
+    /// subtree and passes it as a first argument to <see cref="IElementHandle.EvalOnSelectorAsync"/>.
+    /// If no elements match the selector, the method throws an error.
+    /// </para>
+    /// <para>
+    /// If <see cref="IElementHandle.EvalOnSelectorAsync"/> returns a <see cref="Task"/>,
+    /// then <see cref="IElementHandle.EvalOnSelectorAsync"/> would wait for the promise
+    /// to resolve and return its value.
+    /// </para>
+    /// <para>**Usage**</para>
+    /// <code>
+    /// var tweetHandle = await page.QuerySelectorAsync(".tweet");<br/>
+    /// Assert.AreEqual("100", await tweetHandle.EvalOnSelectorAsync(".like", "node =&gt; node.innerText"));<br/>
+    /// Assert.AreEqual("10", await tweetHandle.EvalOnSelectorAsync(".retweets", "node =&gt; node.innerText"));
+    /// </code>
+    /// </summary>
+    /// <param name="selector">A selector to query for.</param>
+    /// <param name="expression">
+    /// JavaScript expression to be evaluated in the browser context. If the expression
+    /// evaluates to a function, the function is automatically invoked.
+    /// </param>
+    /// <param name="arg">Optional argument to pass to <see cref="IElementHandle.EvalOnSelectorAsync"/>.</param>
+    Task<JsonElement?> EvalOnSelectorAsync(string selector, string expression, object? arg = default);
+
+    /// <summary>
+    /// <para>
     /// In most cases, <see cref="ILocator.EvaluateAllAsync"/>, other <see cref="ILocator"/>
     /// helper methods and web-first assertions do a better job.
     /// </para>
@@ -338,6 +371,35 @@ public partial interface IElementHandle : IJSHandle
     /// </param>
     /// <param name="arg">Optional argument to pass to <see cref="IElementHandle.EvalOnSelectorAllAsync"/>.</param>
     Task<T> EvalOnSelectorAllAsync<T>(string selector, string expression, object? arg = default);
+
+    /// <summary>
+    /// <para>
+    /// In most cases, <see cref="ILocator.EvaluateAllAsync"/>, other <see cref="ILocator"/>
+    /// helper methods and web-first assertions do a better job.
+    /// </para>
+    /// <para>Returns the return value of <see cref="IElementHandle.EvalOnSelectorAllAsync"/>.</para>
+    /// <para>
+    /// The method finds all elements matching the specified selector in the <c>ElementHandle</c>'s
+    /// subtree and passes an array of matched elements as a first argument to <see cref="IElementHandle.EvalOnSelectorAllAsync"/>.
+    /// </para>
+    /// <para>
+    /// If <see cref="IElementHandle.EvalOnSelectorAllAsync"/> returns a <see cref="Task"/>,
+    /// then <see cref="IElementHandle.EvalOnSelectorAllAsync"/> would wait for the promise
+    /// to resolve and return its value.
+    /// </para>
+    /// <para>**Usage**</para>
+    /// <code>
+    /// var feedHandle = await page.QuerySelectorAsync(".feed");<br/>
+    /// Assert.AreEqual(new [] { "Hello!", "Hi!" }, await feedHandle.EvalOnSelectorAllAsync&lt;string[]&gt;(".tweet", "nodes =&gt; nodes.map(n =&gt; n.innerText)"));
+    /// </code>
+    /// </summary>
+    /// <param name="selector">A selector to query for.</param>
+    /// <param name="expression">
+    /// JavaScript expression to be evaluated in the browser context. If the expression
+    /// evaluates to a function, the function is automatically invoked.
+    /// </param>
+    /// <param name="arg">Optional argument to pass to <see cref="IElementHandle.EvalOnSelectorAllAsync"/>.</param>
+    Task<JsonElement?> EvalOnSelectorAllAsync(string selector, string expression, object? arg = default);
 
     /// <summary>
     /// <para>Use locator-based <see cref="ILocator.FillAsync"/> instead. Read more about <a href="https://playwright.dev/dotnet/docs/locators">locators</a>.</para>

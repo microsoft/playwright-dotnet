@@ -22,6 +22,7 @@
  * SOFTWARE.
  */
 
+using System;
 using System.Collections.Generic;
 
 namespace Microsoft.Playwright;
@@ -49,7 +50,7 @@ namespace Microsoft.Playwright;
 /// }
 /// </code>
 /// </summary>
-public partial interface IPlaywright
+public partial interface IPlaywright : IDisposable
 {
     /// <summary>
     /// <para>

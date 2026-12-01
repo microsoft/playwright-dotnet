@@ -53,7 +53,7 @@ namespace Microsoft.Playwright;
 /// await client.SendAsync("Animation.setPlaybackRate", new() { { "playbackRate", playbackRate / 2 } });
 /// </code>
 /// </summary>
-public partial interface ICDPSession
+public partial interface ICDPSession : IAsyncDisposable
 {
     /// <summary>
     /// <para>

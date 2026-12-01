@@ -471,6 +471,10 @@ internal class ElementHandle : JSHandle, IElementHandle
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task<JsonElement?> EvalOnSelectorAllAsync(string selector, string expression, object? arg = null)
+        => EvalOnSelectorAllAsync<JsonElement?>(selector, expression, arg);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task WaitForElementStateAsync(ElementState state, ElementHandleWaitForElementStateOptions? options = default)
     {
         await _elementChannel.WaitForElementStateAsync(new() { State = state.ToValueString() }, _frame.Timeout(options?.Timeout)).ConfigureAwait(false);

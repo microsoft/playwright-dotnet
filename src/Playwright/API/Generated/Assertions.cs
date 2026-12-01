@@ -58,14 +58,14 @@ namespace Microsoft.Playwright;
 /// </para>
 /// <para>By default, the timeout for assertions is set to 5 seconds.</para>
 /// </summary>
-public partial interface IPlaywrightAssertions
+public static partial class Assertions
 {
     /// <summary>
     /// <para>Creates a <see cref="IAPIResponseAssertions"/> object for the given <see cref="IAPIResponse"/>.</para>
     /// <para>**Usage**</para>
     /// </summary>
     /// <param name="response"><see cref="IAPIResponse"/> object to use for assertions.</param>
-    IAPIResponseAssertions Expect(IAPIResponse response);
+    public static partial IAPIResponseAssertions Expect(IAPIResponse response);
 
     /// <summary>
     /// <para>Creates a <see cref="IFunctionAssertions"/> object for the given callback.</para>
@@ -79,7 +79,7 @@ public partial interface IPlaywrightAssertions
     /// </code>
     /// </summary>
     /// <param name="callback">Callback to retry. A synchronous <c>Action</c> is accepted as well.</param>
-    IFunctionAssertions Expect(Func<Task> callback);
+    public static partial IFunctionAssertions Expect(Func<Task> callback);
 
     /// <summary>
     /// <para>Creates a <see cref="ILocatorAssertions"/> object for the given <see cref="ILocator"/>.</para>
@@ -87,7 +87,7 @@ public partial interface IPlaywrightAssertions
     /// <code>await Expect(locator).ToBeVisibleAsync();</code>
     /// </summary>
     /// <param name="locator"><see cref="ILocator"/> object to use for assertions.</param>
-    ILocatorAssertions Expect(ILocator locator);
+    public static partial ILocatorAssertions Expect(ILocator locator);
 
     /// <summary>
     /// <para>Creates a <see cref="IPageAssertions"/> object for the given <see cref="IPage"/>.</para>
@@ -95,5 +95,5 @@ public partial interface IPlaywrightAssertions
     /// <code>await Expect(Page).ToHaveTitleAsync("News");</code>
     /// </summary>
     /// <param name="page"><see cref="IPage"/> object to use for assertions.</param>
-    IPageAssertions Expect(IPage page);
+    public static partial IPageAssertions Expect(IPage page);
 }

@@ -358,9 +358,10 @@ no member of the API used: `Microsoft.Playwright.Core.ResponseData`,
   one argument. `AddInitScriptAsync` takes a script or a path, `Selectors.RegisterAsync` a
   script or a path, `WaitForFunctionAsync` an expression. So `isFunction` is not sent (the
   driver decides), and `typeof pageFunction === 'function'` branches have no port.
-- **`EvaluateAsync` without a type argument returns `JsonElement?`**, as do
-  `EvalOnSelectorAsync`, `EvalOnSelectorAllAsync`, `Response.JsonAsync` and
-  `CDPSession.SendAsync`. `JsonAsync()` of a body of `null` is a `JsonElement` of the kind
+- **`EvaluateAsync` without a type argument returns `JsonElement?`**, as does every method
+  that returns a value of the page (`EvalOnSelectorAsync`, `JsonValueAsync` and the like): the
+  generator writes the twin next to the generic method, and `Impl/` calls the generic one with
+  `JsonElement?`. `Response.JsonAsync` and `CDPSession.SendAsync` return `JsonElement?` too. `JsonAsync()` of a body of `null` is a `JsonElement` of the kind
   `Null`, not a C# `null`.
 - **A frame of a WebSocket** is an `IWebSocketFrame` with `Text` and `Binary`, where upstream
   has `string | Buffer`. A text frame has its UTF-8 bytes in `Binary` too. With a type argument, see "Values that cross to the page" below.

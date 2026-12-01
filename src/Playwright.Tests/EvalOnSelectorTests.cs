@@ -247,4 +247,14 @@ public class EvalOnSelectorTests : PageTestEx
         await Page.SetContentAsync("<div><input placeholder=\"Select&quot;date\"></div>");
         await inputTask;
     }
+
+    [PlaywrightTest]
+    public async Task ShouldTakeOptionsWithoutTypeArgument()
+    {
+        await Page.SetContentAsync("<section>one</section><section>two</section>");
+        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvalOnSelectorAsync("section", "e => e.textContent", null, new() { Strict = true }));
+        StringAssert.Contains("strict mode violation", exception.Message);
+        var text = await Page.MainFrame.EvalOnSelectorAsync("section", "e => e.textContent", null, new() { Strict = false });
+        Assert.AreEqual("one", text.Value.GetString());
+    }
 }

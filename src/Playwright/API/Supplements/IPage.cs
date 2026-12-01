@@ -23,20 +23,13 @@
  */
 
 using System;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Microsoft.Playwright;
 
-public partial interface IPage : IAsyncDisposable
+public partial interface IPage
 {
-    Task<JsonElement?> EvaluateAsync(string expression, object? arg = default);
-
-    Task<JsonElement?> EvalOnSelectorAsync(string selector, string expression, object? arg = default);
-
-    Task<JsonElement?> EvalOnSelectorAllAsync(string selector, string expression, object? arg = default);
-
     Task<IAsyncDisposable> ExposeBindingAsync(string name, Action<BindingSource> callback);
 
     Task<IAsyncDisposable> ExposeBindingAsync<T>(string name, Action<BindingSource, T> callback);

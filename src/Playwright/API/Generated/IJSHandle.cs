@@ -22,7 +22,9 @@
  * SOFTWARE.
  */
 
+using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Microsoft.Playwright;
@@ -43,7 +45,7 @@ namespace Microsoft.Playwright;
 /// <see cref="IPage.EvaluateAsync"/> and <see cref="IPage.EvaluateHandleAsync"/> methods.
 /// </para>
 /// </summary>
-public partial interface IJSHandle
+public partial interface IJSHandle : IAsyncDisposable
 {
     /// <summary>
     /// <para>
@@ -72,6 +74,26 @@ public partial interface IJSHandle
     /// </param>
     /// <param name="arg">Optional argument to pass to <see cref="IJSHandle.EvaluateAsync"/>.</param>
     Task<T> EvaluateAsync<T>(string expression, object? arg = default);
+
+    /// <summary>
+    /// <para>Returns the return value of <see cref="IJSHandle.EvaluateAsync"/>.</para>
+    /// <para>This method passes this handle as the first argument to <see cref="IJSHandle.EvaluateAsync"/>.</para>
+    /// <para>
+    /// If <see cref="IJSHandle.EvaluateAsync"/> returns a <see cref="Task"/>, then <c>handle.evaluate</c>
+    /// would wait for the promise to resolve and return its value.
+    /// </para>
+    /// <para>**Usage**</para>
+    /// <code>
+    /// var tweetHandle = await page.QuerySelectorAsync(".tweet .retweets");<br/>
+    /// Assert.AreEqual("10 retweets", await tweetHandle.EvaluateAsync("node =&gt; node.innerText"));
+    /// </code>
+    /// </summary>
+    /// <param name="expression">
+    /// JavaScript expression to be evaluated in the browser context. If the expression
+    /// evaluates to a function, the function is automatically invoked.
+    /// </param>
+    /// <param name="arg">Optional argument to pass to <see cref="IJSHandle.EvaluateAsync"/>.</param>
+    Task<JsonElement?> EvaluateAsync(string expression, object? arg = default);
 
     /// <summary>
     /// <para>
@@ -134,4 +156,22 @@ public partial interface IJSHandle
     /// </para>
     /// </remarks>
     Task<T> JsonValueAsync<T>();
+
+    /// <summary>
+    /// <para>
+    /// Returns a JSON representation of the object. If the object has a <c>toJSON</c> function,
+    /// it **will not be called**.
+    /// </para>
+    /// <para>
+    /// The method will return an empty JSON object if the referenced object is not stringifiable.
+    /// It will throw an error if the object has circular references.
+    /// </para>
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The method will return an empty JSON object if the referenced object is not stringifiable.
+    /// It will throw an error if the object has circular references.
+    /// </para>
+    /// </remarks>
+    Task<JsonElement?> JsonValueAsync();
 }

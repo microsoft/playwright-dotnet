@@ -24,6 +24,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -71,7 +72,7 @@ namespace Microsoft.Playwright;
 /// page.Load -= PageLoadHandler;
 /// </code>
 /// </summary>
-public partial interface IPage
+public partial interface IPage : IAsyncDisposable
 {
     /// <summary><para>Playwright has ability to mock clock and passage of time.</para></summary>
     public IClock Clock { get; }
@@ -681,6 +682,39 @@ public partial interface IPage
 
     /// <summary>
     /// <para>
+    /// This method does not wait for the element to pass actionability checks and therefore
+    /// can lead to the flaky tests. Use <see cref="ILocator.EvaluateAsync"/>, other <see
+    /// cref="ILocator"/> helper methods or web-first assertions instead.
+    /// </para>
+    /// <para>
+    /// The method finds an element matching the specified selector within the page and
+    /// passes it as a first argument to <see cref="IPage.EvalOnSelectorAsync"/>. If no
+    /// elements match the selector, the method throws an error. Returns the value of <see
+    /// cref="IPage.EvalOnSelectorAsync"/>.
+    /// </para>
+    /// <para>
+    /// If <see cref="IPage.EvalOnSelectorAsync"/> returns a <see cref="Task"/>, then <see
+    /// cref="IPage.EvalOnSelectorAsync"/> would wait for the promise to resolve and return
+    /// its value.
+    /// </para>
+    /// <para>**Usage**</para>
+    /// <code>
+    /// var searchValue = await page.EvalOnSelectorAsync&lt;string&gt;("#search", "el =&gt; el.value");<br/>
+    /// var preloadHref = await page.EvalOnSelectorAsync&lt;string&gt;("link[rel=preload]", "el =&gt; el.href");<br/>
+    /// var html = await page.EvalOnSelectorAsync(".main-container", "(e, suffix) =&gt; e.outerHTML + suffix", "hello");
+    /// </code>
+    /// </summary>
+    /// <param name="selector">A selector to query for.</param>
+    /// <param name="expression">
+    /// JavaScript expression to be evaluated in the browser context. If the expression
+    /// evaluates to a function, the function is automatically invoked.
+    /// </param>
+    /// <param name="arg">Optional argument to pass to <see cref="IPage.EvalOnSelectorAsync"/>.</param>
+    /// <param name="options">Call options</param>
+    Task<JsonElement?> EvalOnSelectorAsync(string selector, string expression, object? arg = default, PageEvalOnSelectorOptions? options = default);
+
+    /// <summary>
+    /// <para>
     /// In most cases, <see cref="ILocator.EvaluateAllAsync"/>, other <see cref="ILocator"/>
     /// helper methods and web-first assertions do a better job.
     /// </para>
@@ -704,6 +738,32 @@ public partial interface IPage
     /// </param>
     /// <param name="arg">Optional argument to pass to <see cref="IPage.EvalOnSelectorAllAsync"/>.</param>
     Task<T> EvalOnSelectorAllAsync<T>(string selector, string expression, object? arg = default);
+
+    /// <summary>
+    /// <para>
+    /// In most cases, <see cref="ILocator.EvaluateAllAsync"/>, other <see cref="ILocator"/>
+    /// helper methods and web-first assertions do a better job.
+    /// </para>
+    /// <para>
+    /// The method finds all elements matching the specified selector within the page and
+    /// passes an array of matched elements as a first argument to <see cref="IPage.EvalOnSelectorAllAsync"/>.
+    /// Returns the result of <see cref="IPage.EvalOnSelectorAllAsync"/> invocation.
+    /// </para>
+    /// <para>
+    /// If <see cref="IPage.EvalOnSelectorAllAsync"/> returns a <see cref="Task"/>, then
+    /// <see cref="IPage.EvalOnSelectorAllAsync"/> would wait for the promise to resolve
+    /// and return its value.
+    /// </para>
+    /// <para>**Usage**</para>
+    /// <code>var divsCount = await page.EvalOnSelectorAllAsync&lt;bool&gt;("div", "(divs, min) =&gt; divs.length &gt;= min", 10);</code>
+    /// </summary>
+    /// <param name="selector">A selector to query for.</param>
+    /// <param name="expression">
+    /// JavaScript expression to be evaluated in the browser context. If the expression
+    /// evaluates to a function, the function is automatically invoked.
+    /// </param>
+    /// <param name="arg">Optional argument to pass to <see cref="IPage.EvalOnSelectorAllAsync"/>.</param>
+    Task<JsonElement?> EvalOnSelectorAllAsync(string selector, string expression, object? arg = default);
 
     /// <summary>
     /// <para>Returns the value of the <see cref="IPage.EvaluateAsync"/> invocation.</para>
@@ -742,6 +802,44 @@ public partial interface IPage
     /// </param>
     /// <param name="arg">Optional argument to pass to <see cref="IPage.EvaluateAsync"/>.</param>
     Task<T> EvaluateAsync<T>(string expression, object? arg = default);
+
+    /// <summary>
+    /// <para>Returns the value of the <see cref="IPage.EvaluateAsync"/> invocation.</para>
+    /// <para>
+    /// If the function passed to the <see cref="IPage.EvaluateAsync"/> returns a <see cref="Task"/>,
+    /// then <see cref="IPage.EvaluateAsync"/> would wait for the promise to resolve and
+    /// return its value.
+    /// </para>
+    /// <para>
+    /// If the function passed to the <see cref="IPage.EvaluateAsync"/> returns a non-<see
+    /// cref="Serializable"/> value, then <see cref="IPage.EvaluateAsync"/> resolves to
+    /// <c>undefined</c>. Playwright also supports transferring some additional values that
+    /// are not serializable by <c>JSON</c>: <c>-0</c>, <c>NaN</c>, <c>Infinity</c>, <c>-Infinity</c>.
+    /// </para>
+    /// <para>**Usage**</para>
+    /// <para>Passing argument to <see cref="IPage.EvaluateAsync"/>:</para>
+    /// <code>
+    /// var result = await page.EvaluateAsync&lt;int&gt;("([x, y]) =&gt; Promise.resolve(x * y)", new[] { 7, 8 });<br/>
+    /// Console.WriteLine(result);
+    /// </code>
+    /// <para>A string can also be passed in instead of a function:</para>
+    /// <code>Console.WriteLine(await page.EvaluateAsync&lt;int&gt;("1 + 2")); // prints "3"</code>
+    /// <para>
+    /// <see cref="IElementHandle"/> instances can be passed as an argument to the <see
+    /// cref="IPage.EvaluateAsync"/>:
+    /// </para>
+    /// <code>
+    /// var bodyHandle = await page.EvaluateHandleAsync("document.body");<br/>
+    /// var html = await page.EvaluateAsync&lt;string&gt;("([body, suffix]) =&gt; body.innerHTML + suffix", new object [] { bodyHandle, "hello" });<br/>
+    /// await bodyHandle.DisposeAsync();
+    /// </code>
+    /// </summary>
+    /// <param name="expression">
+    /// JavaScript expression to be evaluated in the browser context. If the expression
+    /// evaluates to a function, the function is automatically invoked.
+    /// </param>
+    /// <param name="arg">Optional argument to pass to <see cref="IPage.EvaluateAsync"/>.</param>
+    Task<JsonElement?> EvaluateAsync(string expression, object? arg = default);
 
     /// <summary>
     /// <para>

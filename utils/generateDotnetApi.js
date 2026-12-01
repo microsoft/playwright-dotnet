@@ -49,20 +49,6 @@ for (const dir of [apiDir, optionsDir, enumsDir, typesDir])
 const documentation = parseApi(apiDocsDir);
 documentation.filterForLanguage('csharp');
 
-documentation.setLinkRenderer(item => {
-  const asyncSuffix = item.member && item.member.async ? 'Async' : '';
-  if (item.clazz)
-    return `<see cref="I${toTitleCase(item.clazz.name)}"/>`;
-  else if (item.member)
-    return `<see cref="I${toTitleCase(item.member.clazz.name)}.${toMemberName(item.member)}${asyncSuffix}"/>`;
-  else if (item.option)
-    return `<paramref name="${item.option.name}"/>`;
-  else if (item.param)
-    return `<paramref name="${item.param.name}"/>`;
-  else
-    throw new Error('Unknown link format.');
-});
-
 // get the template for a class
 const template = fs.readFileSync(path.join(__dirname, 'templates', 'interface.cs'), 'utf-8');
 
@@ -85,6 +71,39 @@ classNameMap.set('RegExp', 'Regex');
 classNameMap.set('Readable', 'Stream');
 classNameMap.set('Disposable', 'IAsyncDisposable');
 classNameMap.set('Promise', 'Task');
+// The static class in API/Assertions.cs. The docs have its methods, and that file
+// implements them, see renderClass().
+classNameMap.set('PlaywrightAssertions', 'Assertions');
+
+documentation.setLinkRenderer(item => {
+  const asyncSuffix = item.member && item.member.async ? 'Async' : '';
+  if (item.clazz)
+    return `<see cref="${classNameMap.get(item.clazz.name)}"/>`;
+  else if (item.member)
+    return `<see cref="${classNameMap.get(item.member.clazz.name)}.${toMemberName(item.member)}${asyncSuffix}"/>`;
+  else if (item.option)
+    return `<paramref name="${item.option.name}"/>`;
+  else if (item.param)
+    return `<paramref name="${item.param.name}"/>`;
+  else
+    throw new Error('Unknown link format.');
+});
+
+// The base interfaces that the docs do not have. A class with a `dispose` method is
+// an IAsyncDisposable too, see renderClass().
+const dotnetBaseInterfaces = new Map([
+  ['Browser', 'IAsyncDisposable'],
+  ['BrowserContext', 'IAsyncDisposable'],
+  ['CDPSession', 'IAsyncDisposable'],
+  ['Page', 'IAsyncDisposable'],
+  ['Playwright', 'IDisposable'],
+]);
+
+// The properties that have no .NET type, because their type is a union without a name.
+// Each is written by hand in API/Supplements/, with a property per alternative.
+const handWrittenProperties = new Set([
+  'DropPayload.files',
+]);
 
 /**
  *
@@ -93,9 +112,9 @@ classNameMap.set('Promise', 'Task');
  * @param {Documentation.MarkdownNode[]|null} spec
  * @param {string[]} body
  * @param {string} folder
- * @param {string|null} extendsName
+ * @param {string[]} baseNames
  */
-function writeFile(kind, name, spec, body, folder, extendsName = null) {
+function writeFile(kind, name, spec, body, folder, baseNames = []) {
   const out = [];
   // console.log(`Generating ${name}`);
 
@@ -110,13 +129,10 @@ function writeFile(kind, name, spec, body, folder, extendsName = null) {
     }
   }
 
-  if (extendsName === 'IEventEmitter')
-    extendsName = null;
-
   if (body[0] === '')
     body = body.slice(1);
 
-  out.push(`${kind} ${name}${extendsName ? ` : ${extendsName}` : ''}`);
+  out.push(`${kind} ${name}${baseNames.length ? ` : ${baseNames.join(', ')}` : ''}`);
   out.push('{');
   out.push(...body);
   out.push('}');
@@ -139,14 +155,24 @@ function renderClass(clazz) {
   if (name === 'IAsyncDisposable')
     return;
 
+  const isStatic = name === 'Assertions';
+
+  const baseNames = [];
+  if (clazz.extends && clazz.extends !== 'EventEmitter')
+    baseNames.push(`I${toTitleCase(clazz.extends)}`);
+  if (dotnetBaseInterfaces.has(clazz.name))
+    baseNames.push(dotnetBaseInterfaces.get(clazz.name));
+
   const body = [];
   for (const member of clazz.membersArray) {
-    // Classes inherit it from IAsyncDisposable
-    if (member.name === 'dispose')
+    // The class inherits DisposeAsync() from IAsyncDisposable.
+    if (member.name === 'dispose') {
+      baseNames.push('IAsyncDisposable');
       continue;
+    }
     if (member.alias.startsWith('RunAnd'))
       renderMember(member, clazz, { trimRunAndPrefix: true }, body);
-    renderMember(member, clazz, {}, body);
+    renderMember(member, clazz, { modifiers: isStatic ? 'public static partial ' : '' }, body);
   }
 
   /** @type {Documentation.MarkdownNode[]} */
@@ -159,12 +185,12 @@ function renderClass(clazz) {
     spec.push(...clazz.spec);
 
   writeFile(
-      'public partial interface',
+      isStatic ? 'public static partial class' : 'public partial interface',
       name,
       spec,
       body,
       apiDir,
-      clazz.extends ? `I${toTitleCase(clazz.extends)}` : null);
+      baseNames);
 }
 
 /**
@@ -223,7 +249,7 @@ function renderOptionType(name, type) {
   renderConstructors(name, type, body);
 
   for (const member of type.properties)
-    renderMember(member, member.type, {}, body);
+    renderMember(member, member.type, { owner: name }, body);
   writeFile('public class', name, null, body, optionsDir);
 }
 
@@ -330,13 +356,13 @@ function withoutUsageExamples(spec) {
 /**
  * @param {Documentation.Member} member
  * @param {Documentation.Class|Documentation.Type} parent
- * @param {{nojson?: boolean, trimRunAndPrefix?: boolean}} options
+ * @param {{owner?: string, modifiers?: string, trimRunAndPrefix?: boolean}} options
  * @param {string[]} out
  */
 function renderMember(member, parent, options, out) {
   const name = toMemberName(member);
   if (member.kind === 'method') {
-    renderMethod(member, parent, name, { trimRunAndPrefix: options.trimRunAndPrefix }, out);
+    renderMethod(member, parent, name, { modifiers: options.modifiers, trimRunAndPrefix: options.trimRunAndPrefix }, out);
     return;
   }
 
@@ -361,6 +387,9 @@ function renderMember(member, parent, options, out) {
       type = `IEnumerable<${parent.name}>`;
     }
     const overloads = getPropertyOverloads(type, member, name, parent);
+    const qualifiedName = `${options.owner || parent.name}.${member.name}`;
+    if (!overloads.length && !handWrittenProperties.has(qualifiedName))
+      throw new Error(`No .NET type for the property ${qualifiedName} <${member.type.expression}>. Give it a type for csharp in the docs, or write it in API/Supplements/ and add it to handWrittenProperties.`);
     for (const overload of overloads) {
       const { name, jsonName } = overload;
       let { type } = overload;
@@ -501,14 +530,15 @@ function generateEnumNameIfApplicable(type) {
  * @param {string} name
  * @param {{
  *   nodocs?: boolean,
- *   abstract?: boolean,
- *   public?: boolean,
+ *   modifiers?: string,
  *   trimRunAndPrefix?: boolean,
+ *   json?: boolean,
  * }} options
  * @param {string[]} out
  */
 function renderMethod(member, parent, name, options, out) {
   out.push('');
+  const memberName = name;
 
   if (options.trimRunAndPrefix)
     name = name.substring('RunAnd'.length);
@@ -545,10 +575,13 @@ function renderMethod(member, parent, name, options, out) {
     }
   }
 
-  // HACK: special case for generics handling!
-  if (type === 'T')
+  // A method that returns a serializable value is generic. It has a twin without the
+  // type argument, which returns the value as JSON.
+  const isGeneric = type === 'T';
+  if (isGeneric && options.json)
+    type = 'JsonElement?';
+  else if (isGeneric)
     name = `${name}<T>`;
-
 
   // adjust the return type for async methods
   if (member.async) {
@@ -655,11 +688,7 @@ function renderMethod(member, parent, name, options, out) {
     pushArg(argType, argName, arg);
   }
 
-  let modifiers = '';
-  if (options.abstract)
-    modifiers = 'protected abstract ';
-  if (options.public)
-    modifiers = 'public ';
+  const modifiers = options.modifiers || '';
 
   member.argsArray
       .sort((a, b) => b.alias === 'options' ? -1 : 0) // move options to the back to the arguments list
@@ -717,6 +746,9 @@ function renderMethod(member, parent, name, options, out) {
       out.push(`${modifiers}${type} ${toAsync(name, member.async)}(${filteredArgs.join(', ')});`);
     }
   }
+
+  if (isGeneric && !options.json)
+    renderMethod(member, parent, memberName, { ...options, json: true }, out);
 }
 
 /**
@@ -739,8 +771,6 @@ function translateType(type, parent, generateNameCallback = t => t.name, optiona
     if (type.union[0].name === 'null' && type.union.length === 2)
       return translateType(type.union[1], parent, generateNameCallback, true, isReturnType);
 
-    if (type.expression === '[string]|[Buffer]')
-      return `byte[]`; // TODO: make sure we implement extension methods for this!
     if (type.expression === '[string]|[float]' || type.expression === '[string]|[float]|[boolean]') {
       console.warn(`${type.name} should be a 'string', but was a ${type.expression}`);
       return `string`;
