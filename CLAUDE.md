@@ -39,16 +39,16 @@ tail -5 /tmp/test-results.txt                  # summary
 
 ## Tests
 
-There are two sets of tests in `src/Playwright.Tests/`, and they run together.
+There are three sets of tests in `src/Playwright.Tests/`, and they run together.
 
 `Page/` and `Library/` are the line-by-line ports of upstream `tests/page` and `tests/library` at `DriverVersion`, with the harness in `Fixtures/`. The rules of these ports are in [src/Playwright.Tests/AGENTS.md](src/Playwright.Tests/AGENTS.md): read it before you add or change one. Do not write .NET-only tests there.
 
-The rest of this section is about the older tests, in `src/Playwright.Tests/*.cs`, `Locator/` and `Assertions/`: NUnit tests, one class per upstream spec file: `PageRouteTests.cs` ports `tests/page/page-route.spec.ts`. A regression test is one added case in the class that owns the feature, also when only the port has the bug.
+`DotNet/` has the tests on the same harness that are not ports, with `[DotNetTest]` in place of `[UpstreamTest]`: a test that only .NET has, or one that upstream has outside of `tests/page` and `tests/library`. Section 9 of that file has their rules. A new .NET-only test goes there, and so does a regression test for a bug that only the port has, in the file that owns the feature. When code that you port has to differ from upstream in a way that matters to a .NET caller, add a test for that difference there too: section 15 of [docs/porting.md](docs/porting.md) lists what counts. `ShouldTransferMessagesLargerThanTheReadBuffer` in `DotNet/PageEvaluateTests.cs` is a good model.
+
+The rest of this section is about the older tests, in `src/Playwright.Tests/*.cs`, `Locator/` and `Assertions/`: NUnit tests, one class per upstream spec file: `PageRouteTests.cs` ports `tests/page/page-route.spec.ts`. Do not add tests there.
 
 - `[PlaywrightTest("page-route.spec.ts", "should intercept")]` names the upstream spec file and test title that the test ports. Upstream titles carry an ID prefix, so grep for the title. `[PlaywrightTest]` without arguments marks a test that only the port has.
-- Tag a regression test with `// See <issue url>` on the line above the attribute.
 - The base classes are in `BaseTests/`. `PageTestEx` gives `Page`, `Context`, `Browser` and `BrowserName`; `ContextTestEx` and `BrowserTestEx` stop at `Context` and `Browser` and add `NewContext(options)`. All give `Server`, a `SimpleServer` (`TestServer/SimpleServer.cs`) that serves `assets/`, with `Server.Prefix`, `Server.EmptyPage`, `Server.SetRoute(path, context => ...)` on an ASP.NET Core `HttpContext`, `Server.SetRedirect(from, to)` and `Server.WaitForRequest(path)`. Drive the page with `Page.SetContentAsync(...)` or `Page.GotoAsync(Server.Prefix + "/...")`. Do not start a server or a browser of your own. Override `ContextOptions()` when the class needs other context options, as `TapTests.cs` does.
-- Good models: `UrlShouldWorkWithBothDomcontentloadedAndLoad` in `PageWaitForUrlTests.cs`, a ported test with a route that holds its response and the issue comment, and `ShouldNotReturnDisposedJsonElement` in `PageEvaluateTests.cs`, a .NET-only test.
 
 ## Architecture
 
@@ -80,7 +80,7 @@ The rest of this section is about the older tests, in `src/Playwright.Tests/*.cs
 - `FrameChannel` has one method per command, `ClickAsync(FrameClickParams, TimeoutOptions)`, and one C# event per protocol event: `this._channel.on('navigated', event => ...)` is `_channel.Navigated += e => ...`. A command without `returns` returns a `Task`. There are no `FrameClickOptions`: the options of the .NET API are classes of their own, so copy them into the params property by property.
 - A channel does not send by itself. Its owner makes it with `Channel.Create(type)`, because an `ElementHandle` needs an `ElementHandleChannel` where its base class asks for a `JSHandleChannel`, and sets `Channel._object` and `Channel._call`, which is what the Proxy of `ChannelOwner._createChannel()` does upstream, and passes events to `Channel.Emit`.
 - A `Validator` converts as it validates. To the wire it takes a protocol object and returns dictionaries, lists and primitives for the JSON serializer, with a channel as its guid and `byte[]` as base64. From the wire it takes a `JsonElement` and returns the protocol object. `null` is JavaScript's `undefined`.
-- `ProtocolValidatorTests.cs` tests the validators and the generated classes without a driver. Against a driver every test is a test of the channels: the client validates the params of each call, and each result, event and initializer.
+- `DotNet/ProtocolValidatorTests.cs` tests the validators and the generated classes without a driver. Against a driver every test is a test of the channels: the client validates the params of each call, and each result, event and initializer.
 
 ### Key patterns
 - All Playwright objects extend `ChannelOwner<TChannel, TInitializer>` and call the driver through their generated channel: `_channel.ClickAsync(new() { ... }, timeout)`.
@@ -93,7 +93,7 @@ The client mirrors the JS event loop: each connection has one dispatcher thread 
 - A public async method is one channel call plus the reading of its result, or wraps its whole body in `WrapApiCallAsync(async () => ...)` or `RunOnDispatcherAsync(async () => ...)`.
 - State is touched only on the dispatcher thread. A `TaskCompletionSource` is completed with `Dispatcher.Complete`/`Fail`, and code that awaited something else (a user callback, a timeout, I/O) calls `await _connection.Dispatcher.SwitchTo()` before it touches state.
 - Lists that getters hand out are copy-on-write (`Impl/DotNet/CopyOnWrite.cs`), and nothing blocks on the dispatcher thread.
-- `ThreadingModelTests.cs` and `DispatcherTests.cs` pin the rules.
+- `DotNet/ThreadingModelTests.cs` and `DotNet/DispatcherTests.cs` pin the rules.
 
 ## Commit Convention
 

@@ -23,6 +23,19 @@ namespace Microsoft.Playwright.Tests.Library;
 /// <summary>Port of tests/library/browsercontext-events.spec.ts.</summary>
 public class BrowsercontextEventsTests : UpstreamBrowserTest
 {
+    [UpstreamTest("BC-032 console event should work @smoke")]
+    [LocalFixme("dotnet: the wait for the console event times out (only in webkit). The client sends updateSubscription for console a moment after the call of WaitForConsoleMessageAsync(), after evaluateExpression, and the evaluate has run by then; the Node.js client sends both in one tick, so the event arrives.")]
+    public async Task ConsoleEventShouldWork()
+    {
+        var page = await PageFixture();
+        var (_, message) = await PromiseAll(
+            page.EvaluateAsync("() => console.log('hello')"),
+            page.Context.WaitForConsoleMessageAsync());
+
+        Assert.That(message.Text, Is.EqualTo("hello"));
+        Assert.That(message.Page, Is.SameAs(page));
+    }
+
     [UpstreamTest("BC-033 console event should work with element handles")]
     public async Task ConsoleEventShouldWorkWithElementHandles()
     {

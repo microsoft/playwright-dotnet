@@ -96,23 +96,6 @@ public class PageExposeFunctionTests : PageTestEx
         StringAssert.Contains(nameof(PageExposeFunctionTests), result.GetProperty("stack").GetString());
     }
 
-    [PlaywrightTest("page-expose-function.spec.ts", @"should support throwing ""null""")]
-    public async Task ShouldSupportThrowingNull()
-    {
-        await Page.ExposeFunctionAsync("woof", () =>
-        {
-            throw null;
-        });
-        var result = await Page.EvaluateAsync(@"async () => {
-                try {
-                    await window['woof']();
-                } catch (e) {
-                    return e;
-                }
-            }");
-        Assert.AreEqual(null, null);
-    }
-
     [PlaywrightTest("page-expose-function.spec.ts", "should be callable from-inside addInitScript")]
     public async Task ShouldBeCallableFromInsideAddInitScript()
     {
@@ -200,28 +183,6 @@ public class PageExposeFunctionTests : PageTestEx
         await Page.ExposeFunctionAsync("foo", () => { });
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.ExposeFunctionAsync("foo", () => { }));
         Assert.AreEqual("Page.ExposeFunctionAsync: Function \"foo\" has been already registered", exception.Message);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldReturnNullForTask()
-    {
-        await Page.ExposeFunctionAsync("compute", () => Task.CompletedTask);
-        await Page.GotoAsync(Server.EmptyPage);
-        var result = await Page.EvaluateAsync(@"async function() {
-                return await compute();
-            }");
-        Assert.IsNull(result);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldReturnNullForTaskDelay()
-    {
-        await Page.ExposeFunctionAsync("compute", () => Task.Delay(100));
-        await Page.GotoAsync(Server.EmptyPage);
-        var result = await Page.EvaluateAsync(@"async function() {
-                return await compute();
-            }");
-        Assert.IsNull(result);
     }
 
     internal class ComplexObject

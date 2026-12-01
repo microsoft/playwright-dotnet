@@ -40,7 +40,7 @@ public sealed class TestProject
 /// <summary><c>testInfo</c> upstream: the <c>testInfo</c> parameter of a test, a hook or a fixture, and <c>test.info()</c>. It also has the calls that upstream makes on <c>test</c> inside a test or a hook: <c>test.skip(condition)</c> is <c>Info.Skip(condition)</c>.</summary>
 public sealed class TestInfo
 {
-    internal TestInfo(string title, string id, string file, string testName, int retry, int workerIndex, int parallelIndex)
+    internal TestInfo(string title, string id, string file, string className, string testName, int retry, int workerIndex, int parallelIndex)
     {
         Title = title;
         Id = id;
@@ -49,23 +49,25 @@ public sealed class TestInfo
         WorkerIndex = workerIndex;
         ParallelIndex = parallelIndex;
         Timeout = Env.Timeout;
-        var directoryName = Regex.Replace($"{(file ?? "test").Replace(".spec.ts", string.Empty)}-{id}-{testName}", @"[^A-Za-z0-9_.-]+", "-");
+        // A test that the registry does not have is told from the others by its class.
+        var prefix = id == null ? className : $"{(file ?? "test").Replace(".spec.ts", string.Empty)}-{id}";
+        var directoryName = Regex.Replace($"{prefix}-{testName}", @"[^A-Za-z0-9_.-]+", "-");
         if (directoryName.Length > 100)
         {
             directoryName = directoryName.Substring(0, 100);
         }
         OutputDir = Path.Combine(Env.OutputDir, $"{directoryName}-{Env.BrowserName}{(retry > 0 ? $"-retry{retry}" : string.Empty)}");
-        TestId = Regex.Replace($"{id}-{testName}-{Env.BrowserName}", @"[^A-Za-z0-9_-]+", "-");
+        TestId = Regex.Replace($"{id ?? className}-{testName}-{Env.BrowserName}", @"[^A-Za-z0-9_-]+", "-");
         if (Directory.Exists(OutputDir))
         {
             Directory.Delete(OutputDir, true);
         }
     }
 
-    /// <summary>The upstream title, with the identifier.</summary>
+    /// <summary>The upstream title, with the identifier, or the name of a test that the registry does not have.</summary>
     public string Title { get; }
 
-    /// <summary>The registry identifier, <c>CH-001</c>.</summary>
+    /// <summary>The registry identifier, <c>CH-001</c>. Null when the registry does not have the test.</summary>
     public string Id { get; }
 
     /// <summary><c>testInfo.testId</c>: unique for the test in the run.</summary>
@@ -157,7 +159,7 @@ public sealed class TestInfo
     {
         if (File == null)
         {
-            throw new InvalidOperationException($"{Id} is not in the upstream registry, so it has no snapshots");
+            throw new InvalidOperationException($"{Id ?? Title} is not in the upstream registry, so it has no snapshots");
         }
         var name = Path.Combine(pathSegments);
         var extension = Path.GetExtension(name);

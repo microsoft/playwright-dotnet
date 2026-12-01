@@ -22,7 +22,6 @@
  * SOFTWARE.
  */
 
-using System.ComponentModel;
 using System.Dynamic;
 using System.Numerics;
 using System.Text.Json;
@@ -161,13 +160,6 @@ public class PageEvaluateTests : PageTestEx
     {
         bool result = await Page.EvaluateAsync<bool>("a => Array.isArray(a)", new[] { 1, 2, 3 });
         Assert.True(result);
-    }
-
-    [PlaywrightTest("page-evaluate.spec.ts", "should transfer maps as empty objects")]
-    public async Task ShouldTransferMapsAsEmptyObjects()
-    {
-        dynamic result = await Page.EvaluateAsync<ExpandoObject>("a => a.x.constructor.name + ' ' + JSON.stringify(a.x), {x: new Map([[1, 2]])}");
-        Assert.IsEmpty(TypeDescriptor.GetProperties(result));
     }
 
     [PlaywrightTest("page-evaluate.spec.ts", "should modify global environment")]
@@ -360,35 +352,9 @@ public class PageEvaluateTests : PageTestEx
         Assert.AreEqual(42, await Page.EvaluateAsync<int>("() => Promise.resolve(42)"));
     }
 
-    [PlaywrightTest("page-evaluate.spec.ts", @"should accept ""undefined"" as one of multiple parameters")]
-    public async Task ShouldAcceptUndefinedAsOneOfMultipleParameters()
-    {
-        //C# will send nulls
-        bool result = await Page.EvaluateAsync<bool>(@"({a, b}) => {
-                console.log(a);
-                console.log(b);
-                return Object.is (a, null) && Object.is (b, 'foo')
-            }", new { a = (object)null, b = "foo" });
-        Assert.True(result);
-    }
-
-    [PlaywrightTest("page-evaluate.spec.ts", "should properly serialize undefined fields")]
-    public async Task ShouldProperlySerializeUndefinedFields()
-    {
-        dynamic result = await Page.EvaluateAsync<ExpandoObject>("() => ({a: undefined})");
-        Assert.Null(result.a);
-    }
-
     [PlaywrightTest("page-evaluate.spec.ts", "should properly serialize null arguments")]
     public async Task ShouldProperlySerializeNullArguments()
             => Assert.Null(await Page.EvaluateAsync<JsonDocument>("x => x", null));
-
-    [PlaywrightTest("page-evaluate.spec.ts", "should properly serialize null fields")]
-    public async Task ShouldProperlySerializeNullFields()
-    {
-        dynamic result = await Page.EvaluateAsync<ExpandoObject>("() => ({ a: null})");
-        Assert.Null(result.a);
-    }
 
     [PlaywrightTest("page-evaluate.spec.ts", "should return undefined for non-serializable objects")]
     public async Task ShouldReturnUndefinedForNonSerializableObjects()
@@ -591,36 +557,6 @@ public class PageEvaluateTests : PageTestEx
         StringAssert.Contains("foobar: error message", exception.ToString());
     }
 
-    [PlaywrightTest("page-evaluate.spec.ts", "should pass exception argument")]
-    public async Task ShouldPassExceptionArgument()
-    {
-        Exception InnerFunction()
-        {
-            try
-            {
-                // We need to throw so a stack gets assigned
-                throw new PlaywrightException("error message");
-            }
-            catch (Exception e)
-            {
-                return e;
-            }
-        }
-        var exception = await Page.EvaluateAsync<ErrorStruct>(@"e => {
-            return { message: e.message, name: e.name, stack: e.stack };
-        }", InnerFunction());
-        StringAssert.Contains("error message", exception.Message);
-        StringAssert.Contains("PlaywrightException: error message", exception.Stack);
-        Assert.AreEqual("PlaywrightException", exception.Name);
-    }
-
-    public struct ErrorStruct
-    {
-        public string Message { get; set; }
-        public string Name { get; set; }
-        public string Stack { get; set; }
-    }
-
     [PlaywrightTest("page-evaluate.spec.ts", "should evaluate date")]
     public async Task ShouldEvaluateDate()
     {
@@ -634,21 +570,6 @@ public class PageEvaluateTests : PageTestEx
         var date = new DateTime(2020, 05, 27, 1, 31, 38, 506, DateTimeKind.Utc);
         var result = await Page.EvaluateAsync<DateTime>(@"date => date", date);
         Assert.AreEqual(date, result);
-    }
-
-    [PlaywrightTest("page-evaluate.spec.ts", "should roundtrip Guid")]
-    public async Task ShouldRoundtripGuid()
-    {
-        {
-            var guid = Guid.Parse("{08d15efd-bd4f-4244-b46e-2238964e0e36}");
-            var result = await Page.EvaluateAsync<Guid>("guid => guid", guid);
-            Assert.AreEqual(guid, result);
-        }
-        {
-            var guid = Guid.Parse("08d15efd-bd4f-4244-b46e-2238964e0e36");
-            var result = await Page.EvaluateAsync<Guid>("guid => guid", guid);
-            Assert.AreEqual(guid, result);
-        }
     }
 
     [PlaywrightTest("page-evaluate.spec.ts", "should evaluate url")]
@@ -682,14 +603,6 @@ public class PageEvaluateTests : PageTestEx
         Assert.AreEqual(new Uri("https://example.com"), result.url);
     }
 
-    [PlaywrightTest()]
-    public async Task ShouldTreatEcma2020AsFunctions()
-         => Assert.AreEqual("dario", await Page.EvaluateAsync<string>(
-             @"() => {
-                    const person = { name: 'dario' };
-                    return person?.name;
-                }"));
-
     [PlaywrightTest("page-evaluate.spec.ts", "should roundtrip regex")]
     public async Task ShouldRoundtripRegex()
     {
@@ -707,216 +620,11 @@ public class PageEvaluateTests : PageTestEx
         Assert.AreEqual(new DateTime(2020, 05, 27, 1, 31, 38, 506), result.date);
     }
 
-    [PlaywrightTest()]
-    public async Task ShouldSerializeEnumProperty()
-    {
-        int result = await Page.EvaluateAsync<int>("a => a.TestEnum", new ClassWithEnumProperty());
-        Assert.AreEqual(1, result);
-    }
-
-    private class ClassWithEnumProperty
-    {
-        public TestEnum TestEnum { get; set; } = TestEnum.Test;
-    }
-
-    private enum TestEnum
-    {
-        Test = 1
-    }
-
     // See https://github.com/microsoft/playwright-dotnet/issues/1706
     [PlaywrightTest]
     public async Task ShouldNotReturnDisposedJsonElement()
     {
         var result = await Page.EvaluateAsync<JsonElement?>("()=> [{a:1,b:2},{a:1,b:2}]");
         Assert.AreEqual("[{\"$id\":\"1\",\"a\":1,\"b\":2},{\"$id\":\"2\",\"a\":1,\"b\":2}]", result.ToString());
-    }
-
-    [PlaywrightTest()]
-    public async Task ShouldAllowJsonElementWhenDeserializing()
-    {
-        JsonElement? result = null;
-
-        result = await Page.EvaluateAsync<JsonElement?>("() => [{a:1,b:2},{a:1,b:2}]"); // list
-        Assert.AreEqual("[{\"$id\":\"1\",\"a\":1,\"b\":2},{\"$id\":\"2\",\"a\":1,\"b\":2}]", result.ToString());
-        result = await Page.EvaluateAsync<JsonElement>("() => [{a:1,b:2},{a:1,b:2}]");
-        Assert.AreEqual("[{\"$id\":\"1\",\"a\":1,\"b\":2},{\"$id\":\"2\",\"a\":1,\"b\":2}]", result.ToString());
-
-        result = await Page.EvaluateAsync<JsonElement?>("() => ({a:1,b:2})"); // object
-        Assert.AreEqual("{\"$id\":\"1\",\"a\":1,\"b\":2}", result.ToString());
-        result = await Page.EvaluateAsync<JsonElement>("() => ({a:1,b:2})");
-        Assert.AreEqual("{\"$id\":\"1\",\"a\":1,\"b\":2}", result.ToString());
-
-        result = await Page.EvaluateAsync<JsonElement?>("() => 42"); // number
-        Assert.AreEqual("42", result.ToString());
-        result = await Page.EvaluateAsync<JsonElement>("() => 42");
-        Assert.AreEqual("42", result.ToString());
-
-        result = await Page.EvaluateAsync<JsonElement?>("() => 'kek'"); // string
-        Assert.AreEqual("kek", result.ToString());
-        result = await Page.EvaluateAsync<JsonElement>("() => 'kek'");
-        Assert.AreEqual("kek", result.ToString());
-
-        result = await Page.EvaluateAsync<JsonElement?>("() => null"); // null
-        Assert.Null(result);
-        result = await Page.EvaluateAsync<JsonElement>("() => null");
-        Assert.NotNull(result);
-        Assert.AreEqual(JsonValueKind.Null, result.Value.ValueKind);
-
-        result = await Page.EvaluateAsync<JsonElement?>("() => undefined"); // undefined
-        Assert.Null(result);
-        result = await Page.EvaluateAsync<JsonElement>("() => undefined");
-        Assert.NotNull(result);
-        Assert.AreEqual(JsonValueKind.Null, result.Value.ValueKind);
-    }
-
-    private class Shape
-    {
-        public int Width { get; set; } = default!;
-        public int Height { get; set; } = default!;
-    }
-
-    [PlaywrightTest()]
-    public async Task ShouldParseTypeProperties()
-    {
-        var result = await Page.EvaluateAsync<Shape>("() => ({ width: 600, height: 400 })");
-        Assert.AreEqual(600, result.Width);
-        Assert.AreEqual(400, result.Height);
-    }
-
-    private record ShapeRecord(int Width, int Height);
-
-    [PlaywrightTest()]
-    public async Task ShouldParseRecordProperties()
-    {
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync<ShapeRecord>("() => ({ width: 600, height: 400 })"));
-        Assert.IsInstanceOf<MissingMethodException>(exception.InnerException);
-    }
-
-    [PlaywrightTest()]
-    public async Task ShouldParseDictionary()
-    {
-        var strings = await Page.EvaluateAsync<Dictionary<string, string>>("() => ({ a: '1', b: '2' })");
-        Assert.AreEqual(2, strings.Count);
-        Assert.AreEqual("1", strings["a"]);
-        Assert.AreEqual("2", strings["b"]);
-
-        var objects = await Page.EvaluateAsync<Dictionary<string, object>>("() => ({ a: '1', b: { c: '3' } })");
-        Assert.AreEqual(2, objects.Count);
-        Assert.AreEqual("1", objects["a"]);
-        dynamic nestedObject = objects["b"];
-        Assert.AreEqual("3", nestedObject.c);
-
-        var nested = await Page.EvaluateAsync<Dictionary<string, Dictionary<string, string>>>("() => ({ outer: { inner: '1' } })");
-        Assert.AreEqual("1", nested["outer"]["inner"]);
-
-        var numbers = await Page.EvaluateAsync<Dictionary<string, int>>("() => ({ a: 1, b: 2 })");
-        Assert.AreEqual(1, numbers["a"]);
-        Assert.AreEqual(2, numbers["b"]);
-
-        var intKeys = await Page.EvaluateAsync<Dictionary<int, string>>("() => ({ 7: 'seven' })");
-        Assert.AreEqual("seven", intKeys[7]);
-
-        var cases = await Page.EvaluateAsync<Dictionary<string, string>>("() => ({ A: 'upper', a: 'lower' })");
-        Assert.AreEqual(2, cases.Count);
-        Assert.AreEqual("upper", cases["A"]);
-        Assert.AreEqual("lower", cases["a"]);
-    }
-
-    [PlaywrightTest()]
-    public async Task ShouldThrowWhenEvaluatingDictionaryInterface()
-    {
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync<IDictionary<string, string>>("() => ({ a: '1' })"));
-        StringAssert.Contains("Return type mismatch", exception.Message);
-    }
-
-    private class ShapeWithFields
-    {
-        public static int Count;
-        public int Width = 0;
-        public int Height = 0;
-    }
-
-    [PlaywrightTest()]
-    public async Task ShouldParsePublicFields()
-    {
-        ShapeWithFields.Count = 0;
-        var result = await Page.EvaluateAsync<ShapeWithFields>("() => ({ width: 600, height: 400, count: 5, depth: 1 })");
-        Assert.AreEqual(600, result.Width);
-        Assert.AreEqual(400, result.Height);
-        Assert.AreEqual(0, ShapeWithFields.Count);
-    }
-
-    // See https://github.com/microsoft/playwright-dotnet/issues/3437
-    [PlaywrightTest]
-    public async Task ShouldTransferMessagesLargerThanTheReadBuffer()
-    {
-        // 3 MB of text that differs at every position, so that a chunk lost, repeated or put
-        // out of order while the message is read from the driver would show. Its size is not
-        // a multiple of the read buffer, and it goes both ways.
-        var expected = string.Join("|", Enumerable.Range(0, 300_001).Select(i => i.ToString("D9", System.Globalization.CultureInfo.InvariantCulture)));
-        var fromPage = await Page.EvaluateAsync<string>("() => Array.from({ length: 300001 }, (_, i) => String(i).padStart(9, '0')).join('|')");
-        Assert.AreEqual(expected, fromPage);
-        var echoed = await Page.EvaluateAsync<string>("s => s", expected);
-        Assert.AreEqual(expected, echoed);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldReturnAnArrayThatHoldsItself()
-    {
-        var typed = await Page.EvaluateAsync<object[]>("() => { const a = [1]; a.push(a); return a; }");
-        Assert.AreEqual(1d, typed[0]);
-        Assert.AreSame(typed, typed[1]);
-
-        var json = await Page.EvaluateAsync("() => { const a = [1]; a.push(a); return a; }");
-        Assert.AreEqual("{\"$id\":\"1\",\"$values\":[1,{\"$ref\":\"1\"}]}", json.ToString());
-
-        json = await Page.EvaluateAsync("() => { const a = [1]; return { a, b: [a, a] }; }");
-        Assert.AreEqual("{\"$id\":\"1\",\"a\":[1],\"b\":[[1],[1]]}", json.ToString());
-
-        // An array that holds itself through an object is written as before.
-        json = await Page.EvaluateAsync("() => { const a = []; a.push({ a }); return a; }");
-        Assert.AreEqual("[{\"$id\":\"1\",\"a\":[{\"$ref\":\"1\"}]}]", json.ToString());
-
-        json = await Page.EvaluateAsync("() => { const a = [], b = [a]; a.push({ b }, b); return a; }");
-        Assert.AreEqual("{\"$id\":\"1\",\"$values\":[{\"$id\":\"2\",\"b\":{\"$id\":\"3\",\"$values\":[{\"$ref\":\"1\"}]}},{\"$ref\":\"3\"}]}", json.ToString());
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldSerializeADictionaryOfObjectsWithStringKeysAsAnObject()
-    {
-        string result = await Page.EvaluateAsync<string>("a => JSON.stringify(a)", new Dictionary<object, object> { ["a"] = 1, ["b"] = "c" });
-        Assert.AreEqual("{\"a\":1,\"b\":\"c\"}", result);
-        result = await Page.EvaluateAsync<string>("a => JSON.stringify(a)", new Dictionary<string, object>());
-        Assert.AreEqual("{}", result);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldKeepTheNameAndTheMessageOfAnErrorThatGoesBackToThePage()
-    {
-        var error = await Page.EvaluateAsync<Exception>("() => new TypeError('boom')");
-        string result = await Page.EvaluateAsync<string>("e => e.name + '|' + e.message", error);
-        Assert.AreEqual("TypeError|boom", result);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldThrowForADateThatDateTimeCanNotHold()
-    {
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync<DateTime>("() => new Date(8.64e15)"));
-        StringAssert.Contains("+275760-09-13T00:00:00.000Z", exception.Message);
-        exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync("() => ({ date: new Date(-8.64e15) })"));
-        StringAssert.Contains("-271821-04-20T00:00:00.000Z", exception.Message);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldConvertABigIntToAnIntegerWithoutLosingDigits()
-    {
-        Assert.AreEqual(9007199254740993L, await Page.EvaluateAsync<long>("() => 9007199254740993n"));
-        Assert.AreEqual(ulong.MaxValue, await Page.EvaluateAsync<ulong>("() => 18446744073709551615n"));
-        Assert.AreEqual(79228162514264337593543950335m, await Page.EvaluateAsync<decimal>("() => 79228162514264337593543950335n"));
-        Assert.AreEqual(42, await Page.EvaluateAsync<int>("() => 42n"));
-        Assert.AreEqual(42d, await Page.EvaluateAsync<double>("() => 42n"));
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync<int>("() => 9007199254740993n"));
-        StringAssert.Contains("Return type mismatch", exception.Message);
     }
 }

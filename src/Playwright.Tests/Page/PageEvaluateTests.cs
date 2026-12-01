@@ -17,6 +17,7 @@
 
 using System.Globalization;
 using System.Numerics;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright.Tests.Fixtures;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
@@ -155,6 +156,16 @@ public class PageEvaluateTests : UpstreamPageTest
     {
         Assert.That(await Page.EvaluateAsync<BigInteger>("() => 42n"), Is.EqualTo(new BigInteger(42)));
         Assert.That(await Page.EvaluateAsync<BigInteger>("a => a", new BigInteger(17)), Is.EqualTo(new BigInteger(17)));
+    }
+
+    [UpstreamTest("EV-013 should transfer maps as empty objects")]
+    public async Task ShouldTransferMapsAsEmptyObjects()
+    {
+        // .NET: there is no Map. A Dictionary goes to the page as an object with its entries, where a Map
+        // of upstream arrives as 'Object {}'.
+        var result = await Page.EvaluateAsync<string>("a => a.x.constructor.name + ' ' + JSON.stringify(a.x)", new { x = new Dictionary<string, int> { ["1"] = 2 } });
+        Assert.That(result, Is.EqualTo("Object {\"1\":2}"));
+        ExpectToEqual(await Page.EvaluateAsync<object>("() => new Map([[1, 2]])"), new { });
     }
 
     [UpstreamTest("EV-015 should modify global environment")]
@@ -413,6 +424,22 @@ public class PageEvaluateTests : UpstreamPageTest
         Assert.That(error.Message, Does.Contain("Timeout 500ms exceeded"));
         await Page.EvaluateAsync("() => window.__done = true");
         await Page.WaitForFunctionAsync("() => window.__done");
+    }
+
+    [UpstreamTest("EV-039 should accept \"undefined\" as one of multiple parameters")]
+    public async Task ShouldAcceptUndefinedAsOneOfMultipleParameters()
+    {
+        // .NET: there is one null, and it goes to the page as null: Object.is(a, undefined) upstream.
+        var result = await Page.EvaluateAsync<bool>("({ a, b }) => Object.is(a, null) && Object.is(b, 'foo')", new { a = (object)null, b = "foo" });
+        Assert.That(result, Is.True);
+    }
+
+    [UpstreamTest("EV-041 should properly serialize undefined fields")]
+    public async Task ShouldProperlySerializeUndefinedFields()
+    {
+        // .NET: toEqual({}) upstream. .NET has one null for undefined and null, so the property comes
+        // with a null value, as in the test of null fields below.
+        ExpectToEqual(await Page.EvaluateAsync<object>("() => ({ a: undefined })"), new Dictionary<string, object> { ["a"] = null });
     }
 
     [UpstreamTest("EV-042 should return undefined properties")]
@@ -806,6 +833,30 @@ public class PageEvaluateTests : UpstreamPageTest
         // .NET: error.name is in the Data of the exception, whose class is PlaywrightException.
         Assert.That((error as Exception).Data["name"], Is.EqualTo("foobar"));
         Assert.That((error as Exception).Message, Does.Contain("innerFunction"));
+    }
+
+    [UpstreamTest("EV-079 should pass exception argument")]
+    public async Task ShouldPassExceptionArgument()
+    {
+        // .NET: an exception has no stack until it is thrown, and no name to set: the page gets the name
+        // of its class. e.name = 'foobar' upstream.
+        Exception innerFunction()
+        {
+            try
+            {
+                throw new Exception("error message");
+            }
+            catch (Exception e)
+            {
+                return e;
+            }
+        }
+        var received = await Page.EvaluateAsync<JsonElement>(@"e => {
+    return { message: e.message, name: e.name, stack: e.stack };
+  }", innerFunction());
+        Assert.That(received.GetProperty("message").GetString(), Is.EqualTo("error message"));
+        Assert.That(received.GetProperty("name").GetString(), Is.EqualTo("Exception"));
+        Assert.That(received.GetProperty("stack").GetString(), Does.Contain("innerFunction"));
     }
 
     [UpstreamTest("EV-080 should evaluate date")]

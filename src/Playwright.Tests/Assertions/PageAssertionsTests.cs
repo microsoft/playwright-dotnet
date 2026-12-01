@@ -105,13 +105,4 @@ public class PageAssertionsTests : PageTestEx
         ", new() { Timeout = 100 }));
         StringAssert.Contains("Expect(page).ToMatchAriaSnapshotAsync(expected) failed", exception.Message);
     }
-
-    [PlaywrightTest("playwright-test/playwright.expect.misc.spec.ts", "should include aria snapshot in failure message")]
-    public async Task ShouldIncludeAriaSnapshotInFailureMessage()
-    {
-        await Page.SetContentAsync("<h1>actual title</h1>");
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightAssertionException>(() => Expect(Page.Locator("h1")).ToHaveTextAsync("wrong", new() { Timeout = 100 }));
-        StringAssert.Contains("Aria snapshot", exception.Message);
-        StringAssert.Contains("heading", exception.Message);
-    }
 }

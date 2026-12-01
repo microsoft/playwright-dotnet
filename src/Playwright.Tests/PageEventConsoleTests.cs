@@ -122,19 +122,6 @@ public class PageEventConsoleTests : PageTestEx
         Assert.AreEqual("error", messageEvent.Type);
     }
 
-    [PlaywrightTest("page-event-console.spec.ts", "should have location for console API calls")]
-    public async Task ShouldHaveLocationForConsoleAPICalls()
-    {
-        await Page.GotoAsync(Server.EmptyPage);
-        var messageEvent = await Page.RunAndWaitForConsoleMessageAsync(async () =>
-        {
-            await Page.GotoAsync(Server.Prefix + "/consolelog.html");
-        });
-        Assert.AreEqual("yellow", messageEvent.Text);
-        Assert.AreEqual("log", messageEvent.Type);
-        string location = messageEvent.Location;
-    }
-
     [PlaywrightTest("page-event-console.spec.ts", "should not throw when there are console messages in detached iframes")]
     public async Task ShouldNotThrowWhenThereAreConsoleMessagesInDetachedIframes()
     {

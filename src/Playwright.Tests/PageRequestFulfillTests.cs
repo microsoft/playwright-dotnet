@@ -91,31 +91,6 @@ public class PageRequestFulfillTests : PageTestEx
         PlaywrightAssert.ToMatchSnapshot("mock-binary-response.png", await img.ScreenshotAsync());
     }
 
-    [PlaywrightTest("page-request-fulfill.spec.ts", "should set content-length from body bytes")]
-    public async Task ShouldSetContentLengthFromBodyBytes()
-    {
-        byte[] bodyBytes = Encoding.UTF8.GetBytes("1234567890");
-
-        await Page.RouteAsync("**/bytes", async route =>
-        {
-            await route.FulfillAsync(new()
-            {
-                ContentType = "text/plain",
-                BodyBytes = bodyBytes,
-            });
-        });
-
-        int[] lengths = await Page.EvaluateAsync<int[]>(@"async url => {
-            const response = await fetch(url);
-            const contentLengthHeader = Number(response.headers.get('content-length'));
-            const body = await response.arrayBuffer();
-            return [contentLengthHeader, body.byteLength];
-        }", Server.Prefix + "/bytes");
-
-        Assert.AreEqual(bodyBytes.Length, lengths[0]);
-        Assert.AreEqual(bodyBytes.Length, lengths[1]);
-    }
-
     [PlaywrightTest("page-request-fulfill.spec.ts", "should allow mocking svg with charset")]
     [Ignore("We need screenshots for this")]
     public void ShouldAllowMockingSvgWithCharset()
@@ -362,13 +337,5 @@ public class PageRequestFulfillTests : PageTestEx
         Assert.AreEqual(response.Status, 201);
         Assert.AreEqual((await response.AllHeadersAsync())["content-type"], "application/json");
         Assert.AreEqual(await Page.EvaluateAsync<string>("() => document.body.textContent"), "{\"bar\":\"baz\"}");
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldFulfillJsonWithTheNamesOfTheObject()
-    {
-        await Page.RouteAsync("**/*", route => route.FulfillAsync(new() { Json = new { Id = 1, firstName = "John", Scheme = ColorScheme.Dark, Missing = (string)null } }));
-        await Page.GotoAsync(Server.EmptyPage);
-        Assert.AreEqual("{\"Id\":1,\"firstName\":\"John\",\"Scheme\":1,\"Missing\":null}", await Page.EvaluateAsync<string>("() => document.body.textContent"));
     }
 }

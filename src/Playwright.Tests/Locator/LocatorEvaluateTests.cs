@@ -70,12 +70,4 @@ public class LocatorEvaluateTests : PageTestEx
         var nodesLength = await element.EvaluateAllAsync<int>("nodes => nodes.length");
         Assert.AreEqual(0, nodesLength);
     }
-
-    [PlaywrightTest]
-    public async Task EvaluateAllShouldReturnJsonElementWithoutTypeArgument()
-    {
-        await Page.SetContentAsync("<div class=\"a\">a1</div><div class=\"a\">a2</div>");
-        var content = await Page.Locator(".a").EvaluateAllAsync("nodes => nodes.map(n => n.innerText)");
-        Assert.AreEqual("[\"a1\",\"a2\"]", content.ToString());
-    }
 }

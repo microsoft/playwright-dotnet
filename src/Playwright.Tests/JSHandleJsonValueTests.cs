@@ -56,12 +56,4 @@ public class JSHandleJsonValueTests : PageTestEx
     {
         public RecursiveCircularObjectClass b { get; set; }
     }
-
-    [PlaywrightTest]
-    public async Task ShouldReturnJsonElementWithoutTypeArgument()
-    {
-        var aHandle = await Page.EvaluateHandleAsync("() => ({ foo: 'bar' })");
-        var json = await aHandle.JsonValueAsync();
-        Assert.AreEqual("bar", json.Value.GetProperty("foo").GetString());
-    }
 }

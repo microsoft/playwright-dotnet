@@ -45,12 +45,4 @@ public class ConventionTests
             throw new AssertionException(failedAssertions.ToString());
         }
     }
-
-    // The Microsoft.Playwright.NUnit, MSTest and Xunit packages up to 1.64 call this name.
-    [Test]
-    public void ShouldKeepTheNameThatReleasedTestPackagesCall()
-    {
-        var type = typeof(Playwright).Assembly.GetType("Microsoft.Playwright.Core.AssertionsBase");
-        Assert.NotNull(type?.GetMethod("SetDefaultTimeout", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(float) }, null));
-    }
 }

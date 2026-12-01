@@ -23,8 +23,9 @@
  */
 
 using Microsoft.Playwright.Impl;
+using Microsoft.Playwright.Tests.Fixtures;
 
-namespace Microsoft.Playwright.Tests;
+namespace Microsoft.Playwright.Tests.DotNet;
 
 /// <summary>
 /// The dispatcher is the thread on which a connection handles driver messages and runs library
@@ -45,7 +46,7 @@ public class DispatcherTests
     [TearDown]
     public void TearDown() => _dispatcher.Dispose();
 
-    [Test]
+    [DotNetTest]
     public async Task PostRunsItemsOnTheDispatcherThreadInOrder()
     {
         var log = new List<string>();
@@ -55,43 +56,43 @@ public class DispatcherTests
             int n = i;
             _dispatcher.Post(() =>
             {
-                Assert.True(_dispatcher.IsCurrent);
-                Assert.True(OnDispatcherThread);
+                Assert.That(_dispatcher.IsCurrent, Is.True);
+                Assert.That(OnDispatcherThread, Is.True);
                 log.Add($"item{n}");
             });
         }
         _dispatcher.Post(() => done.SetResult(true));
         await done.Task;
-        Assert.AreEqual(Enumerable.Range(0, 100).Select(i => $"item{i}").ToList(), log);
+        Assert.That(log, Is.EqualTo(Enumerable.Range(0, 100).Select(i => $"item{i}").ToList()));
     }
 
-    [Test]
+    [DotNetTest]
     public async Task SwitchToLandsOnTheDispatcherThreadAndIsSynchronousThere()
     {
-        Assert.False(_dispatcher.IsCurrent);
-        Assert.False(_dispatcher.SwitchTo().IsCompleted);
+        Assert.That(_dispatcher.IsCurrent, Is.False);
+        Assert.That(_dispatcher.SwitchTo().IsCompleted, Is.False);
         await _dispatcher.SwitchTo();
-        Assert.True(_dispatcher.IsCurrent);
-        Assert.True(_dispatcher.SwitchTo().IsCompleted);
+        Assert.That(_dispatcher.IsCurrent, Is.True);
+        Assert.That(_dispatcher.SwitchTo().IsCompleted, Is.True);
         // A second hop from the dispatcher thread is a no-op.
         await _dispatcher.SwitchTo();
-        Assert.True(_dispatcher.IsCurrent);
+        Assert.That(_dispatcher.IsCurrent, Is.True);
         await Dispatcher.ExitToThreadPool();
-        Assert.False(_dispatcher.IsCurrent);
+        Assert.That(_dispatcher.IsCurrent, Is.False);
     }
 
-    [Test]
+    [DotNetTest]
     public async Task SwitchToFlowsTheExecutionContext()
     {
         var local = new AsyncLocal<string>();
         local.Value = "from the caller";
         await _dispatcher.SwitchTo();
-        Assert.AreEqual("from the caller", local.Value);
+        Assert.That(local.Value, Is.EqualTo("from the caller"));
         await Dispatcher.ExitToThreadPool();
-        Assert.AreEqual("from the caller", local.Value);
+        Assert.That(local.Value, Is.EqualTo("from the caller"));
     }
 
-    [Test]
+    [DotNetTest]
     public async Task CompleteRunsTheContinuationAfterTheCurrentItemOnTheDispatcherThread()
     {
         // The library's await: ConfigureAwait(false) on a source that the dispatcher completes.
@@ -100,8 +101,8 @@ public class DispatcherTests
         var continuation = Task.Run(async () =>
         {
             var value = await tcs.Task.ConfigureAwait(false);
-            Assert.True(itemFinished, "the continuation must run after the item that completed the source");
-            Assert.True(_dispatcher.IsCurrent, "the continuation must run inline on the dispatcher thread");
+            Assert.That(itemFinished, Is.True, "the continuation must run after the item that completed the source");
+            Assert.That(_dispatcher.IsCurrent, Is.True, "the continuation must run inline on the dispatcher thread");
             return value;
         });
         // Give the awaiter time to subscribe before the source is completed.
@@ -109,13 +110,13 @@ public class DispatcherTests
         _dispatcher.Post(() =>
         {
             _dispatcher.Complete(tcs, 42);
-            Assert.False(tcs.Task.IsCompleted, "completion is deferred until the item has finished");
+            Assert.That(tcs.Task.IsCompleted, Is.False, "completion is deferred until the item has finished");
             itemFinished = true;
         });
-        Assert.AreEqual(42, await continuation);
+        Assert.That(await continuation, Is.EqualTo(42));
     }
 
-    [Test]
+    [DotNetTest]
     public async Task MicrotasksRunBeforeTheNextItem()
     {
         var log = new List<string>();
@@ -143,10 +144,10 @@ public class DispatcherTests
         _dispatcher.Post(() => done.SetResult(true));
         await Dispatcher.ExitToThreadPool();
         await done.Task;
-        Assert.AreEqual(new[] { "item1", "item1 end", "continuation1", "continuation2", "item2" }, log);
+        Assert.That(log, Is.EqualTo(new[] { "item1", "item1 end", "continuation1", "continuation2", "item2" }));
     }
 
-    [Test]
+    [DotNetTest]
     public async Task CompleteFromAnotherThreadResumesTheAwaiterOnTheDispatcherThread()
     {
         var tcs = new TaskCompletionSource<bool>();
@@ -156,12 +157,12 @@ public class DispatcherTests
             return _dispatcher.IsCurrent;
         });
         await Task.Delay(50);
-        Assert.False(_dispatcher.IsCurrent);
+        Assert.That(_dispatcher.IsCurrent, Is.False);
         _dispatcher.Complete(tcs, true);
-        Assert.True(await continuation);
+        Assert.That(await continuation, Is.True);
     }
 
-    [Test]
+    [DotNetTest]
     public async Task FailFaultsTheSourceAfterTheCurrentItem()
     {
         var tcs = new TaskCompletionSource<bool>();
@@ -174,16 +175,16 @@ public class DispatcherTests
             }
             catch (InvalidOperationException ex)
             {
-                Assert.True(_dispatcher.IsCurrent);
+                Assert.That(_dispatcher.IsCurrent, Is.True);
                 return ex.Message;
             }
         });
         await Task.Delay(50);
         _dispatcher.Post(() => _dispatcher.Fail(tcs, new InvalidOperationException("boom")));
-        Assert.AreEqual("boom", await continuation);
+        Assert.That(await continuation, Is.EqualTo("boom"));
     }
 
-    [Test]
+    [DotNetTest]
     public async Task InlineContinuationChainStaysOnTheDispatcherThread()
     {
         // Nested library methods awaiting each other with ConfigureAwait(false): every level
@@ -208,32 +209,32 @@ public class DispatcherTests
         await Task.Delay(50);
         _dispatcher.Post(() => _dispatcher.Complete(tcs, true));
         await chain;
-        Assert.AreEqual(21, threads.Count);
-        Assert.True(threads.All(onDispatcher => onDispatcher));
+        Assert.That(threads.Count, Is.EqualTo(21));
+        Assert.That(threads.All(onDispatcher => onDispatcher), Is.True);
     }
 
-    [Test]
+    [DotNetTest]
     public async Task ExitToThreadPoolNeverCompletesSynchronously()
     {
-        Assert.False(Dispatcher.ExitToThreadPool().IsCompleted);
+        Assert.That(Dispatcher.ExitToThreadPool().IsCompleted, Is.False);
         var thread = Thread.CurrentThread;
         await Dispatcher.ExitToThreadPool();
-        Assert.True(Thread.CurrentThread.IsThreadPoolThread);
-        Assert.False(_dispatcher.IsCurrent);
+        Assert.That(Thread.CurrentThread.IsThreadPoolThread, Is.True);
+        Assert.That(_dispatcher.IsCurrent, Is.False);
     }
 
-    [Test]
+    [DotNetTest]
     public async Task PostAfterDisposeStillRunsTheAction()
     {
         _dispatcher.Dispose();
         var ran = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _dispatcher.Post(() => ran.SetResult(true));
-        Assert.True(await ran.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.That(await ran.Task.WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
         // The hop still resolves, on some thread, so that a call made after close can throw.
         await _dispatcher.SwitchTo();
     }
 
-    [Test]
+    [DotNetTest]
     public async Task UnhandledExceptionInAnItemIsReportedAndTheThreadSurvives()
     {
         Exception reported = null;
@@ -242,10 +243,10 @@ public class DispatcherTests
         _dispatcher.Post(() => throw new InvalidOperationException("boom"));
         _dispatcher.Post(() => done.SetResult(true));
         await done.Task;
-        Assert.AreEqual("boom", reported?.Message);
+        Assert.That(reported?.Message, Is.EqualTo("boom"));
     }
 
-    [Test]
+    [DotNetTest]
     public async Task UnhandledExceptionHandlerThatThrowsDoesNotEndTheThread()
     {
         _dispatcher.UnhandledException += (_, _) => throw new InvalidOperationException("handler");

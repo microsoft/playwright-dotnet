@@ -96,33 +96,6 @@ public class PageEvaluateHandleTests : PageTestEx
         Assert.AreEqual("baz", json.GetProperty("a2").GetProperty("arr").EnumerateArray().First().GetProperty("baz").EnumerateArray().First().ToString());
     }
 
-    [PlaywrightTest("page-evaluate-handle.spec.ts", "should be able to serialize circular data structures")]
-    public async Task ShouldBeAbleToSerializeCircularDataStructures()
-    {
-        {
-            // ExpandoObject
-            dynamic a = new ExpandoObject();
-            a.b = a;
-            var wasCorrectlySerialized = await Page.EvaluateAsync<bool>("a => a.b === a", a);
-            Assert.True(wasCorrectlySerialized);
-        }
-        {
-            // objects
-            var a = new Dictionary<string, object>();
-            a["b"] = a;
-            var wasCorrectlySerialized = await Page.EvaluateAsync<bool>("a => a.b === a", a);
-            Assert.True(wasCorrectlySerialized);
-        }
-
-        {
-            // lists
-            var a = new List<object>();
-            a.Add(a);
-            var wasCorrectlySerialized = await Page.EvaluateAsync<bool>("a => window.a = a.length === 1 && a[0] && a[0] === a", a);
-            Assert.True(wasCorrectlySerialized);
-        }
-    }
-
     [PlaywrightTest("page-evaluate-handle.spec.ts", "should accept same nested object multiple times")]
     public async Task ShouldAcceptSameNestedObjectMultipleTimes()
     {

@@ -493,6 +493,19 @@ public class BrowsercontextStorageStateTests : UpstreamBrowserTest
         Assert.That(error.Message, Does.Contain($"Error reading storage state from {file}:\n'not-json' is an invalid JSON literal"));
     }
 
+    [UpstreamTest("ST-011 should serialize storageState with lone surrogates")]
+    public async Task ShouldSerializeStorageStateWithLoneSurrogates()
+    {
+        var page = await PageFixture();
+        var context = await ContextFixture();
+        await page.GotoAsync(Server.EmptyPage);
+        await page.EvaluateAsync("() => window.localStorage.setItem('foo', String.fromCharCode(55934))");
+        var storageState = JsonSerializer.Deserialize<JsonElement>(await context.StorageStateAsync());
+        // .NET: String.fromCharCode(55934) upstream. System.Text.Json can not read a lone surrogate, so the
+        // client does not ask for them, and the driver puts U+FFFD in its place.
+        Assert.That(storageState.GetProperty("origins")[0].GetProperty("localStorage")[0].GetProperty("value").GetString(), Is.EqualTo("\uFFFD"));
+    }
+
     [UpstreamTest("ST-012 should work when service worker is intefering")]
     public async Task ShouldWorkWhenServiceWorkerIsIntefering()
     {

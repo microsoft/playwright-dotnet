@@ -125,6 +125,27 @@ public class UpstreamRegistryTests
         }
     }
 
+    /// <summary>
+    /// A test that the registry does not have, a <see cref="DotNetTestAttribute"/> method, is in
+    /// <c>src/Playwright.Tests/DotNet/</c>, not among the ports.
+    /// </summary>
+    [Test]
+    public void EveryDotNetTestIsInDotNet()
+    {
+        var problems = new List<string>();
+        foreach (var method in typeof(UpstreamRegistryTests).Assembly.GetTypes().SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)))
+        {
+            if (method.GetCustomAttribute<DotNetTestAttribute>(false) != null && method.DeclaringType.Namespace != "Microsoft.Playwright.Tests.DotNet")
+            {
+                problems.Add($"{TypePath(method.DeclaringType)}.{method.Name}: a [DotNetTest] is a test of a class in src/Playwright.Tests/DotNet/, in the namespace Microsoft.Playwright.Tests.DotNet");
+            }
+        }
+        if (problems.Count > 0)
+        {
+            Assert.Fail($"{problems.Count} problems:\n" + string.Join("\n", problems));
+        }
+    }
+
     private static void CheckPort(MethodInfo method, UpstreamTestAttribute attribute, UpstreamTest test, string where, List<string> problems)
     {
         // The class of the file, and the nested classes of the describes.
@@ -245,6 +266,13 @@ public class UpstreamRegistryTests
             if (Regex.IsMatch(Selector, "^[A-Z]{2}$"))
             {
                 return test.Code == Selector;
+            }
+            // TV-005..TV-065: the identifiers of one subsystem from the first to the last.
+            if (Regex.Match(Selector, @"^([A-Z]{2}-(?:[A-Z]{2,3}-)?)(\d{3})\.\.\1(\d{3})$") is { Success: true } range)
+            {
+                return test.Id.StartsWith(range.Groups[1].Value, StringComparison.Ordinal)
+                    && string.CompareOrdinal(test.Id, range.Groups[1].Value + range.Groups[2].Value) >= 0
+                    && string.CompareOrdinal(test.Id, range.Groups[1].Value + range.Groups[3].Value) <= 0;
             }
             return Glob(Selector).IsMatch(test.FileWithoutExtension);
         }

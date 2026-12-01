@@ -26,21 +26,6 @@ namespace Microsoft.Playwright.Tests;
 
 public class PageRunAndWaitForRequestFinishedTests : PageTestEx
 {
-    [PlaywrightTest("page-wait-for-response.spec.ts", "should respect timeout")]
-    public Task ShouldRespectTimeout()
-    {
-        return PlaywrightAssert.ThrowsAsync<TimeoutException>(
-            () => Page.RunAndWaitForRequestFinishedAsync(() => Task.CompletedTask, new() { Predicate = _ => false, Timeout = 1, }));
-    }
-
-    [PlaywrightTest("page-wait-for-response.spec.ts", "should respect default timeout")]
-    public Task ShouldRespectDefaultTimeout()
-    {
-        Page.SetDefaultTimeout(1);
-        return PlaywrightAssert.ThrowsAsync<TimeoutException>(
-            () => Page.RunAndWaitForRequestFinishedAsync(() => Task.CompletedTask, new() { Predicate = _ => false }));
-    }
-
     [PlaywrightTest("page-wait-for-response.spec.ts", "should exception preempt timeout")]
     public async Task ShouldExceptionPreemptTimeout()
     {
@@ -56,31 +41,5 @@ public class PageRunAndWaitForRequestFinishedTests : PageTestEx
             () => Page.RunAndWaitForRequestFinishedAsync(
                 () => Task.Delay(100).ContinueWith(t => throw new InvalidOperationException("Custom exception")),
                 new() { Predicate = _ => false, Timeout = 2000 }));
-    }
-
-    [PlaywrightTest("page-wait-for-response.spec.ts", "should work with predicate")]
-    public async Task ShouldWorkWithPredicate()
-    {
-        await Page.GotoAsync(Server.EmptyPage);
-        var request = await Page.RunAndWaitForRequestFinishedAsync(() => Page.EvaluateAsync<string>(@"() => {
-                    fetch('/digits/1.png').then((response) => response.blob());
-                    fetch('/digits/2.png').then((response) => response.blob());
-                    fetch('/digits/3.png').then((response) => response.blob());
-                }"), new() { Predicate = e => e.Url == Server.Prefix + "/digits/2.png" });
-
-        Assert.AreEqual(Server.Prefix + "/digits/2.png", request.Url);
-    }
-
-    [PlaywrightTest("page-wait-for-response.spec.ts", "should work with no timeout")]
-    public async Task ShouldWorkWithNoTimeout()
-    {
-        await Page.GotoAsync(Server.EmptyPage);
-        var request = await Page.RunAndWaitForRequestFinishedAsync(() => Page.EvaluateAsync(@"() => setTimeout(() => {
-                    fetch('/digits/1.png').then((response) => response.blob());
-                    fetch('/digits/2.png').then((response) => response.blob());
-                    fetch('/digits/3.png').then((response) => response.blob());
-                }, 50)"), new() { Predicate = e => e.Url == Server.Prefix + "/digits/2.png", Timeout = 0 });
-
-        Assert.AreEqual(Server.Prefix + "/digits/2.png", request.Url);
     }
 }

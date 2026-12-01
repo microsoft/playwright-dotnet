@@ -247,14 +247,4 @@ public class WorkersTests : PageTestEx
         var workerMessage = await workerConsoleTcs.Task;
         Assert.AreEqual("hello from worker", workerMessage.Text);
     }
-
-    [PlaywrightTest]
-    public async Task ShouldReturnJsonElementWithoutTypeArgument()
-    {
-        var workerCreatedTask = Page.WaitForWorkerAsync();
-        await Page.GotoAsync(Server.Prefix + "/worker/worker.html");
-        var worker = await workerCreatedTask;
-        var result = await worker.EvaluateAsync("() => ({ foo: self['workerFunction']() })");
-        Assert.AreEqual("worker function result", result.Value.GetProperty("foo").GetString());
-    }
 }

@@ -115,6 +115,25 @@ public class PageExposeFunctionTests : UpstreamPageTest
         // .NET: expect(stack).toContain(__filename) is left out: a .NET stack trace has the frames of the library.
     }
 
+    [UpstreamTest("EF-006 should support throwing \"null\"")]
+    public async Task ShouldSupportThrowingNull()
+    {
+        await Page.ExposeFunctionAsync("woof", () =>
+        {
+            throw null;
+        });
+        var thrown = await Page.EvaluateAsync<object>(@"async () => {
+    try {
+      await window['woof']();
+    } catch (e) {
+      return e;
+    }
+  }");
+        // .NET: C# can not throw null: "throw null" throws a NullReferenceException, and the page gets that error.
+        // expect(thrown).toBe(null) upstream.
+        Assert.That(thrown, Is.InstanceOf<Exception>());
+    }
+
     [UpstreamTest("EF-007 should be callable from-inside addInitScript")]
     public async Task ShouldBeCallableFromInsideAddInitScript()
     {

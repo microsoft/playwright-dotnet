@@ -321,27 +321,6 @@ public class PageGotoTests : PageTestEx
         StringAssert.Contains(Server.EmptyPage, exception.Message);
     }
 
-    [PlaywrightTest("page-goto.spec.ts", "should fail when exceeding default maximum timeout")]
-    public async Task ShouldFailWhenExceedingDefaultMaximumTimeout()
-    {
-        Server.SetRoute("/empty.html", _ => Task.Delay(-1));
-        Page.Context.SetDefaultTimeout(2);
-        Page.SetDefaultTimeout(1);
-        var exception = await PlaywrightAssert.ThrowsAsync<TimeoutException>(() => Page.GotoAsync(Server.EmptyPage));
-        StringAssert.Contains("Timeout 1ms exceeded", exception.Message);
-        StringAssert.Contains(Server.EmptyPage, exception.Message);
-    }
-
-    [PlaywrightTest("page-goto.spec.ts", "should fail when exceeding browser context timeout")]
-    public async Task ShouldFailWhenExceedingBrowserContextTimeout()
-    {
-        Server.SetRoute("/empty.html", _ => Task.Delay(-1));
-        Page.Context.SetDefaultTimeout(2);
-        var exception = await PlaywrightAssert.ThrowsAsync<TimeoutException>(() => Page.GotoAsync(Server.EmptyPage));
-        StringAssert.Contains("Timeout 2ms exceeded", exception.Message);
-        StringAssert.Contains(Server.EmptyPage, exception.Message);
-    }
-
     [PlaywrightTest("page-goto.spec.ts", "should prioritize default navigation timeout over default timeout")]
     public async Task ShouldPrioritizeDefaultNavigationTimeoutOverDefaultTimeout()
     {

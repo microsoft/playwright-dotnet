@@ -73,40 +73,6 @@ public class LocatorAssertionsTests : PageTestEx
         StringAssert.Contains("Expect \"ToBeCheckedAsync\" Locator(\"input\") with timeout 1000ms", exception.Message);
     }
 
-    [PlaywrightTest("playwright-test/playwright.expect.spec.ts", "should support a custom expect message")]
-    public async Task ShouldSupportCustomExpectMessage()
-    {
-        await Page.SetContentAsync("<div></div>");
-        var locator = Page.Locator("input");
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightAssertionException>(
-            () => Expect(locator, "should be logged in").ToBeVisibleAsync(new() { Timeout = 1000 }));
-        StringAssert.StartsWith("should be logged in", exception.Message);
-        StringAssert.Contains("Expect(locator).ToBeVisibleAsync() failed", exception.Message);
-
-        // Custom message also propagates through Not.
-        await Page.SetContentAsync("<input>");
-        var present = Page.Locator("input");
-        var notException = await PlaywrightAssert.ThrowsAsync<PlaywrightAssertionException>(
-            () => Expect(present, "should not be present").Not.ToBeVisibleAsync(new() { Timeout = 1000 }));
-        StringAssert.StartsWith("should not be present", notException.Message);
-    }
-
-    [PlaywrightTest("playwright-test/playwright.expect.spec.ts", "should be able to set default timeout")]
-    public async Task ShouldBeAbleToSetDefaultTimeout()
-    {
-        try
-        {
-            SetDefaultExpectTimeout(1111);
-            var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightAssertionException>(() => Expect(Page.Locator("input")).Not.ToBeCheckedAsync());
-            StringAssert.Contains("Expect(locator).Not.ToBeCheckedAsync() failed", exception.Message);
-            StringAssert.Contains("Expect \"Not.ToBeCheckedAsync\" Locator(\"input\") with timeout 1111ms", exception.Message);
-        }
-        finally
-        {
-            SetDefaultExpectTimeout(5000);
-        }
-    }
-
     [PlaywrightTest("page/expect-boolean.spec.ts", "toBeAttached > default")]
     public async Task ToBeAttachedDefault()
     {
@@ -494,26 +460,6 @@ public class LocatorAssertionsTests : PageTestEx
         }
     }
 
-    [PlaywrightTest("playwright-test/playwright.expect.spec.ts", "should support toContainText w/ array")]
-    public async Task ShouldSupportToContainTextWithArray()
-    {
-        await Page.SetContentAsync("<div>Text \n1</div><div>Text2</div><div>Text3</div>");
-        var locator = Page.Locator("div");
-        await Expect(locator).ToContainTextAsync(new string[] { "ext     1", "ext3" });
-        await Expect(locator).ToContainTextAsync(new Regex[] { new Regex("ext \\s+1"), new Regex("ext3") });
-    }
-
-    [PlaywrightTest("playwright-test/playwright.expect.spec.ts", "should support toHaveText w/ array")]
-    public async Task ShouldSupportToHaveTextWithArray()
-    {
-        await Page.SetContentAsync("<div>Text    \n1</div><div>Text   2a</div>");
-        var locator = Page.Locator("div");
-        // Should normalize whitespace.
-        await Expect(locator).ToHaveTextAsync(new string[] { "Text  1", "Text 2a" });
-        // But not for Regex.
-        await Expect(locator).ToHaveTextAsync(new Regex[] { new Regex("Text \\s+1"), new Regex("Text   \\d+a") });
-    }
-
     [PlaywrightTest("playwright-test/playwright.expect.spec.ts", "should support toHaveAttribute")]
     public async Task ShouldSupportToHaveAttribute()
     {
@@ -564,27 +510,6 @@ public class LocatorAssertionsTests : PageTestEx
         var locator = Page.Locator("#node");
         await Expect(locator).ToHaveCSSAsync("color", "rgb(255, 0, 0)", new() { Pseudo = PseudoElement.Before });
         await Expect(locator).Not.ToHaveCSSAsync("color", "rgb(255, 0, 0)");
-    }
-
-    [PlaywrightTest("playwright-test/playwright.expect.spec.ts", "should support toHaveClass")]
-    public async Task ShouldSupportToHaveClass()
-    {
-        {
-            await Page.SetContentAsync("<div class=\"foo bar baz\"></div>");
-            var locator = Page.Locator("div");
-            await Expect(locator).ToHaveClassAsync("foo bar baz");
-            await Expect(locator).ToHaveClassAsync(new Regex("foo bar baz"));
-            var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightAssertionException>(() => Expect(locator).ToHaveClassAsync("kektus", new() { Timeout = 300 }));
-            StringAssert.Contains("Expected: \"kektus\"", exception.Message);
-            StringAssert.Contains("Received: \"foo bar baz\"", exception.Message);
-            StringAssert.Contains("Expect \"ToHaveClassAsync\" Locator(\"div\") with timeout 300ms", exception.Message);
-        }
-        {
-            await Page.SetContentAsync("<div class=\"foo\"></div><div class=\"bar\"></div><div class=\"baz\"></div>");
-            var locator = Page.Locator("div");
-            await Expect(locator).ToHaveClassAsync(new string[] { "foo", "bar", "baz" });
-            await Expect(locator).ToHaveClassAsync(new Regex[] { new("^f.o$"), new("^b.r$"), new("^[a-z]az$") });
-        }
     }
 
     [PlaywrightTest("playwright-test/playwright.expect.spec.ts", "should support toContainClass")]
@@ -871,40 +796,5 @@ public class LocatorAssertionsTests : PageTestEx
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightAssertionException>(() => Expect(Page.Locator("##")).ToBeVisibleAsync());
         StringAssert.Contains("Expect(locator).ToBeVisibleAsync() failed", exception.Message);
         StringAssert.Contains("Error: Unexpected token \"#\" while parsing css selector \"##\".", exception.Message);
-    }
-
-    // See https://github.com/microsoft/playwright-dotnet/issues/2940
-    [PlaywrightTest]
-    public async Task ShouldThrowAssertionExceptionWhenPageIsClosed()
-    {
-        await Page.CloseAsync();
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightAssertionException>(() => Expect(Page.Locator("div")).ToBeVisibleAsync());
-        StringAssert.Contains("Expect(locator).ToBeVisibleAsync() failed", exception.Message);
-    }
-
-    // See https://github.com/microsoft/playwright-dotnet/issues/3342
-    [PlaywrightTest]
-    public async Task ShouldKeepTheDataOfAFailedExpectSerializable()
-    {
-        await Page.SetContentAsync("<div>hello</div>");
-        var frame = (Microsoft.Playwright.Impl.Frame)Page.MainFrame;
-        var exception = await PlaywrightAssert.ThrowsAsync<Exception>(() => frame._channel.ExpectAsync(
-            new() { Selector = "div", Expression = "to.be.hidden", IsNot = false },
-            new() { Signal = null, Timeout = 300 }));
-        Assert.IsNotNull(exception.Data[Microsoft.Playwright.Impl.Connection.ErrorDetailsDataKey]);
-        // .NET Framework throws when a value that is not serializable is put into Exception.Data.
-        foreach (System.Collections.DictionaryEntry entry in exception.Data)
-        {
-#pragma warning disable SYSLIB0050
-            Assert.IsTrue(entry.Value == null || entry.Value.GetType().IsSerializable, $"{entry.Key} is a {entry.Value?.GetType()}");
-#pragma warning restore SYSLIB0050
-        }
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldMatchAnEmptyRegex()
-    {
-        await Page.SetContentAsync("<div>Text</div>");
-        await Expect(Page.Locator("div")).ToHaveTextAsync(new Regex(""));
     }
 }

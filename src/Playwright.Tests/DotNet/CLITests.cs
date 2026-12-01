@@ -24,37 +24,38 @@
 
 using System.Diagnostics;
 using System.Reflection;
+using Microsoft.Playwright.Tests.Fixtures;
 
-namespace Microsoft.Playwright.Tests;
+namespace Microsoft.Playwright.Tests.DotNet;
 
-public class CLITests : PlaywrightTest
+/// <summary>Tests of the playwright.ps1 script and of the driver process that it starts.</summary>
+public class CLITests : UpstreamPlaywrightTest
 {
     private readonly string playwrightPs1Path = Path.Join(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", "Playwright", "bin", "Debug", "netstandard2.0", "playwright.ps1");
 
-    [PlaywrightTest("cli.spec.ts", "")]
+    [DotNetTest]
     public void ShouldBeAbleToRunCLICommands()
     {
-        using var tempDir = new TempDirectory();
-        string screenshotFile = Path.Combine(tempDir.Path, "screenshot.png");
+        string screenshotFile = Info.OutputPath("screenshot.png");
         var (stdout, stderr, exitCode) = ExecutePlaywrightPs1(new[] { "screenshot", "-b", BrowserName, "data:text/html,Foobar", screenshotFile });
-        Assert.AreEqual(0, exitCode);
-        Assert.IsTrue(File.Exists(screenshotFile));
-        StringAssert.Contains("Foobar", stdout);
-        StringAssert.Contains(screenshotFile, stdout);
+        Assert.That(exitCode, Is.EqualTo(0));
+        Assert.That(File.Exists(screenshotFile), Is.True);
+        Assert.That(stdout, Does.Contain("Foobar"));
+        Assert.That(stdout, Does.Contain(screenshotFile));
     }
 
-    [PlaywrightTest("cli.spec.ts", "")]
+    [DotNetTest]
     public void ShouldReturnExitCode1ForCommandNotFound()
     {
         var (stdout, stderr, exitCode) = ExecutePlaywrightPs1(new[] { "this-command-is-not-found" });
 
-        Assert.AreEqual(1, exitCode);
-        StringAssert.Contains("this-command-is-not-found", stderr);
-        StringAssert.Contains("unknown command", stderr);
+        Assert.That(exitCode, Is.EqualTo(1));
+        Assert.That(stderr, Does.Contain("this-command-is-not-found"));
+        Assert.That(stderr, Does.Contain("unknown command"));
     }
 
     // See https://github.com/microsoft/playwright-dotnet/issues/3430
-    [PlaywrightTest]
+    [DotNetTest]
     [TestCase("", "\"\"")]
     [TestCase("say \"hi\"", "\"say \\\"hi\\\"\"")]
     [TestCase(@"C:\My Dir\", "\"C:\\My Dir\\\\\"")]
@@ -81,7 +82,7 @@ public class CLITests : PlaywrightTest
     }
 
     // See https://github.com/microsoft/playwright-dotnet/issues/3430
-    [PlaywrightTest]
+    [DotNetTest]
     public void ShouldQuoteEntrypointWithoutArguments()
     {
         var method = typeof(Microsoft.Playwright.Impl.Driver).GetMethod("GetPath", BindingFlags.NonPublic | BindingFlags.Static);

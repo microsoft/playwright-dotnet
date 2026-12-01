@@ -249,16 +249,6 @@ public sealed class BrowserContextStorageStateTests : PageTestEx
             }"));
     }
 
-    [PlaywrightTest("browsercontext-storage-state.spec.ts", "should serialize storageState with lone surrogates")]
-    public async Task ShouldSerializeStorageStateWithLoneSurrogates()
-    {
-        await Page.GotoAsync(Server.EmptyPage);
-        await Page.EvaluateAsync(@"chars => window.localStorage.setItem('foo', String.fromCharCode(55934))");
-        string storageState = await Context.StorageStateAsync();
-        // It should get replaced by the utf8 replacement char (U+FFFD)
-        StringAssert.Contains(@"""value"":""\uFFFD""", storageState);
-    }
-
     [PlaywrightTest("browsercontext-storage-state.spec.ts", "should set local storage via setStorageState")]
     public async Task ShouldSetLocalStorageViaSetStorageState()
     {
@@ -280,16 +270,5 @@ public sealed class BrowserContextStorageStateTests : PageTestEx
         await page.GotoAsync("https://www.example.com");
         localStorage = await page.EvaluateAsync<string>("window.localStorage.getItem('name1')");
         Assert.AreEqual("value1", localStorage);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldPreferStorageStatePathOverStorageState()
-    {
-        using var tempDir = new TempDirectory();
-        string path = Path.Combine(tempDir.Path, "storage-state.json");
-        File.WriteAllText(path, @"{""cookies"":[],""origins"":[{""origin"":""https://www.example.com"",""localStorage"":[{""name"":""from"",""value"":""path""}]}]}");
-        string state = @"{""cookies"":[],""origins"":[{""origin"":""https://www.example.com"",""localStorage"":[{""name"":""from"",""value"":""string""}]}]}";
-        await using var context = await Browser.NewContextAsync(new() { StorageStatePath = path, StorageState = state });
-        StringAssert.Contains(@"""value"":""path""", await context.StorageStateAsync());
     }
 }

@@ -96,19 +96,6 @@ public class PageWaitForFunctionTests : PageTestEx
     {
     }
 
-    [PlaywrightTest("page-wait-for-function.spec.ts", "should poll on raf")]
-    [Ignore("We don't support raf")]
-    public void ShouldPollOnRaf()
-    {
-        /*
-        var watchdog = Page.WaitForFunctionAsync(
-            "() => window.__FOO === 'hit'",
-            polling: Polling.Raf);
-        await Page.EvaluateAsync("window.__FOO = 'hit'");
-        await watchdog;
-        */
-    }
-
     [PlaywrightTest("page-wait-for-function.spec.ts", "should fail with predicate throwing on first call")]
     public async Task ShouldFailWithPredicateThrowingOnFirstCall()
     {

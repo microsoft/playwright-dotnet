@@ -75,15 +75,6 @@ public class PageFillTests : PageTestEx
         Assert.AreEqual("2020-03-02", await Page.EvalOnSelectorAsync<string>("input", "input => input.value"));
     }
 
-    [PlaywrightTest("page-fill.spec.ts", "should fill time input after clicking")]
-    public async Task ShouldFillTimeInputAfterClicking()
-    {
-        await Page.SetContentAsync("<input type=time>");
-        await Page.ClickAsync("input");
-        await Page.FillAsync("input", "13:15");
-        Assert.AreEqual("13:15", await Page.EvalOnSelectorAsync<string>("input", "input => input.value"));
-    }
-
     [PlaywrightTest("page-fill.spec.ts", "should fill datetime-local input")]
     public async Task ShouldFillDatetimeLocalInput()
     {

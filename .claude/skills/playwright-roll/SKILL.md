@@ -84,6 +84,8 @@ Key translation rules:
 
 **Update tests similarly to upstream.** When upstream removes or modifies a test, apply similar changes.
 
+**Test what only .NET does.** When the port of a change has to differ from upstream in a way that a .NET caller can see, and that matters (an overload or an option that only .NET has, a .NET value that crosses to the page, the thread that a callback runs on, the class of an exception), no upstream test covers that difference. Add a test for it to `src/Playwright.Tests/DotNet/`, in the file that owns the feature: section 15 of [docs/porting.md](../../../docs/porting.md) says when, and section 9 of [src/Playwright.Tests/AGENTS.md](../../../src/Playwright.Tests/AGENTS.md) how.
+
 ## Renaming generated types
 
 When the API generator produces an unhelpful name for a return type (e.g. `Bind` instead of `BrowserBindResult`), you can control it by adding a struct alias in the upstream docs.

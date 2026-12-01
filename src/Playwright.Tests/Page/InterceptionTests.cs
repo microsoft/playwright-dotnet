@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+using System.Text.RegularExpressions;
+using Microsoft.Playwright.Impl;
 using Microsoft.Playwright.Tests.Fixtures;
 using static Microsoft.Playwright.Assertions;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
@@ -98,6 +100,122 @@ public class InterceptionTests : UpstreamPageTest
             var redirectedResponse = await Page.EvaluateAsync<string>("() => window['fetchDummy']('passthrough')");
             Assert.That(redirectedResponse, Is.EqualTo("{\"foo\": \"bar\"}\n"));
         }
+    }
+
+    [UpstreamTest("RO-153 should work with glob")]
+    public void ShouldWorkWithGlob()
+    {
+        // .NET: globToRegexPattern() and urlMatches() of the client are UrlMatch.GlobToRegexPattern() and
+        // UrlMatch.UrlMatches(), which are internal.
+        Regex globToRegex(string glob)
+        {
+            return new Regex(UrlMatch.GlobToRegexPattern(glob));
+        }
+        bool urlMatches(string baseURL, string urlString, string match) => UrlMatch.UrlMatches(baseURL, urlString, new() { Glob = match });
+        Assert.That(globToRegex("**/*.js").IsMatch("https://localhost:8080/foo.js"), Is.True);
+        Assert.That(globToRegex("**/*.css").IsMatch("https://localhost:8080/foo.js"), Is.False);
+        Assert.That(globToRegex("*.js").IsMatch("https://localhost:8080/foo.js"), Is.False);
+        Assert.That(globToRegex("https://**/*.js").IsMatch("https://localhost:8080/foo.js"), Is.True);
+        Assert.That(globToRegex("http://localhost:8080/simple/path.js").IsMatch("http://localhost:8080/simple/path.js"), Is.True);
+        Assert.That(globToRegex("**/{a,b}.js").IsMatch("https://localhost:8080/a.js"), Is.True);
+        Assert.That(globToRegex("**/{a,b}.js").IsMatch("https://localhost:8080/b.js"), Is.True);
+        Assert.That(globToRegex("**/{a,b}.js").IsMatch("https://localhost:8080/c.js"), Is.False);
+
+        Assert.That(globToRegex("**/*.{png,jpg,jpeg}").IsMatch("https://localhost:8080/c.jpg"), Is.True);
+        Assert.That(globToRegex("**/*.{png,jpg,jpeg}").IsMatch("https://localhost:8080/c.jpeg"), Is.True);
+        Assert.That(globToRegex("**/*.{png,jpg,jpeg}").IsMatch("https://localhost:8080/c.png"), Is.True);
+        Assert.That(globToRegex("**/*.{png,jpg,jpeg}").IsMatch("https://localhost:8080/c.css"), Is.False);
+        Assert.That(globToRegex("foo*").IsMatch("foo.js"), Is.True);
+        Assert.That(globToRegex("foo*").IsMatch("foo/bar.js"), Is.False);
+        Assert.That(globToRegex("http://localhost:3000/signin-oidc*").IsMatch("http://localhost:3000/signin-oidc/foo"), Is.False);
+        Assert.That(globToRegex("http://localhost:3000/signin-oidc*").IsMatch("http://localhost:3000/signin-oidcnice"), Is.True);
+
+        Assert.That(globToRegex("**/*.js").IsMatch("/foo.js"), Is.True);
+        Assert.That(globToRegex("asd/**.js").IsMatch("/foo.js"), Is.False);
+        Assert.That(globToRegex("**/*.js").IsMatch("bar_foo.js"), Is.False);
+
+        // range [] is NOT supported
+        Assert.That(globToRegex("**/api/v[0-9]").IsMatch("http://example.com/api/v[0-9]"), Is.True);
+        Assert.That(globToRegex("**/api/v[0-9]").IsMatch("http://example.com/api/version"), Is.False);
+
+        // query params
+        Assert.That(globToRegex("**/api\\?param").IsMatch("http://example.com/api?param"), Is.True);
+        Assert.That(globToRegex("**/api\\?param").IsMatch("http://example.com/api-param"), Is.False);
+        Assert.That(globToRegex("**/three-columns/settings.html\\?**id=settings-**").IsMatch("http://mydomain:8080/blah/blah/three-columns/settings.html?id=settings-e3c58efe-02e9-44b0-97ac-dd138100cf7c&blah"), Is.True);
+
+        Assert.That(globToRegex("\\?").ToString(), Is.EqualTo(@"^\?$"));
+        Assert.That(globToRegex("\\").ToString(), Is.EqualTo(@"^\\$"));
+        Assert.That(globToRegex("\\\\").ToString(), Is.EqualTo(@"^\\$"));
+        Assert.That(globToRegex("\\[").ToString(), Is.EqualTo(@"^\[$"));
+        Assert.That(globToRegex("[a-z]").ToString(), Is.EqualTo(@"^\[a-z\]$"));
+        Assert.That(globToRegex("$^+.\\*()|\\?\\{\\}\\[\\]").ToString(), Is.EqualTo(@"^\$\^\+\.\*\(\)\|\?\{\}\[\]$"));
+
+        Assert.That(urlMatches(null, "http://playwright.dev/", "http://playwright.dev"), Is.True);
+        Assert.That(urlMatches(null, "http://playwright.dev/?a=b", "http://playwright.dev?a=b"), Is.True);
+        Assert.That(urlMatches(null, "http://playwright.dev/", "h*://playwright.dev"), Is.True);
+        Assert.That(urlMatches(null, "http://api.playwright.dev/?x=y", "http://*.playwright.dev?x=y"), Is.True);
+        Assert.That(urlMatches(null, "http://playwright.dev/foo/bar", "**/foo/**"), Is.True);
+        Assert.That(urlMatches("http://playwright.dev", "http://playwright.dev/?x=y", "?x=y"), Is.True);
+        Assert.That(urlMatches("http://playwright.dev/foo/", "http://playwright.dev/foo/bar?x=y", "./bar?x=y"), Is.True);
+
+        // '$$', '$&', '$`' and "$'" are special in String.prototype.replace with a string argument.
+        Assert.That(urlMatches(null, "http://playwright.dev/foo$$bar", "http://playwright.dev/foo$$bar"), Is.True);
+        Assert.That(urlMatches(null, "http://playwright.dev/a$&b", "http://playwright.dev/a$&b"), Is.True);
+        Assert.That(urlMatches("http://playwright.dev", "http://playwright.dev/p$$q", "./p$$q"), Is.True);
+
+        // Case insensitive matching
+        Assert.That(urlMatches(null, "https://playwright.dev/fooBAR", "HtTpS://pLaYwRiGhT.dEv/fooBAR"), Is.True);
+        Assert.That(urlMatches("http://ignored", "https://playwright.dev/fooBAR", "HtTpS://pLaYwRiGhT.dEv/fooBAR"), Is.True);
+        // Path and search query are case-sensitive
+        Assert.That(urlMatches(null, "https://playwright.dev/foobar", "https://playwright.dev/fooBAR"), Is.False);
+        Assert.That(urlMatches(null, "https://playwright.dev/foobar?a=b", "https://playwright.dev/foobar?A=B"), Is.False);
+
+        // Literal globs are normalized through new URL(), so explicit default ports,
+        // percent-encoding and IDN hosts match request.url() which is already normalized.
+        Assert.That(urlMatches(null, "http://example.com/path", "http://example.com:80/path"), Is.True);
+        Assert.That(urlMatches(null, "https://example.com/path", "https://example.com:443/path"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com:8080/path", "http://example.com:8080/path"), Is.True);
+        Assert.That(urlMatches(null, "http://localhost/", "http://localhost:80/**"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/foo%20bar", "http://example.com/foo bar"), Is.True);
+        Assert.That(urlMatches(null, "http://xn--mnchen-3ya.de/", "http://münchen.de/"), Is.True);
+
+        Assert.That(urlMatches(null, "https://localhost:3000/?a=b", "**/?a=b"), Is.True);
+        Assert.That(urlMatches(null, "https://localhost:3000/?a=b", "**?a=b"), Is.True);
+        Assert.That(urlMatches(null, "https://localhost:3000/?a=b", "**=b"), Is.True);
+
+        // Custom schema.
+        Assert.That(urlMatches(null, "my.custom.protocol://foo", "my.custom.protocol://**"), Is.True);
+        Assert.That(urlMatches(null, "my.p://foo", "my.{p,y}://**"), Is.False);
+        Assert.That(urlMatches(null, "my.p://foo/", "my.{p,y}://**"), Is.True);
+        Assert.That(urlMatches(null, "file:///foo/", "f*e://**"), Is.True);
+
+        // This is not supported, we treat ? as a query separator.
+        Assert.That(globToRegex("http://localhost:8080/?imple/path.js").IsMatch("http://localhost:8080/Simple/path.js"), Is.False);
+        Assert.That(urlMatches(null, "http://playwright.dev/", "http://playwright.?ev"), Is.False);
+        Assert.That(urlMatches(null, "http://playwright./?ev", "http://playwright.?ev"), Is.True);
+        Assert.That(urlMatches(null, "http://playwright.dev/foo", "http://playwright.dev/f??"), Is.False);
+        Assert.That(urlMatches(null, "http://playwright.dev/f??", "http://playwright.dev/f??"), Is.True);
+        Assert.That(urlMatches(null, "http://playwright.dev/?x=y", "http://playwright.dev\\?x=y"), Is.True);
+        Assert.That(urlMatches(null, "http://playwright.dev/?x=y", "http://playwright.dev/\\?x=y"), Is.True);
+        Assert.That(urlMatches("http://playwright.dev/foo", "http://playwright.dev/foo?bar", "?bar"), Is.True);
+        Assert.That(urlMatches("http://playwright.dev/foo", "http://playwright.dev/foo?bar", "\\\\?bar"), Is.True);
+        Assert.That(urlMatches("http://first.host/", "http://second.host/foo", "**/foo"), Is.True);
+        Assert.That(urlMatches("http://playwright.dev/", "http://localhost/", "*//localhost/"), Is.True);
+
+        // /**/ should match /.
+        Assert.That(urlMatches(null, "https://foo/bar.js", "https://foo/**/bar.js"), Is.True);
+        Assert.That(urlMatches(null, "https://foo/bar.js", "https://foo/**/**/bar.js"), Is.True);
+
+        var customPrefixes = new[] { "about", "data", "chrome", "edge", "file" };
+        foreach (var prefix in customPrefixes)
+        {
+            Assert.That(urlMatches("http://playwright.dev/", $"{prefix}:blank", $"{prefix}:blank"), Is.True);
+            Assert.That(urlMatches("http://playwright.dev/", $"{prefix}:blank", $"http://playwright.dev/"), Is.False);
+            Assert.That(urlMatches(null, $"{prefix}:blank", $"{prefix}:blank"), Is.True);
+            Assert.That(urlMatches(null, $"{prefix}:blank", $"{prefix}:*"), Is.True);
+            Assert.That(urlMatches(null, $"not{prefix}:blank", $"{prefix}:*"), Is.False);
+        }
+
     }
 
     [UpstreamTest("RO-155 should throw on page.route with invalid glob")]

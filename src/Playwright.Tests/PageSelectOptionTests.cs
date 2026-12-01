@@ -242,13 +242,4 @@ public class PageSelectOptionTests : PageTestEx
         Assert.AreEqual(new[] { "blue" }, await Page.EvaluateAsync<string[]>("() => result.onInput"));
         Assert.AreEqual(new[] { "blue" }, await Page.EvaluateAsync<string[]>("() => result.onChange"));
     }
-
-    [PlaywrightTest]
-    public async Task ShouldReturnAFailedTaskForAWrongValue()
-    {
-        await Page.GotoAsync(Server.Prefix + "/input/select.html");
-        var task = Page.MainFrame.SelectOptionAsync("select", new SelectOptionValue[] { null });
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => task);
-        StringAssert.Contains("options[0]: expected object, got null", exception.Message);
-    }
 }

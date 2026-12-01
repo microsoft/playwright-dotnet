@@ -23,7 +23,6 @@
  */
 
 using System.Net;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.Features;
 
@@ -66,20 +65,6 @@ public class PageNetworkResponseTests : PageTestEx
     {
         var response = await Page.GotoAsync(Server.Prefix + "/simple.json");
         Assert.AreEqual("{\"foo\": \"bar\"}", (await response.JsonAsync())?.GetRawText());
-    }
-
-    [PlaywrightTest("page-network-response.spec.ts", "should work with generics")]
-    public async Task ShouldWorkWithGenerics()
-    {
-        var response = await Page.GotoAsync(Server.Prefix + "/simple.json");
-        var root = await response.JsonAsync<SimpleObject>();
-        Assert.AreEqual("bar", root.Foo);
-    }
-
-    record SimpleObject
-    {
-        [JsonPropertyName("foo")]
-        public string Foo { get; set; }
     }
 
     [PlaywrightTest("page-network-response.spec.ts", "should return status text")]
@@ -338,22 +323,5 @@ public class PageNetworkResponseTests : PageTestEx
             );
             Assert.True(res.FromServiceWorker);
         }
-    }
-
-    [PlaywrightTest]
-    public async Task FinishedShouldWorkAfterThePageIsClosed()
-    {
-        var response = await Page.GotoAsync(Server.EmptyPage);
-        Assert.Null(await response.FinishedAsync());
-        await Page.CloseAsync();
-        Assert.Null(await response.FinishedAsync());
-    }
-
-    [PlaywrightTest]
-    public async Task JsonShouldReturnANullElementForANullBody()
-    {
-        Server.SetRoute("/null.json", context => context.Response.WriteAsync("null"));
-        var response = await Page.GotoAsync(Server.Prefix + "/null.json");
-        Assert.AreEqual(System.Text.Json.JsonValueKind.Null, (await response.JsonAsync()).Value.ValueKind);
     }
 }

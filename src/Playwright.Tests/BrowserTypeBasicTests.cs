@@ -41,12 +41,4 @@ public class BrowserTypeBasicTests : PlaywrightTestEx
                 _ => null
             },
             BrowserType.Name);
-
-    [PlaywrightTest]
-    public void ShouldThrowForAnUnknownBrowserType()
-    {
-        Assert.AreSame(BrowserType, Playwright[TestConstants.BrowserName.ToUpperInvariant()]);
-        var exception = Assert.Throws<ArgumentException>(() => _ = Playwright["chrome"]);
-        Assert.AreEqual("Unknown browser type: chrome", exception.Message);
-    }
 }

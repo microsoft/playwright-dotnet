@@ -50,6 +50,15 @@ public class PageAddInitScriptTests : UpstreamPageTest
         Assert.That(await Page.EvaluateAsync<int>("() => window['result']"), Is.EqualTo(123));
     }
 
+    [UpstreamTest("IS-004 should throw without path and content")]
+    public async Task ShouldThrowWithoutPathAndContent()
+    {
+        // .NET: page.addInitScript({ foo: 'bar' }) upstream: an object without path and content is a call
+        // without script and scriptPath.
+        var error = await Catch(() => Page.AddInitScriptAsync());
+        Assert.That(error.Message, Does.Contain("Either path or content property must be present"));
+    }
+
     [UpstreamTest("IS-005 should work with trailing comments")]
     public async Task ShouldWorkWithTrailingComments()
     {

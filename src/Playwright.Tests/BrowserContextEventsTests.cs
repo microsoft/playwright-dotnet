@@ -26,18 +26,6 @@ namespace Microsoft.Playwright.Tests;
 
 public class BrowserContextEventsTests : PageTestEx
 {
-    [PlaywrightTest("browsercontext-events.spec.ts", "console event should work")]
-    public async Task ConsoleEventShouldWork()
-    {
-        var (message, _) = await TaskUtils.WhenAll(
-            Page.Context.WaitForConsoleMessageAsync(),
-            Page.EvaluateAsync("() => console.log('hello')")
-        );
-
-        Assert.AreEqual("hello", message.Text);
-        Assert.AreEqual(Page, message.Page);
-    }
-
     [PlaywrightTest("browsercontext-events.spec.ts", "console event should work in popup")]
     public async Task ConsoleEventShouldWorkInPopup1()
     {

@@ -56,4 +56,4 @@ Where user code runs:
 
 ## Tests
 
-`DispatcherTests.cs` pins the dispatcher itself. `ThreadingModelTests.cs` pins the rules above end to end; add a case there when a rule changes.
+`DotNet/DispatcherTests.cs` pins the dispatcher itself. `DotNet/ThreadingModelTests.cs` pins the rules above end to end; add a case there when a rule changes.

@@ -63,22 +63,6 @@ public class APIResponseAssertionsTests : PageTestEx
         await Expect(response).Not.ToBeOKAsync();
     }
 
-    [PlaywrightTest]
-    public async Task NotToBeOKShouldFail()
-    {
-        var response = await Page.APIRequest.GetAsync(Server.EmptyPage);
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightAssertionException>(() => Expect(response).Not.ToBeOKAsync());
-        StringAssert.Contains("Expect(response).Not.ToBeOKAsync() failed", exception.Message);
-    }
-
-    [PlaywrightTest("tests/page/expect-boolean.spec.ts", "toBeOK fail with invalid argument")]
-    public async Task ToBeFailWithInvalidArgument()
-    {
-        IAPIResponse response = null;
-        await PlaywrightAssert.ThrowsAsync<ArgumentNullException>(() => Expect(response).ToBeOKAsync());
-        Assert.Throws<ArgumentNullException>(() => Expect(response));
-    }
-
     [PlaywrightTest("tests/page/expect-boolean.spec.ts", "toBeOK should print response with text content type when fails > text content type")]
     public async Task ToBeOKShouldPrintResponseWithTextContentTypeWhenFailsWithTextContentType()
     {

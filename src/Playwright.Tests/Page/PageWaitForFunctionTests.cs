@@ -85,6 +85,16 @@ public class PageWaitForFunctionTests : UpstreamPageTest
         Assert.That(counter, Is.EqualTo(savedCounter));
     }
 
+    [UpstreamTest("WA-007 should poll on raf")]
+    public async Task ShouldPollOnRaf()
+    {
+        // .NET: { polling: 'raf' } upstream. The option of the API is PollingInterval, a number: without it
+        // the function is polled on requestAnimationFrame.
+        var watchdog = Page.WaitForFunctionAsync("() => window['__FOO'] === 'hit'");
+        await Page.EvaluateAsync("() => window['__FOO'] = 'hit'");
+        await watchdog;
+    }
+
     [UpstreamTest("WA-008 should fail with predicate throwing on first call")]
     public async Task ShouldFailWithPredicateThrowingOnFirstCall()
     {

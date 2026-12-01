@@ -207,6 +207,33 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
         Assert.That(error.Message, Does.Contain("aborted"));
     }
 
+    [UpstreamTest("FE-096 should add session cookies to request")]
+    public async Task ShouldAddSessionCookiesToRequest()
+    {
+        var context = await ContextFixture();
+        await context.AddCookiesAsync(new[]
+        {
+            new Cookie
+            {
+                Name = "username",
+                Value = "John Doe",
+                // .NET: '.my.playwright.dev' upstream, which resolves through the __testHookLookup option of get().
+                // The option is of the Node.js client, so the cookie and the request are of localhost.
+                Domain = "localhost",
+                Path = "/",
+                Expires = -1,
+                HttpOnly = false,
+                Secure = false,
+                SameSite = SameSiteAttribute.Lax,
+            },
+        });
+        var (req, _) = await PromiseAll(
+            Server.WaitForRequest("/simple.json"),
+            // .NET: `http://www.my.playwright.dev:${server.PORT}/simple.json` with { __testHookLookup } upstream.
+            context.APIRequest.GetAsync($"http://localhost:{Server.Port}/simple.json"));
+        Assert.That(req.Headers["cookie"], Is.EqualTo("username=John Doe"));
+    }
+
     [UpstreamTest("FE-098 ${method} should support params passed as object")]
     [TestCase("fetch")]
     [TestCase("delete")]
@@ -362,6 +389,70 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
         var context = await ContextFixture();
         var response = await CallMethod(context.APIRequest, method, HttpsServer.EmptyPage, new() { IgnoreHTTPSErrors = true });
         Assert.That(response.Status, Is.EqualTo(200));
+    }
+
+    [UpstreamTest("FE-104 should not add context cookie if cookie header passed as a parameter")]
+    public async Task ShouldNotAddContextCookieIfCookieHeaderPassedAsAParameter()
+    {
+        var context = await ContextFixture();
+        await context.AddCookiesAsync(new[]
+        {
+            new Cookie
+            {
+                Name = "username",
+                Value = "John Doe",
+                // .NET: '.my.playwright.dev' upstream, which resolves through the __testHookLookup option of get().
+                // The option is of the Node.js client, so the cookie and the request are of localhost.
+                Domain = "localhost",
+                Path = "/",
+                Expires = -1,
+                HttpOnly = false,
+                Secure = false,
+                SameSite = SameSiteAttribute.Lax,
+            },
+        });
+        var (req, _) = await PromiseAll(
+            Server.WaitForRequest("/empty.html"),
+            // .NET: `http://www.my.playwright.dev:${server.PORT}/empty.html` with { __testHookLookup } upstream.
+            context.APIRequest.GetAsync($"http://localhost:{Server.Port}/empty.html", new()
+            {
+                Headers = new Dictionary<string, string>
+                {
+                    ["Cookie"] = "foo=bar",
+                },
+            }));
+        Assert.That(req.Headers["cookie"], Is.EqualTo("foo=bar"));
+    }
+
+    [UpstreamTest("FE-105 should follow redirects")]
+    public async Task ShouldFollowRedirects()
+    {
+        var context = await ContextFixture();
+        Server.SetRedirect("/redirect1", "/redirect2");
+        Server.SetRedirect("/redirect2", "/simple.json");
+        await context.AddCookiesAsync(new[]
+        {
+            new Cookie
+            {
+                Name = "username",
+                Value = "John Doe",
+                // .NET: '.my.playwright.dev' upstream, which resolves through the __testHookLookup option of get().
+                // The option is of the Node.js client, so the cookie and the request are of localhost.
+                Domain = "localhost",
+                Path = "/",
+                Expires = -1,
+                HttpOnly = false,
+                Secure = false,
+                SameSite = SameSiteAttribute.Lax,
+            },
+        });
+        var (req, response) = await PromiseAll(
+            Server.WaitForRequest("/simple.json"),
+            // .NET: `http://www.my.playwright.dev:${server.PORT}/redirect1` with { __testHookLookup } upstream.
+            context.APIRequest.GetAsync($"http://localhost:{Server.Port}/redirect1"));
+        Assert.That(req.Headers["cookie"], Is.EqualTo("username=John Doe"));
+        Assert.That(response.Url, Is.EqualTo($"http://localhost:{Server.Port}/simple.json"));
+        ExpectToEqual(await response.JsonAsync<object>(), new { foo = "bar" });
     }
 
     [UpstreamTest("FE-106 should follow redirects correctly when Location header contains UTF-8 characters")]
@@ -986,6 +1077,29 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
         Assert.That(error1.Message, Does.Contain("Protocol \"data:\" not supported"));
         var error2 = await Catch(() => context.APIRequest.GetAsync("file:///tmp/foo"));
         Assert.That(error2.Message, Does.Contain("Protocol \"file:\" not supported"));
+    }
+
+    [UpstreamTest("FE-138 should support https")]
+    public async Task ShouldSupportHttps()
+    {
+        var oldValue = Environment.GetEnvironmentVariable("NODE_TLS_REJECT_UNAUTHORIZED");
+        // https://stackoverflow.com/a/21961005/552185
+        Environment.SetEnvironmentVariable("NODE_TLS_REJECT_UNAUTHORIZED", "0");
+        // .NET: left out, the warning is of the driver process: suppressCertificateWarning();
+        try
+        {
+            // .NET: the driver is another process, which reads its environment when it starts. So the
+            // context is of a driver and a browser that the test starts, not the one of the fixture.
+            using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+            await using var browser = await playwright[BrowserName].LaunchAsync(LaunchOptions());
+            var context = await browser.NewContextAsync(ContextOptions());
+            var response = await context.APIRequest.GetAsync(HttpsServer.EmptyPage);
+            Assert.That(response.Status, Is.EqualTo(200));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("NODE_TLS_REJECT_UNAUTHORIZED", oldValue);
+        }
     }
 
     [UpstreamTest("FE-139 should inherit ignoreHTTPSErrors from context")]

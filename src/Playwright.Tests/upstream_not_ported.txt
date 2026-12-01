@@ -3,8 +3,9 @@
 # The registry of upstream tests is .upstream/tests/registry.md, tests/registry.md of
 # microsoft/playwright at DriverVersion. UpstreamRegistryTests checks that every test in it
 # is ported under src/Playwright.Tests/{Page,Library} or matches a rule here. One rule per
-# line: a selector, then the reason. A selector is a test identifier (CH-017), a subsystem
-# code (CG), or an upstream file glob without ".spec.ts" (library/unit/*). The check fails
+# line: a selector, then the reason. A selector is a test identifier (CH-017), a range of
+# them (TV-005..TV-065), a subsystem code (CG), or an upstream file glob without ".spec.ts"
+# (library/unit/*). The check fails
 # on a rule that matches no test, and on a test that is ported and also matches a rule. A
 # reason starting with "TODO harness:" names a test utility the harness does not have yet;
 # such a test is ported once it does. The rules are in src/Playwright.Tests/AGENTS.md.
@@ -20,12 +21,15 @@ library/locator-parser              Tests the locator parser of the driver.
 library/component-parser            Tests the component selector parser of the driver.
 library/css-parser                  Tests the CSS selector parser of the driver.
 library/locator-generator           Tests the locator generator of the driver.
-library/selector-generator          Tests the selector generator of the driver.
+GN-028..GN-051                      Tests the selector generator of the driver.
+GN-053..GN-105                      Tests the selector generator of the driver.
 library/coverage                    Checks the API coverage of the Node.js tests.
 
 # Tools that run in the driver. The .NET client only starts them.
 library/inspector/*                 Codegen and the Inspector run in the driver.
-library/trace-viewer                The trace viewer runs in the driver.
+TV-001..TV-003                      Tests the trace viewer, which runs in the driver.
+TV-005..TV-065                      Tests the trace viewer, which runs in the driver.
+TV-067..TV-122                      Tests the trace viewer, which runs in the driver.
 library/snapshot-renderer           The trace viewer runs in the driver.
 library/debug-controller            Internal protocol of the VS Code extension.
 
@@ -76,7 +80,6 @@ EX-298      Passes an array that mixes strings and a regular expression to toHav
 FR-003      Counts the execution contexts of the server page through toImpl().
 FR-004      Counts the execution contexts of the server page through toImpl().
 # page/interception
-RO-153      Calls globToRegexPattern() and urlMatches() of the Node.js client (coreBundle iso) directly.
 RO-154      Calls globToRegexPattern() of the Node.js client (coreBundle iso) directly.
 RO-160      The point is a RegExp made in another Node.js vm context (vm.runInContext); .NET has one kind of Regex.
 RO-161      The point is a RegExp with the global flag (/\/intercept-me/g) and its lastIndex; a .NET Regex has no global flag.
@@ -84,7 +87,6 @@ RO-161      The point is a RegExp with the global flag (/\/intercept-me/g) and i
 LO-191      The signal option of locator.waitForFunction() is not in the .NET API.
 LO-192      The signal option of locator.waitForFunction() is not in the .NET API.
 # page/page-add-init-script
-IS-004      Passes an object without path and content to addInitScript(); AddInitScriptAsync(script, scriptPath) of the .NET API can not express it.
 # page/page-add-init-script-callback
 page/page-add-init-script-callback  The arg parameter and the exposeFunctions option of addInitScript() are not in the .NET API.
 # page/page-add-locator-handler
@@ -117,28 +119,22 @@ CL-121      Passes a function as the __testHookBeforePointerAction option of cli
 EM-002      Passes media: 'bad', a value outside of the Media enum of the .NET API.
 EM-005      Passes colorScheme: 'bad', a value outside of the ColorScheme enum of the .NET API.
 # page/page-evaluate
-EV-013      Expects a Map to arrive in the page as an empty object; .NET has no Map, and a Dictionary is sent with its entries.
 EV-014      Expects a Set to arrive in the page as an empty object; .NET has no Set, and a HashSet is sent with its items.
 EV-018      Passes a method shorthand, 'sum([a, b]) { ... }', as the function: the Node.js client tells the driver that it is a function; a .NET expression is a string that the driver evaluates, and a method shorthand is a SyntaxError there.
 EV-038      The evaluate methods of the .NET API take one argument: a call with two does not compile.
-EV-039      Passes undefined as a property of the argument and checks Object.is(a, undefined) in the page; .NET has one null, which is sent as null.
 EV-040      Passes undefined as the argument and expects { a: x } to come back without the property; .NET has one null, which is sent as null.
-EV-041      Expects an undefined property of the result to equal a missing one, next to EV-044 that keeps a null property; .NET has one null for both.
 EV-050      Passes a JavaScript function as the argument and checks that the Node.js client refuses it with its source text; .NET has no such value.
 EV-051      Passes a JavaScript function as the argument and checks that the Node.js client refuses it with its source text; .NET has no such value.
 EV-052      Passes a JavaScript function as the argument and checks that the Node.js client refuses it with its source text; .NET has no such value.
 EV-053      Passes a JavaScript function as the argument and checks that the Node.js client refuses it with its source text; .NET has no such value.
-EV-079      Passes an Error with a name set by hand and a stack from its constructor; a .NET Exception has no name to set (the client sends the class name) and no stack until it is thrown.
 # page/page-evaluate-callback
 page/page-evaluate-callback         The exposeFunctions option of evaluate() and evaluateHandle() is not in the .NET API, and a function is not a value that .NET can pass as an argument.
 # page/page-evaluate-no-stall
 page/page-evaluate-no-stall         Calls nonStallingRawEvaluateInExistingMainContext() of the server frame through toImpl(), which only the Node.js tests can reach.
 # page/page-event-console
 CM-003      Checks util.inspect() of Node.js on a ConsoleMessage.
-CM-009      ConsoleMessage.Location is a string in the .NET API ("url:line:column"): it has no url, line and lineNumber properties.
 CM-020      The filter option of page.pageErrors() is not in the .NET API: PageErrorsAsync() takes no options.
 # page/page-expose-function
-EF-006      C# can not throw null: "throw null" throws a NullReferenceException.
 # page/page-filechooser
 FC-003      prependListener() is not in the .NET API: a .NET event has no way to add a handler before the others.
 FC-015      The signal option of waitForEvent() is not in the .NET API.
@@ -147,8 +143,6 @@ FI-019      Passes a number as the value of fill(), which the typed API can not 
 # page/page-goto
 NA-027      Passes waitUntil: 'networkidle0' (@ts-expect-error), a value outside of the WaitUntilState enum.
 NA-028      Passes waitUntil: 'networkidle2' (@ts-expect-error), a value outside of the WaitUntilState enum.
-NA-033      Calls context.setDefaultNavigationTimeout(undefined) to undo the navigation timeout 0 of the harness; SetDefaultNavigationTimeout(float) of the .NET API can not unset a timeout.
-NA-034      Calls context.setDefaultNavigationTimeout(undefined) to undo the navigation timeout 0 of the harness; SetDefaultNavigationTimeout(float) of the .NET API can not unset a timeout.
 NA-044      Checks process.on('warning') of Node.js for a listener leak of the Node.js EventEmitter.
 NA-045      Checks process.on('warning') of Node.js for a listener leak of the Node.js EventEmitter.
 NA-046      Checks process.on('warning') of Node.js for a listener leak of the Node.js EventEmitter.
@@ -169,12 +163,10 @@ PA-037      Runs evaluateExpression in the utility world through toImpl(), which
 NE-117      The header values of SetExtraHTTPHeadersAsync() are strings in the .NET API: a number or a boolean does not compile.
 # page/page-wait-for-function
 WA-006      Passes polling: 'mutation', which the typed API can not express (@ts-expect-error): the PollingInterval option of WaitForFunctionAsync() is a number.
-WA-007      The polling: 'raf' option of waitForFunction() is not in the .NET API: the PollingInterval option is a number.
 WA-012      Passes polling: 'unknown', which the typed API can not express (@ts-expect-error): the PollingInterval option of WaitForFunctionAsync() is a number.
 # page/page-wait-for-load-state
 WA-080      Passes the load state 'bad', a value outside of the LoadState enum (@ts-expect-error).
 # page/page-wait-for-navigation
-WA-104      dotnet: race: framenavigated of the subframe can come before the test subscribes to it, after it awaited frameattached; the test then waits until its timeout.
 # page/page-wait-for-request
 WA-128      Makes the RegExp in another Node.js context with the vm module; .NET has one Regex class.
 # page/page-wait-for-response
@@ -183,7 +175,6 @@ WA-134      The predicate of WaitForResponseAsync() is a Func<IResponse, bool>: 
 WA-027      Passes the waitFor option, which the typed API can not express (@ts-expect-error).
 WA-028      Passes the waitFor option, which the typed API can not express (@ts-expect-error).
 # page/page-wait-for-selector-2
-WA-057      Checks only that error.stack has the name of the test file, 'wait-for-selector': a .NET stack trace does not have the upstream file name.
 WA-058      Passes state: 'foo', a value outside of the WaitForSelectorState enum (@ts-expect-error).
 WA-059      Passes the visibility option, which the typed API can not express (@ts-expect-error).
 WA-060      Passes state: true, which the typed API can not express (@ts-expect-error).
@@ -209,15 +200,10 @@ BC-084      The locateOnlyVisible option of browser.newContext() is not in the .
 AU-002      browserContext.setHTTPCredentials() is not in the .NET API.
 AU-003      browserContext.setHTTPCredentials() is not in the .NET API.
 # library/browsercontext-events
-BC-032      dotnet: race: the console event can come before the test subscribes to it. Promise.all([page.evaluate(() => console.log('hello')), context.waitForEvent('console')]): the .NET client sends updateSubscription for console about 3 ms after evaluateExpression, and WebKit has finished the evaluate by then, every time.
 # library/browsercontext-fetch
-FE-096      Passes a function as the __testHookLookup option of get(), a DNS lookup hook that the Node.js client hands to the driver in the same process; the .NET API has no such option, and www.my.playwright.dev does not resolve without it.
 FE-097      Passes a function as the __testHookLookup option of get(), a DNS lookup hook that the Node.js client hands to the driver in the same process; the .NET API has no such option, and my.playwright.dev does not resolve without it.
-FE-104      Passes a function as the __testHookLookup option of get(), a DNS lookup hook that the Node.js client hands to the driver in the same process; the .NET API has no such option, and www.my.playwright.dev does not resolve without it.
-FE-105      Passes a function as the __testHookLookup option of get(), a DNS lookup hook that the Node.js client hands to the driver in the same process; the .NET API has no such option, and www.my.playwright.dev does not resolve without it.
 FE-119      BrowserContext.setHTTPCredentials() is not in the .NET API.
 FE-120      BrowserContext.setHTTPCredentials() is not in the .NET API.
-FE-138      Sets process.env.NODE_TLS_REJECT_UNAUTHORIZED of the Node.js process that runs the client and the driver during the test; the .NET driver is another process, which reads its environment when it starts.
 FE-160      A ReadStream (fs.createReadStream) as a multipart value is not in the .NET API: FormData takes a string, a bool, an int or a FilePayload.
 FE-164      Passes a function as the data option of post(); DataObject of .NET takes any object and has no unsupported type to report.
 # library/browsercontext-fetch-happy-eyeballs
@@ -233,7 +219,6 @@ library/browsercontext-reuse        The reusedContext fixture calls browser._new
 # library/browsercontext-route
 RO-185      The URLPattern argument of context.route() is not in the .NET API: RouteAsync takes a string, a Regex or a predicate.
 # library/browsercontext-storage-state
-ST-011      Expects a lone surrogate in the storage state. The driver replaces it with U+FFFD for a client that does not send supportsLoneSurrogates, and .NET does not: System.Text.Json can not read a string with a lone surrogate.
 # library/browsertype-connect
 BT-034      The test sets process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0' for the WebSocket connection, which the Node.js client makes in the process of the test. In .NET the driver makes it, in a process that is already running and does not see the variable.
 BT-041      The test changes playwright._defaultLaunchOptions.headless, an internal of the Node.js client that startRemoteServer and connect read, and passes the __testHookKeepTestTimeout option of page.pause(), which is not in the .NET API.
@@ -387,14 +372,12 @@ SE-161      Registers the engines on require('@playwright/test').selectors, the 
 # library/slowmo
 library/slowmo                      Replaces dispatcherConnection._doSlowMo of the server through toImpl(), which only the Node.js tests can reach.
 # library/tracing
-TR-001      Wraps response.internalBody() of the server context through toImplInWorkerScope(), which only the Node.js tests can reach.
 TR-019      Reads the private _stacksId of the Tracing object of the Node.js client, for the directory of the stack session.
 TR-021      Sets the private _defaultTracesDir of the Playwright object of the Node.js client, which the .NET client does not have.
 # library/video
 VI-002      recordVideo without a dir (recordVideo: {}) can not be written in .NET: the options are RecordVideoDir, RecordVideoSize and RecordVideoFps, and the client sends no recordVideo without RecordVideoDir.
 VI-024      Kills the browser through browser._channel.killForTests(), a channel of the Node.js client that the .NET API does not expose.
 # library/web-socket
-WS-008      dotnet: race: framereceived can come before the test subscribes to it
 WS-009      WebSocket.waitForEvent() is not in the .NET API.
 WS-010      WebSocket.waitForEvent() is not in the .NET API.
 WS-012      TODO harness: needs a standalone WebSocket server, WebSocketServer of the ws package (address(), once('connection'), socket.on('message'), close()).

@@ -22,8 +22,6 @@
  * SOFTWARE.
  */
 
-using System.Text.Json;
-
 namespace Microsoft.Playwright.Tests;
 
 public class PageRequestInterceptTests : PageTestEx
@@ -251,27 +249,6 @@ public class PageRequestInterceptTests : PageTestEx
         var response = await Page.GotoAsync(Server.EmptyPage);
         Assert.AreEqual(200, response.Status);
         StringAssert.Contains("one-style.css", await response.TextAsync());
-    }
-
-    [PlaywrightTest("page-request-intercept.spec.ts", "should intercept with post data override")]
-    public async Task ShouldInterceptWithPostDataOverride()
-    {
-        var requestBodyPromise = Server.WaitForRequest("/empty.html", request =>
-        {
-            using StreamReader reader = new(request.Body, System.Text.Encoding.UTF8);
-            return reader.ReadToEndAsync().GetAwaiter().GetResult();
-        });
-        await Page.RouteAsync("**/*.html", async (route) =>
-        {
-            var response = await Page.APIRequest.FetchAsync(route.Request, new()
-            {
-                DataObject = new Dictionary<string, object>() { { "foo", "bar" } }
-            });
-            await route.FulfillAsync(new() { Response = response });
-        });
-        await Page.GotoAsync(Server.EmptyPage);
-        var requestBody = await requestBodyPromise;
-        Assert.AreEqual(requestBody, JsonSerializer.Serialize(new Dictionary<string, object>() { { "foo", "bar" } }));
     }
 
     [PlaywrightTest("page-request-intercept.spec.ts", "")]
