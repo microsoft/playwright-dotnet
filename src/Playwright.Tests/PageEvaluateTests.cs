@@ -860,4 +860,63 @@ public class PageEvaluateTests : PageTestEx
         var echoed = await Page.EvaluateAsync<string>("s => s", expected);
         Assert.AreEqual(expected, echoed);
     }
+
+    [PlaywrightTest]
+    public async Task ShouldReturnAnArrayThatHoldsItself()
+    {
+        var typed = await Page.EvaluateAsync<object[]>("() => { const a = [1]; a.push(a); return a; }");
+        Assert.AreEqual(1d, typed[0]);
+        Assert.AreSame(typed, typed[1]);
+
+        var json = await Page.EvaluateAsync("() => { const a = [1]; a.push(a); return a; }");
+        Assert.AreEqual("{\"$id\":\"1\",\"$values\":[1,{\"$ref\":\"1\"}]}", json.ToString());
+
+        json = await Page.EvaluateAsync("() => { const a = [1]; return { a, b: [a, a] }; }");
+        Assert.AreEqual("{\"$id\":\"1\",\"a\":[1],\"b\":[[1],[1]]}", json.ToString());
+
+        // An array that holds itself through an object is written as before.
+        json = await Page.EvaluateAsync("() => { const a = []; a.push({ a }); return a; }");
+        Assert.AreEqual("[{\"$id\":\"1\",\"a\":[{\"$ref\":\"1\"}]}]", json.ToString());
+
+        json = await Page.EvaluateAsync("() => { const a = [], b = [a]; a.push({ b }, b); return a; }");
+        Assert.AreEqual("{\"$id\":\"1\",\"$values\":[{\"$id\":\"2\",\"b\":{\"$id\":\"3\",\"$values\":[{\"$ref\":\"1\"}]}},{\"$ref\":\"3\"}]}", json.ToString());
+    }
+
+    [PlaywrightTest]
+    public async Task ShouldSerializeADictionaryOfObjectsWithStringKeysAsAnObject()
+    {
+        string result = await Page.EvaluateAsync<string>("a => JSON.stringify(a)", new Dictionary<object, object> { ["a"] = 1, ["b"] = "c" });
+        Assert.AreEqual("{\"a\":1,\"b\":\"c\"}", result);
+        result = await Page.EvaluateAsync<string>("a => JSON.stringify(a)", new Dictionary<string, object>());
+        Assert.AreEqual("{}", result);
+    }
+
+    [PlaywrightTest]
+    public async Task ShouldKeepTheNameAndTheMessageOfAnErrorThatGoesBackToThePage()
+    {
+        var error = await Page.EvaluateAsync<Exception>("() => new TypeError('boom')");
+        string result = await Page.EvaluateAsync<string>("e => e.name + '|' + e.message", error);
+        Assert.AreEqual("TypeError|boom", result);
+    }
+
+    [PlaywrightTest]
+    public async Task ShouldThrowForADateThatDateTimeCanNotHold()
+    {
+        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync<DateTime>("() => new Date(8.64e15)"));
+        StringAssert.Contains("+275760-09-13T00:00:00.000Z", exception.Message);
+        exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync("() => ({ date: new Date(-8.64e15) })"));
+        StringAssert.Contains("-271821-04-20T00:00:00.000Z", exception.Message);
+    }
+
+    [PlaywrightTest]
+    public async Task ShouldConvertABigIntToAnIntegerWithoutLosingDigits()
+    {
+        Assert.AreEqual(9007199254740993L, await Page.EvaluateAsync<long>("() => 9007199254740993n"));
+        Assert.AreEqual(ulong.MaxValue, await Page.EvaluateAsync<ulong>("() => 18446744073709551615n"));
+        Assert.AreEqual(79228162514264337593543950335m, await Page.EvaluateAsync<decimal>("() => 79228162514264337593543950335n"));
+        Assert.AreEqual(42, await Page.EvaluateAsync<int>("() => 42n"));
+        Assert.AreEqual(42d, await Page.EvaluateAsync<double>("() => 42n"));
+        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync<int>("() => 9007199254740993n"));
+        StringAssert.Contains("Return type mismatch", exception.Message);
+    }
 }

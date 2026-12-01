@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-using Microsoft.Playwright.Transport;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright.Tests;
 
@@ -243,5 +243,15 @@ public class DispatcherTests
         _dispatcher.Post(() => done.SetResult(true));
         await done.Task;
         Assert.AreEqual("boom", reported?.Message);
+    }
+
+    [Test]
+    public async Task UnhandledExceptionHandlerThatThrowsDoesNotEndTheThread()
+    {
+        _dispatcher.UnhandledException += (_, _) => throw new InvalidOperationException("handler");
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dispatcher.Post(() => throw new InvalidOperationException("boom"));
+        _dispatcher.Post(() => done.SetResult(true));
+        await done.Task;
     }
 }

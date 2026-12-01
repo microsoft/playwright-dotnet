@@ -363,4 +363,12 @@ public class PageRequestFulfillTests : PageTestEx
         Assert.AreEqual((await response.AllHeadersAsync())["content-type"], "application/json");
         Assert.AreEqual(await Page.EvaluateAsync<string>("() => document.body.textContent"), "{\"bar\":\"baz\"}");
     }
+
+    [PlaywrightTest]
+    public async Task ShouldFulfillJsonWithTheNamesOfTheObject()
+    {
+        await Page.RouteAsync("**/*", route => route.FulfillAsync(new() { Json = new { Id = 1, firstName = "John", Scheme = ColorScheme.Dark, Missing = (string)null } }));
+        await Page.GotoAsync(Server.EmptyPage);
+        Assert.AreEqual("{\"Id\":1,\"firstName\":\"John\",\"Scheme\":1,\"Missing\":null}", await Page.EvaluateAsync<string>("() => document.body.textContent"));
+    }
 }

@@ -182,4 +182,16 @@ public class WebSocketTests : PageTestEx
         await Page.EvaluateAsync("window.ws.close();");
         Assert.Null(socketError);
     }
+
+    [PlaywrightTest]
+    public async Task ShouldHaveTheBytesOfATextFrame()
+    {
+        Server.SendOnWebSocketConnection("incoming");
+        var frameReceivedTcs = new TaskCompletionSource<IWebSocketFrame>();
+        Page.WebSocket += (_, ws) => ws.FrameReceived += (_, frame) => frameReceivedTcs.TrySetResult(frame);
+        await Page.EvaluateAsync("port => { window.ws = new WebSocket('ws://localhost:' + port + '/ws'); }", Server.Port);
+        var frame = await frameReceivedTcs.Task;
+        Assert.AreEqual("incoming", frame.Text);
+        Assert.AreEqual(System.Text.Encoding.UTF8.GetBytes("incoming"), frame.Binary);
+    }
 }

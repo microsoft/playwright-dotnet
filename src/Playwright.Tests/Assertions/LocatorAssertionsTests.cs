@@ -881,4 +881,30 @@ public class LocatorAssertionsTests : PageTestEx
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightAssertionException>(() => Expect(Page.Locator("div")).ToBeVisibleAsync());
         StringAssert.Contains("Expect(locator).ToBeVisibleAsync() failed", exception.Message);
     }
+
+    // See https://github.com/microsoft/playwright-dotnet/issues/3342
+    [PlaywrightTest]
+    public async Task ShouldKeepTheDataOfAFailedExpectSerializable()
+    {
+        await Page.SetContentAsync("<div>hello</div>");
+        var frame = (Microsoft.Playwright.Impl.Frame)Page.MainFrame;
+        var exception = await PlaywrightAssert.ThrowsAsync<Exception>(() => frame._channel.ExpectAsync(
+            new() { Selector = "div", Expression = "to.be.hidden", IsNot = false },
+            new() { Signal = null, Timeout = 300 }));
+        Assert.IsNotNull(exception.Data[Microsoft.Playwright.Impl.Connection.ErrorDetailsDataKey]);
+        // .NET Framework throws when a value that is not serializable is put into Exception.Data.
+        foreach (System.Collections.DictionaryEntry entry in exception.Data)
+        {
+#pragma warning disable SYSLIB0050
+            Assert.IsTrue(entry.Value == null || entry.Value.GetType().IsSerializable, $"{entry.Key} is a {entry.Value?.GetType()}");
+#pragma warning restore SYSLIB0050
+        }
+    }
+
+    [PlaywrightTest]
+    public async Task ShouldMatchAnEmptyRegex()
+    {
+        await Page.SetContentAsync("<div>Text</div>");
+        await Expect(Page.Locator("div")).ToHaveTextAsync(new Regex(""));
+    }
 }

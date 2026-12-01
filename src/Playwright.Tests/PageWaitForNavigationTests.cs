@@ -24,7 +24,7 @@
  */
 
 using System.Net;
-using Microsoft.Playwright.Helpers;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright.Tests;
 
@@ -223,8 +223,8 @@ public class PageWaitForNavigationTests : PageTestEx
         {
             UrlFunc = (url) =>
             {
-                var query = new Uri(url).Query.ParseQueryString();
-                return query.ContainsKey("foo") && query["foo"] == "bar";
+                var query = System.Web.HttpUtility.ParseQueryString(new Uri(url).Query);
+                return query["foo"] == "bar";
             }
         }).ContinueWith(t => response3 = t.Result);
 
@@ -351,5 +351,16 @@ public class PageWaitForNavigationTests : PageTestEx
         });
 
         Assert.False(failed);
+    }
+
+    [PlaywrightTest]
+    public async Task ShouldNotTimeOutWhenTheActionOutlivesTheTimeout()
+    {
+        var response = await Page.RunAndWaitForNavigationAsync(async () =>
+        {
+            await Page.GotoAsync(Server.EmptyPage);
+            await Task.Delay(2500);
+        }, new() { Timeout = 1500 });
+        Assert.AreEqual(Server.EmptyPage, response.Url);
     }
 }

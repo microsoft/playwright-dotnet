@@ -22,8 +22,6 @@
  * SOFTWARE.
  */
 
-using Microsoft.Playwright.Helpers;
-
 namespace Microsoft.Playwright.Tests;
 
 public class JSHandlePropertiesTests : PageTestEx
@@ -116,6 +114,7 @@ public class JSHandlePropertiesTests : PageTestEx
         var nanHandle = await aHandle.GetPropertyAsync("nan");
         Assert.AreEqual(double.NaN, await nanHandle.JsonValueAsync<double>());
         var nzeroHandle = await aHandle.GetPropertyAsync("nzero");
-        Assert.True((await nzeroHandle.JsonValueAsync<double>()).IsNegativeZero());
+        double nzero = await nzeroHandle.JsonValueAsync<double>();
+        Assert.True(nzero == 0 && double.IsNegative(nzero));
     }
 }

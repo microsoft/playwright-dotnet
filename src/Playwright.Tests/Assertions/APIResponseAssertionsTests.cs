@@ -76,6 +76,7 @@ public class APIResponseAssertionsTests : PageTestEx
     {
         IAPIResponse response = null;
         await PlaywrightAssert.ThrowsAsync<ArgumentNullException>(() => Expect(response).ToBeOKAsync());
+        Assert.Throws<ArgumentNullException>(() => Expect(response));
     }
 
     [PlaywrightTest("tests/page/expect-boolean.spec.ts", "toBeOK should print response with text content type when fails > text content type")]

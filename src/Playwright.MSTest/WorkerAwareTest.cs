@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Playwright.Core;
 using Microsoft.Playwright.TestAdapter;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace Microsoft.Playwright.MSTest;
@@ -69,7 +68,7 @@ public class WorkerAwareTest
     {
         if (PlaywrightSettingsProvider.ExpectTimeout.HasValue)
         {
-            AssertionsBase.SetDefaultTimeout(PlaywrightSettingsProvider.ExpectTimeout.Value);
+            Assertions.SetDefaultExpectTimeout(PlaywrightSettingsProvider.ExpectTimeout.Value);
         }
 
         if (!_allWorkers.TryPop(out _currentWorker))

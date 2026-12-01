@@ -23,7 +23,7 @@
  */
 
 using System.Text.RegularExpressions;
-using Microsoft.Playwright.Helpers;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright.Tests;
 
@@ -32,15 +32,15 @@ public class ExtensionTests
     [Test]
     public void ShouldSerializeRegexpFlagsCorrectly()
     {
-        Assert.AreEqual(new Regex("foo", RegexOptions.IgnoreCase).Options.GetInlineFlags(), "i");
-        Assert.AreEqual(new Regex("foo", RegexOptions.Multiline).Options.GetInlineFlags(), "m");
-        Assert.AreEqual(new Regex("foo", RegexOptions.Singleline).Options.GetInlineFlags(), "s");
-        Assert.AreEqual(new Regex("foo", RegexOptions.Compiled).Options.GetInlineFlags(), "");
-        Assert.AreEqual(new Regex("foo", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Singleline).Options.GetInlineFlags(), "ism");
-        Assert.AreEqual(new Regex("foo", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.Compiled).Options.GetInlineFlags(), "ism");
+        Assert.AreEqual(new Regex("foo", RegexOptions.IgnoreCase).GetSourceAndFlags().Flags, "i");
+        Assert.AreEqual(new Regex("foo", RegexOptions.Multiline).GetSourceAndFlags().Flags, "m");
+        Assert.AreEqual(new Regex("foo", RegexOptions.Singleline).GetSourceAndFlags().Flags, "s");
+        Assert.AreEqual(new Regex("foo", RegexOptions.Compiled).GetSourceAndFlags().Flags, "");
+        Assert.AreEqual(new Regex("foo", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Singleline).GetSourceAndFlags().Flags, "ism");
+        Assert.AreEqual(new Regex("foo", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.Compiled).GetSourceAndFlags().Flags, "ism");
         Assert.Throws<System.ArgumentException>(() =>
         {
-            Assert.AreEqual(new Regex("foo", RegexOptions.IgnorePatternWhitespace).Options.GetInlineFlags(), "ism");
+            Assert.AreEqual(new Regex("foo", RegexOptions.IgnorePatternWhitespace).GetSourceAndFlags().Flags, "ism");
         });
     }
 

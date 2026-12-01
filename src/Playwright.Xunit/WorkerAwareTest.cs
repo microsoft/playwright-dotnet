@@ -27,7 +27,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Playwright.Core;
 using Microsoft.Playwright.TestAdapter;
 using Xunit;
 
@@ -97,7 +96,7 @@ public class WorkerAwareTest : ExceptionCapturer
         WorkerIndex = _currentWorker.WorkerIndex;
         if (PlaywrightSettingsProvider.ExpectTimeout.HasValue)
         {
-            AssertionsBase.SetDefaultTimeout(PlaywrightSettingsProvider.ExpectTimeout.Value);
+            Assertions.SetDefaultExpectTimeout(PlaywrightSettingsProvider.ExpectTimeout.Value);
         }
     }
 

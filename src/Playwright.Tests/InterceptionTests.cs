@@ -24,7 +24,7 @@
 
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.Playwright.Helpers;
+using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright.Tests;
 
@@ -35,16 +35,12 @@ public class InterceptionTests : PageTestEx
     {
         Regex GlobToRegex(string glob)
         {
-            return new Regex(URLMatch.GlobToRegexPattern(glob));
+            return new Regex(UrlMatch.GlobToRegexPattern(glob));
         }
 
         bool URLMatches(string baseURL, string url, string glob)
         {
-            return new URLMatch()
-            {
-                baseURL = baseURL,
-                glob = glob,
-            }.Match(url);
+            return UrlMatch.UrlMatches(baseURL, url, new() { Glob = glob });
         }
 
         Assert.That("https://localhost:8080/foo.js", Does.Match(GlobToRegex("**/*.js")));
@@ -77,12 +73,12 @@ public class InterceptionTests : PageTestEx
         Assert.That("http://example.com/api-param", Does.Not.Match(GlobToRegex("**/api\\?param")));
         Assert.That("http://mydomain:8080/blah/blah/three-columns/settings.html?id=settings-e3c58efe-02e9-44b0-97ac-dd138100cf7c&blah", Does.Match(GlobToRegex("**/three-columns/settings.html\\?**id=settings-**")));
 
-        Assert.AreEqual("^\\?$", URLMatch.GlobToRegexPattern("\\?"));
-        Assert.AreEqual("^\\\\$", URLMatch.GlobToRegexPattern("\\"));
-        Assert.AreEqual("^\\\\$", URLMatch.GlobToRegexPattern("\\\\"));
-        Assert.AreEqual("^\\[$", URLMatch.GlobToRegexPattern("\\["));
-        Assert.AreEqual("^\\[a-z\\]$", URLMatch.GlobToRegexPattern("[a-z]"));
-        Assert.AreEqual(@"^\$\^\+\.\*\(\)\|\?\{\}\[\]$", URLMatch.GlobToRegexPattern("$^+.\\*()|\\?\\{\\}\\[\\]"));
+        Assert.AreEqual("^\\?$", UrlMatch.GlobToRegexPattern("\\?"));
+        Assert.AreEqual("^\\\\$", UrlMatch.GlobToRegexPattern("\\"));
+        Assert.AreEqual("^\\\\$", UrlMatch.GlobToRegexPattern("\\\\"));
+        Assert.AreEqual("^\\[$", UrlMatch.GlobToRegexPattern("\\["));
+        Assert.AreEqual("^\\[a-z\\]$", UrlMatch.GlobToRegexPattern("[a-z]"));
+        Assert.AreEqual(@"^\$\^\+\.\*\(\)\|\?\{\}\[\]$", UrlMatch.GlobToRegexPattern("$^+.\\*()|\\?\\{\\}\\[\\]"));
 
         Assert.True(URLMatches(null, "http://playwright.dev/", "http://playwright.dev"));
         Assert.True(URLMatches(null, "http://playwright.dev/?a=b", "http://playwright.dev?a=b"));
@@ -138,12 +134,11 @@ public class InterceptionTests : PageTestEx
     [PlaywrightTest]
     public void ShouldReplaceOnlyTheSchemeOfAWebSocketBaseURL()
     {
-        Assert.AreEqual("ws://app/proxy?to=http://api", URLMatch.ToWebSocketBaseURL("http://app/proxy?to=http://api"));
-        Assert.AreEqual("wss://app/proxy?to=https://api", URLMatch.ToWebSocketBaseURL("https://app/proxy?to=https://api"));
+        Assert.AreEqual("ws://app/proxy?to=http://api", UrlMatch.ToWebSocketBaseUrl("http://app/proxy?to=http://api"));
+        Assert.AreEqual("wss://app/proxy?to=https://api", UrlMatch.ToWebSocketBaseUrl("https://app/proxy?to=https://api"));
 
         // A base URL that has another URL in its path still matches a relative glob.
-        var matcher = new URLMatch() { baseURL = "http://app/proxy/http://api/", glob = "./socket", isWebSocketUrl = true };
-        Assert.True(matcher.Match("ws://app/proxy/http://api/socket"));
+        Assert.True(UrlMatch.UrlMatches("http://app/proxy/http://api/", "ws://app/proxy/http://api/socket", new() { Glob = "./socket" }, true));
     }
 
     [PlaywrightTest("interception.spec.ts", "should intercept by glob")]

@@ -239,6 +239,18 @@ dotnet_diagnostic.SA1615.severity = none
 dotnet_diagnostic.SA1618.severity = none
 dotnet_diagnostic.SA1629.severity = none
 
+# The line-by-line port of the upstream client: a file has the types and the members of its
+# upstream file, in the upstream order.
+[Playwright/Impl/**.cs]
+dotnet_diagnostic.SA1201.severity = none
+dotnet_diagnostic.SA1203.severity = none
+dotnet_diagnostic.SA1204.severity = none
+dotnet_diagnostic.SA1214.severity = none
+dotnet_diagnostic.SA1649.severity = none
+# "f(a, async () => { ... }, options)" keeps its shape.
+dotnet_diagnostic.SA1117.severity = none
+# "name.toLowerCase() === 'set-cookie'" stays "name.ToLowerInvariant() == "set-cookie"".
+dotnet_diagnostic.RCS1155.severity = none
 
 [Playwright.Tests/**.cs]
 dotnet_diagnostic.CA2007.severity = none

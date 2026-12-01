@@ -24,7 +24,7 @@
 
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using Microsoft.Playwright.Helpers;
+using Microsoft.Playwright.Impl;
 using Microsoft.Playwright.Tests.TestServer;
 
 namespace Microsoft.Playwright.Tests;
@@ -373,8 +373,8 @@ public class TracingTests : ContextTestEx
         {
             await Expect(traceViewer.ActionTitles).ToHaveTextAsync([
                 new Regex(@"Navigate.*/empty.html"),
-                new Regex(@"Wait for event ""frame.WaitForLoadStateAsync"""),
-                new Regex(@"Wait for event ""frame.WaitForLoadStateAsync"""),
+                new Regex(@"Wait for load state"),
+                new Regex(@"Wait for load state"),
             ]);
         });
     }

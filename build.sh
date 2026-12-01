@@ -10,7 +10,7 @@ if [[ ($1 == '--help') || ($1 == '-h') ]]; then
   echo "commands:"
   echo "  --build-driver        - clone microsoft/playwright into .upstream/ at the commit in"
   echo "                          src/Common/Version.props (DriverVersion), and build the driver from it"
-  echo "  --generate            - generate the API and the transport channels from .upstream/"
+  echo "  --generate            - generate the API and the protocol channels from .upstream/"
   echo "  --roll <ref>          - roll to a microsoft/playwright branch, tag or commit: set DriverVersion,"
   echo "                          roll Node.js, build the driver and generate"
   echo "  --roll-node           - set DriverNodeVersion to the latest Node.js release of the same major"
@@ -34,13 +34,21 @@ version_props_path="./src/Common/Version.props"
 
 # The upstream paths that can change the .NET client: the API docs, the JS client that
 # the .NET client ports, the code that the JS client shares with the server, the
-# assertions and the wire protocol.
+# assertions, the wire protocol with its serializers and validators, and the script that
+# generates the channels.
 client_paths=(
   'docs/src/api/'
   'packages/playwright-core/src/client/'
   'packages/isomorphic/'
-  'packages/playwright/src/matchers/matchers.ts'
+  'packages/utils/crypto.ts'
+  'packages/utils/debug.ts'
+  'packages/utils/debugLogger.ts'
+  'packages/utils/stackTrace.ts'
+  'packages/playwright/src/matchers/'
   'packages/protocol/spec/'
+  'packages/protocol/src/serializers.ts'
+  'packages/protocol/src/validatorPrimitives.ts'
+  'utils/generate_channels.js'
 )
 
 function read_driver_version() {
@@ -95,8 +103,8 @@ function generate() {
   echo "Generating API..."
   rm -rf src/Playwright/API/Generated/
   node utils/generateDotnetApi.js "$generator_repo_path" "src/Playwright"
-  echo "Generating transport channels..."
-  rm -rf "src/Playwright/Transport/Protocol/Generated/"
+  echo "Generating protocol channels..."
+  rm -rf "src/Playwright/Impl/Protocol/Generated/"
   node utils/generate_dotnet_channels.js "$generator_repo_path" "src/Playwright"
   echo "Formatting source code..."
   dotnet format src/Playwright

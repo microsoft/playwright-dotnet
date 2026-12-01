@@ -27,7 +27,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Playwright.Core;
+using Microsoft.Playwright.Impl;
 using Microsoft.Playwright.TestAdapter;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
@@ -108,7 +108,7 @@ public class WorkerAwareTest
         WorkerIndex = _currentWorker.WorkerIndex;
         if (PlaywrightSettingsProvider.ExpectTimeout.HasValue)
         {
-            AssertionsBase.SetDefaultTimeout(PlaywrightSettingsProvider.ExpectTimeout.Value);
+            Assertions.SetDefaultExpectTimeout(PlaywrightSettingsProvider.ExpectTimeout.Value);
         }
     }
 
