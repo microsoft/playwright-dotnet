@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <AssemblyVersion>1.65.1</AssemblyVersion>
+    <AssemblyVersion>1.65.2</AssemblyVersion>
     <PackageVersion>$(AssemblyVersion)</PackageVersion>
     <DriverVersion>be480cb5adbb37990e8c7042025ae2dedfdc330a</DriverVersion>
     <!-- The Node.js major version bundled with the driver. Each driver build bundles the
