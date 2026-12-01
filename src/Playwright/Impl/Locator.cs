@@ -305,6 +305,10 @@ internal class Locator : ILocator
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task<JsonElement?> EvaluateAllAsync(string expression, object? arg = default)
+        => EvaluateAllAsync<JsonElement?>(expression, arg);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public Task<IJSHandle> EvaluateHandleAsync(string expression, object? arg = default, LocatorEvaluateHandleOptions? options = default) => WrapApiCallAsync(
         async () =>
         {

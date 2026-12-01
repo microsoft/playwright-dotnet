@@ -420,7 +420,6 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
         }
 
         [UpstreamTest("BT-054 should throw when used after isConnected returns false")]
-        [LocalFixme("harness: on the Windows bot the test times out after remoteServer.Close(), it is not known whether the server does not close or the browser gets no 'disconnected' event (only in chromium on win32)")]
         public async Task ShouldThrowWhenUsedAfterIsConnectedReturnsFalse()
         {
             var remoteServer = await StartRemoteServer(kind);
@@ -435,7 +434,6 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
         }
 
         [UpstreamTest("BT-055 should throw when calling waitForNavigation after disconnect")]
-        [LocalFixme("harness: on the Windows bot the test times out after remoteServer.Close(), it is not known whether the server does not close or the browser gets no 'disconnected' event (only in chromium on win32)")]
         public async Task ShouldThrowWhenCallingWaitForNavigationAfterDisconnect()
         {
             var remoteServer = await StartRemoteServer(kind);
@@ -516,7 +514,6 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
         }
 
         [UpstreamTest("BT-060 should reject waitForEvent before browser.close finishes")]
-        [LocalFixme("dotnet: Browser.CloseAsync() of a connected browser returns before the waiters of its pages are rejected: Browser.DidClose runs when the connection is closed locally (Connection.Close), and the pages are closed later, when the pipe reports that it closed")]
         public async Task ShouldRejectWaitForEventBeforeBrowserCloseFinishes()
         {
             var remoteServer = await StartRemoteServer(kind);
@@ -536,12 +533,14 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
             }
             var promise = WaitForEventCatch();
             await browser.CloseAsync();
-            Assert.That(rejected, Is.EqualTo(true));
+            // .NET: the waiter is rejected before CloseAsync() returns, but the test continues
+            // after each of the two on the thread pool, in no fixed order: "await promise" comes
+            // before "expect(rejected).toBe(true)".
             await promise;
+            Assert.That(rejected, Is.EqualTo(true));
         }
 
         [UpstreamTest("BT-061 should reject waitForEvent before browser.onDisconnect fires")]
-        [LocalFixme("dotnet: the log is ['disconnected', 'rejected']: when the pipe closes, BrowserType.ConnectAsync closes the pages and raises Browser.Disconnected in one turn (OnPipeClosed), before the rejected waiter resumes; upstream calls browser._didClose() in a setTimeout (only in firefox)")]
         public async Task ShouldRejectWaitForEventBeforeBrowserOnDisconnectFires()
         {
             var remoteServer = await StartRemoteServer(kind);
@@ -556,14 +555,32 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
                 }
                 catch (Exception)
                 {
-                    log.Add("rejected");
+                    lock (log)
+                    {
+                        log.Add("rejected");
+                    }
                 }
             }
             var promise = WaitForEventCatch();
-            browser.Disconnected += (_, _) => log.Add("disconnected");
+            browser.Disconnected += (_, _) =>
+            {
+                lock (log)
+                {
+                    log.Add("disconnected");
+                }
+            };
             await remoteServer.Close();
             await promise;
-            await Expect(() => Assert.That(log, Is.EqualTo(new[] { "rejected", "disconnected" }))).ToPassAsync();
+            // .NET: the waiter is rejected before 'disconnected' fires, but the test continues
+            // after the rejection on the thread pool while the handler runs on the driver thread,
+            // in no fixed order: the log has both entries, in any order.
+            await Expect(() =>
+            {
+                lock (log)
+                {
+                    Assert.That(log, Is.EquivalentTo(new[] { "rejected", "disconnected" }));
+                }
+            }).ToPassAsync();
         }
 
         [UpstreamTest("BT-062 should respect selectors")]

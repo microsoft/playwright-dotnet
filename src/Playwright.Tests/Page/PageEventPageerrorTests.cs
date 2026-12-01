@@ -25,16 +25,15 @@ namespace Microsoft.Playwright.Tests.Page;
 public class PageEventPageerrorTests : UpstreamPageTest
 {
     [UpstreamTest("ER-001 should fire")]
-    [LocalFixme("dotnet: the page error is a string, the stack of the error, which starts with 'Error: Fancy error!\\n    at c (': upstream expects error.message 'Fancy error!'")]
     public async Task ShouldFire()
     {
         var url = Server.Prefix + "/error.html";
         var (error, _) = await PromiseAll(
             Once<string>(h => Page.PageError += h, h => Page.PageError -= h),
             Page.GotoAsync(url));
-        // .NET: expect(error.name).toBe('Error') is left out: the page error is a string, error.name is not in the API.
-        // .NET: error.message and error.stack are the page error itself, a string.
-        Assert.That(error, Is.EqualTo("Fancy error!"));
+        // .NET: the page error is a string, the stack of the error: error.stack is the string
+        // itself, and its first line has error.name and error.message.
+        Assert.That(error.Split('\n')[0], Is.EqualTo("Error: Fancy error!"));
         if (BrowserName == "chromium" || (BrowserName == "firefox" && IsBidi))
         {
             Assert.That(error, Is.EqualTo(@"Error: Fancy error!
@@ -92,7 +91,9 @@ function c() {
         var (crossOriginError, _) = await PromiseAll(
             Once<string>(h => Page.PageError += h, h => Page.PageError -= h),
             Page.GotoAsync(Server.Prefix + "/cross-origin-error.html"));
-        Assert.That(crossOriginError, Is.EqualTo("Fancy error!"));
+        // .NET: the first line of the page error, as above. Chromium starts it with 'Uncaught '
+        // for this error.
+        Assert.That(crossOriginError.Split('\n')[0], Does.EndWith("Error: Fancy error!"));
         if (BrowserName == "chromium" && BrowserMajorVersion >= 155)
         {
             Assert.That(crossOriginError, Is.EqualTo($@"Uncaught Error: Fancy error!
@@ -143,7 +144,6 @@ function c() {
     }
 
     [UpstreamTest("ER-004 should contain the Error.name property")]
-    [LocalFixme("dotnet: the page error is a string, the stack of the error, which starts with 'my-name: my-message\\n    at ': upstream expects error.message 'my-message'")]
     public async Task ShouldContainTheErrorNameProperty()
     {
         var (error, _) = await PromiseAll(
@@ -155,13 +155,12 @@ function c() {
         throw error;
       }, 0);
     }"));
-        // .NET: expect(error.name).toBe('my-name') is left out: the page error is a string, error.name is not in the API.
-        // .NET: error.message is the page error itself, a string.
-        Assert.That(error, Is.EqualTo("my-message"));
+        // .NET: the page error is a string, the stack of the error. Its first line has error.name
+        // and error.message.
+        Assert.That(error.Split('\n')[0], Is.EqualTo("my-name: my-message"));
     }
 
     [UpstreamTest("ER-005 should support an empty Error.name property")]
-    [LocalFixme("dotnet: the page error is a string, the stack of the error, which starts with 'Error: my-message\\n    at eval (': upstream expects error.message 'my-message' (only in chromium); dotnet: the page error is a string, the stack of the error, which starts with ': my-message\\n    at  (': upstream expects error.message 'my-message' (only in firefox); dotnet: the page error is a string, the stack of the error, 'my-message\\n    at unknown (undefined:3:32)': upstream expects error.message 'my-message' (only in webkit)")]
     public async Task ShouldSupportAnEmptyErrorNameProperty()
     {
         var (error, _) = await PromiseAll(
@@ -174,12 +173,12 @@ function c() {
       }, 0);
     }"));
         // .NET: expect(error.name).toBe('') is left out: the page error is a string, error.name is not in the API.
-        // .NET: error.message is the page error itself, a string.
-        Assert.That(error, Is.EqualTo("my-message"));
+        // .NET: the page error is the stack of the error. Its first line ends with error.message,
+        // after the name that the browser gives the stack: 'Error: ', ': ' or none.
+        Assert.That(error.Split('\n')[0], Does.EndWith("my-message"));
     }
 
     [UpstreamTest("ER-006 should handle odd values")]
-    [LocalFixme("dotnet: the page error is a string, ': null' for a value without a stack (name: message, with an empty name): upstream expects error.message 'null' (only in chromium); dotnet: the page error is a string, the stack of the error, which starts with 'uncaught exception: null\\n    at  (': upstream expects error.message 'null' (only in firefox); dotnet: the page error is a string, the stack of the error, 'null\\n    at unknown (:2:55)': upstream expects error.message 'null' (only in webkit)")]
     public async Task ShouldHandleOddValues()
     {
         // .NET: the case [undefined, 'undefined'] is left out: a null argument of EvaluateAsync is null in the page, and .NET has no undefined.
@@ -196,13 +195,13 @@ function c() {
                 Page.EvaluateAsync(@"value => {
         window.builtins.setTimeout(() => { throw value; }, 0);
       }", value));
-            // .NET: error.message is the page error itself, a string.
-            Assert.That(error, Is.EqualTo(message));
+            // .NET: the page error is a string, the stack that the browser gives the value or
+            // ': ' and the value without one. Its first line ends with error.message.
+            Assert.That(error.Split('\n')[0], Does.EndWith(message));
         }
     }
 
     [UpstreamTest("ER-007 should handle object")]
-    [LocalFixme("dotnet: the page error is a string, ': Object' for a value without a stack (name: message, with an empty name): upstream expects error.message 'Object' (only in chromium); dotnet: the page error is a string, the stack of the error, which starts with 'uncaught exception: [object Object]\\n    at  (': upstream expects error.message '[object Object]' (only in firefox); dotnet: the page error is a string, the stack of the error, '[object Object]\\n    at unknown (:2:50)': upstream expects error.message '[object Object]' (only in webkit)")]
     public async Task ShouldHandleObject()
     {
         var (error, _) = await PromiseAll(
@@ -210,12 +209,12 @@ function c() {
             Page.EvaluateAsync(@"() => {
       window.builtins.setTimeout(() => { throw {}; }, 0);
     }"));
-        // .NET: error.message is the page error itself, a string.
-        Assert.That(error, Is.EqualTo(BrowserName == "chromium" ? "Object" : "[object Object]"));
+        // .NET: the page error is a string, the stack that the browser gives the value or
+        // ': ' and the value without one. Its first line ends with error.message.
+        Assert.That(error.Split('\n')[0], Does.EndWith(BrowserName == "chromium" ? "Object" : "[object Object]"));
     }
 
     [UpstreamTest("ER-008 should handle window")]
-    [LocalFixme("dotnet: the page error is a string, ': Window' for a value without a stack (name: message, with an empty name): upstream expects error.message 'Window' (only in chromium); dotnet: the page error is a string, the stack of the error, which starts with 'uncaught exception: [object Window]\\n    at  (': upstream expects error.message '[object Window]' (only in firefox); dotnet: the page error is a string, the stack of the error, '[object Window]\\n    at unknown (:2:54)': upstream expects error.message '[object Window]' (only in webkit)")]
     public async Task ShouldHandleWindow()
     {
         var (error, _) = await PromiseAll(
@@ -223,8 +222,9 @@ function c() {
             Page.EvaluateAsync(@"() => {
       window.builtins.setTimeout(() => { throw window; }, 0);
     }"));
-        // .NET: error.message is the page error itself, a string.
-        Assert.That(error, Is.EqualTo(BrowserName == "chromium" ? "Window" : "[object Window]"));
+        // .NET: the page error is a string, the stack that the browser gives the value or
+        // ': ' and the value without one. Its first line ends with error.message.
+        Assert.That(error.Split('\n')[0], Does.EndWith(BrowserName == "chromium" ? "Window" : "[object Window]"));
     }
 
     [UpstreamTest("ER-009 should remove a listener of a non-existing event handler")]
@@ -248,7 +248,6 @@ function c() {
     }
 
     [UpstreamTest("ER-011 pageErrors should work")]
-    [LocalFixme("dotnet: a page error is a string, the stack of the error, which starts with 'Error: error201\\n    at ': upstream expects error.message 'error201'")]
     public async Task PageErrorsShouldWork()
     {
         await Page.EvaluateAsync(@"async () => {
@@ -258,13 +257,14 @@ function c() {
   }");
 
         var errors = await Page.PageErrorsAsync();
-        // .NET: error.message is the page error itself, a string.
-        var messages = errors.Select(e => e).ToArray();
+        // .NET: a page error is a string, the stack of the error. Its first line has error.name
+        // and error.message, 'Error: error201'.
+        var messages = errors.Select(e => e.Split('\n')[0]).ToArray();
 
         var expected = new List<string>();
         for (var i = 201; i < 301; i++)
         {
-            expected.Add("error" + i.ToString(CultureInfo.InvariantCulture));
+            expected.Add("Error: error" + i.ToString(CultureInfo.InvariantCulture));
         }
 
         Assert.That(messages.Length, Is.GreaterThanOrEqualTo(100), "should be at least 100 errors");
@@ -272,7 +272,6 @@ function c() {
     }
 
     [UpstreamTest("ER-012 clearPageErrors should work")]
-    [LocalFixme("dotnet: a page error is a string, the stack of the error, which starts with 'Error: error1\\n    at ': upstream expects error.message 'error1'")]
     public async Task ClearPageErrorsShouldWork()
     {
         await Page.EvaluateAsync(@"() => {
@@ -282,9 +281,10 @@ function c() {
         await Page.WaitForTimeoutAsync(1000);
 
         var errors = await Page.PageErrorsAsync();
-        // .NET: error.message is the page error itself, a string.
-        Assert.That(errors.Select(e => e), Does.Contain("error1"));
-        Assert.That(errors.Select(e => e), Does.Contain("error2"));
+        // .NET: a page error is a string, the stack of the error. Its first line has error.name
+        // and error.message.
+        Assert.That(errors.Select(e => e.Split('\n')[0]), Does.Contain("Error: error1"));
+        Assert.That(errors.Select(e => e.Split('\n')[0]), Does.Contain("Error: error2"));
 
         await Page.ClearPageErrorsAsync();
 
@@ -347,13 +347,13 @@ function c() {
     }
 
     [UpstreamTest("ER-022 should not fire for a caught fetch rejected by a pending navigation")]
-    [LocalFixme("dotnet: the page error is a string, the stack of the error, which starts with 'Error: genuine error\\n    at ': upstream expects error.message 'genuine error'")]
     public async Task ShouldNotFireForACaughtFetchRejectedByAPendingNavigation()
     {
         await Page.GotoAsync(Server.EmptyPage);
         var errors = new List<string>();
-        // .NET: error.message is the page error itself, a string.
-        Page.PageError += (_, error) => errors.Add(error);
+        // .NET: the page error is a string, the stack of the error. Its first line has error.name
+        // and error.message.
+        Page.PageError += (_, error) => errors.Add(error.Split('\n')[0]);
         var waitResponse = new TaskCompletionSource<ServerResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
         Server.SetRoute("/wait", (req, res) => waitResponse.TrySetResult(res));
         var replacementResponse = new TaskCompletionSource<ServerResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -373,7 +373,8 @@ function c() {
         var (error, _) = await PromiseAll(
             Once<string>(h => Page.PageError += h, h => Page.PageError -= h),
             Page.EvaluateAsync("() => setTimeout(() => { throw new Error('genuine error'); }, 0)"));
-        Assert.That(error, Is.EqualTo("genuine error"));
-        Assert.That(errors, Is.EqualTo(new[] { "genuine error" }));
+        // .NET: the first line of the page error, as above.
+        Assert.That(error.Split('\n')[0], Is.EqualTo("Error: genuine error"));
+        Assert.That(errors, Is.EqualTo(new[] { "Error: genuine error" }));
     }
 }

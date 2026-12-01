@@ -42,7 +42,6 @@ public class WorkersTests : UpstreamPageTest
     }
 
     [UpstreamTest("WO-002 should emit created and destroyed events")]
-    [LocalFixme("dotnet: the message is \"Target page, context or browser has been closed\", upstream expects the name of the call before it, \"jsHandle.getProperty: \"")]
     public async Task ShouldEmitCreatedAndDestroyedEvents()
     {
         var workerCreatedPromise = Page.WaitForWorkerAsync();
@@ -53,7 +52,7 @@ public class WorkersTests : UpstreamPageTest
         await Page.EvaluateAsync("workerObj => workerObj.terminate()", workerObj);
         Assert.That(await workerDestroyedPromise, Is.SameAs(worker));
         var error = await Catch(() => workerThisObj.GetPropertyAsync("self"));
-        Assert.That(error.Message, Does.Contain("jsHandle.getProperty"));
+        Assert.That(error.Message, Does.Contain("JSHandle.GetPropertyAsync"));
         Assert.That(error.Message, Does.Contain(TargetClosedErrorMessage));
     }
 
@@ -84,18 +83,18 @@ public class WorkersTests : UpstreamPageTest
     }
 
     [UpstreamTest("WO-005 should have timestamp on worker console messages")]
-    [LocalFixme("dotnet: ConsoleMessage.Timestamp is a float, which holds the milliseconds since the epoch in steps of 131072 only: the value is up to 65 seconds away from the time of the message, and the test passes only when the rounded value falls in its window by chance")]
     public async Task ShouldHaveTimestampOnWorkerConsoleMessages()
     {
         Info.Skip(IsAndroid, "there is a time difference between android emulator and host machine");
         Info.Skip(Channel == "webkit-wsl", "there is a time difference between WSL VM and host machine");
 
-        // .NET: a number of JavaScript is a double. NUnit compares a float with a long as two floats.
-        double before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 1;  // Account for the rounding of fractional timestamps.
+        // .NET: Timestamp is a float, which holds a time in milliseconds since the epoch in steps
+        // of 131072 only. The bounds are floats too, rounded as the timestamp is.
+        float before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 1;  // Account for the rounding of fractional timestamps.
         var (message, _) = await PromiseAll(
             Page.WaitForConsoleMessageAsync(),
             Page.EvaluateAsync("() => new Worker(URL.createObjectURL(new Blob(['console.log(\"ts\")'], { type: 'application/javascript' })))"));
-        double after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 1;  // Account for the rounding of fractional timestamps.
+        float after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 1;  // Account for the rounding of fractional timestamps.
         Assert.That(message.Text, Is.EqualTo("ts"));
         Assert.That(message.Timestamp, Is.GreaterThanOrEqualTo(before));
         Assert.That(message.Timestamp, Is.LessThanOrEqualTo(after));

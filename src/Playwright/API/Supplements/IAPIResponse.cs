@@ -22,13 +22,12 @@
  * SOFTWARE.
  */
 
-using System;
 using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Microsoft.Playwright;
 
-public partial interface IAPIResponse : IAsyncDisposable
+public partial interface IAPIResponse
 {
     Task<T?> JsonAsync<T>(JsonSerializerOptions? options = null);
 }

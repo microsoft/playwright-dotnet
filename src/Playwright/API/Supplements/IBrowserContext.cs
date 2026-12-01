@@ -39,7 +39,7 @@ namespace Microsoft.Playwright;
 /// method. "Incognito" browser contexts don't write any browsing data to disk.
 /// </para>
 /// </summary>
-public partial interface IBrowserContext : IAsyncDisposable
+public partial interface IBrowserContext
 {
     /// <inheritdoc cref="ExposeBindingAsync(string, Action)"/>
     Task<IAsyncDisposable> ExposeBindingAsync(string name, Action<BindingSource> callback);

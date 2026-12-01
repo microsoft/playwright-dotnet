@@ -73,7 +73,7 @@ public class FrameEvaluateTests : PageTestEx
         dynamic childResult = await childFrame.EvaluateAsync<ExpandoObject>("() => window.__foo");
         Assert.AreEqual("baz", childResult.bar);
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => childFrame.EvaluateAsync<string>("foo => foo.bar", handle));
-        Assert.AreEqual("JSHandles can be evaluated only in the context they were created!", exception.Message);
+        Assert.AreEqual("Frame.EvaluateAsync: JSHandles can be evaluated only in the context they were created!", exception.Message);
     }
 
     [PlaywrightTest("frame-evaluate.spec.ts", "should allow cross-frame element handles")]

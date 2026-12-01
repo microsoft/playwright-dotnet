@@ -83,4 +83,13 @@ public class ElementHandleEvalOnSelectorTests : PageTestEx
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => elementHandle.EvalOnSelectorAsync(".a", "node => node.innerText"));
         StringAssert.Contains("Failed to find element matching selector \".a\"", exception.Message);
     }
+
+    [PlaywrightTest]
+    public async Task EvalOnSelectorAllShouldReturnJsonElementWithoutTypeArgument()
+    {
+        await Page.SetContentAsync("<div id=\"myId\"><div class=\"a\">a1</div><div class=\"a\">a2</div></div>");
+        var elementHandle = await Page.QuerySelectorAsync("#myId");
+        var content = await elementHandle.EvalOnSelectorAllAsync(".a", "nodes => nodes.map(n => n.innerText)");
+        Assert.AreEqual("[\"a1\",\"a2\"]", content.ToString());
+    }
 }

@@ -248,4 +248,11 @@ public class PageBasicTests : UpstreamPageTest
 
         Assert.That(await Page.EvaluateAsync<bool>("() => navigator.webdriver"), Is.EqualTo(true));
     }
+
+    [UpstreamTest("PA-057 should prefix the error message with the api name")]
+    public async Task ShouldPrefixTheErrorMessageWithTheApiName()
+    {
+        var error = await Catch(() => Page.GotoAsync(Server.Prefix + "/empty.html", new() { Timeout = 1 }));
+        Assert.That(error.Message, Does.Contain("Page.GotoAsync: Timeout 1ms exceeded."));
+    }
 }

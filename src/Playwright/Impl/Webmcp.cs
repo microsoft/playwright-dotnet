@@ -25,6 +25,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Microsoft.Playwright.Impl;
@@ -60,4 +61,8 @@ internal class WebMCP : IWebMCP
         var result = (await _frame._channel.WebmcpCallToolAsync(new() { Name = name, Input = JSHandle.SerializeArgument(input) }, _frame.Timeout(options?.Timeout)).ConfigureAwait(false)).Result;
         return JSHandle.ParseResult<T>(result);
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task<JsonElement?> CallToolAsync(string name, object? input = default, WebMCPCallToolOptions? options = default)
+        => CallToolAsync<JsonElement?>(name, input, options);
 }

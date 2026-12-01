@@ -23,6 +23,7 @@
  */
 
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Microsoft.Playwright;
@@ -68,6 +69,19 @@ public partial interface IWebMCP
     /// <param name="input">Input for the tool, matching its <c>inputSchema</c>. Defaults to an empty object.</param>
     /// <param name="options">Call options</param>
     Task<T> CallToolAsync<T>(string name, object? input = default, WebMCPCallToolOptions? options = default);
+
+    /// <summary>
+    /// <para>
+    /// Calls a tool registered by the frame and returns its result. The result is whatever
+    /// the tool's <c>execute</c> function resolved to, typically an object with a <c>content</c>
+    /// array. A result with <c>isError: true</c> is returned as is. The method throws when
+    /// the tool is not registered or its <c>execute</c> function throws.
+    /// </para>
+    /// </summary>
+    /// <param name="name">Name of the tool, as reported by <see cref="IWebMCP.ToolsAsync"/>.</param>
+    /// <param name="input">Input for the tool, matching its <c>inputSchema</c>. Defaults to an empty object.</param>
+    /// <param name="options">Call options</param>
+    Task<JsonElement?> CallToolAsync(string name, object? input = default, WebMCPCallToolOptions? options = default);
 
     /// <summary>
     /// <para>

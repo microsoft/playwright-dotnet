@@ -51,8 +51,8 @@ internal class Selectors : ISelectors
     {
         if (_selectorEngines.Any(engine => engine.Name == name))
         {
-            // .NET: no name of the call in front of the message, "selectors.register: " upstream.
-            throw new PlaywrightException($"\"{name}\" selector engine has been already registered");
+            // .NET: "selectors.register: " upstream, written out there too: nothing wraps this method.
+            throw new PlaywrightException($"Selectors.RegisterAsync: \"{name}\" selector engine has been already registered");
         }
 
         string source = await ClientHelper.EvaluationScriptAsync(options?.Script, options?.Path, false).ConfigureAwait(false);

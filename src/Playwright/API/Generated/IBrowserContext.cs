@@ -51,7 +51,7 @@ namespace Microsoft.Playwright;
 /// await context.CloseAsync();
 /// </code>
 /// </summary>
-public partial interface IBrowserContext
+public partial interface IBrowserContext : IAsyncDisposable
 {
     /// <summary>
     /// <para>

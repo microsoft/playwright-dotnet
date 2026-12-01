@@ -77,7 +77,6 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
     }
 
     [UpstreamTest("FE-090 should return timing")]
-    [LocalFixme("dotnet: RequestTimingResult.StartTime is a float, which holds a time in milliseconds since the epoch in steps of 131072 only: it is up to 65 seconds away from the time of the request, upstream expects it within 5 seconds of Date.now(). The test passes by chance when the request starts within 5 seconds of such a step, about one run in 13")]
     public async Task ShouldReturnTiming()
     {
         var context = await ContextFixture();
@@ -92,7 +91,9 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
             var response = await context.APIRequest.GetAsync($"http://localhost:{port}/");
             Assert.That(response.Ok, Is.True);
             var timing = response.Timing;
-            Assert.That(timing.StartTime, Is.EqualTo((double)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Within(0.5 * Math.Pow(10, 4)));
+            // .NET: StartTime is a float, which holds a time in milliseconds since the epoch in
+            // steps of 131072 only: it is up to 65536 further away from the time of the request.
+            Assert.That(timing.StartTime, Is.EqualTo((double)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Within((0.5 * Math.Pow(10, 4)) + 65536));
             Assert.That(timing.DomainLookupStart, Is.EqualTo(0d));
             Assert.That(timing.DomainLookupEnd, Is.GreaterThanOrEqualTo(timing.DomainLookupStart));
             Assert.That(timing.ConnectStart, Is.EqualTo(timing.DomainLookupEnd));
@@ -110,7 +111,6 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
     }
 
     [UpstreamTest("FE-091 should return timing for https")]
-    [LocalFixme("dotnet: RequestTimingResult.StartTime is a float, which holds a time in milliseconds since the epoch in steps of 131072 only: it is up to 65 seconds away from the time of the request, upstream expects it within 5 seconds of Date.now(). The test passes by chance when the request starts within 5 seconds of such a step, about one run in 13")]
     public async Task ShouldReturnTimingForHttps()
     {
         var context = await ContextFixture();
@@ -125,7 +125,9 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
             var response = await context.APIRequest.GetAsync($"https://localhost:{port}/", new() { IgnoreHTTPSErrors = true });
             Assert.That(response.Ok, Is.True);
             var timing = response.Timing;
-            Assert.That(timing.StartTime, Is.EqualTo((double)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Within(0.5 * Math.Pow(10, 4)));
+            // .NET: StartTime is a float, which holds a time in milliseconds since the epoch in
+            // steps of 131072 only: it is up to 65536 further away from the time of the request.
+            Assert.That(timing.StartTime, Is.EqualTo((double)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Within((0.5 * Math.Pow(10, 4)) + 65536));
             Assert.That(timing.DomainLookupStart, Is.EqualTo(0d));
             Assert.That(timing.DomainLookupEnd, Is.GreaterThanOrEqualTo(timing.DomainLookupStart));
             Assert.That(timing.ConnectStart, Is.EqualTo(timing.DomainLookupEnd));

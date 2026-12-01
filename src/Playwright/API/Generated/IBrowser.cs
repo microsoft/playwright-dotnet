@@ -44,7 +44,7 @@ namespace Microsoft.Playwright;
 /// await browser.CloseAsync();
 /// </code>
 /// </summary>
-public partial interface IBrowser
+public partial interface IBrowser : IAsyncDisposable
 {
     /// <summary><para>Emitted when a new browser context is created.</para></summary>
     event EventHandler<IBrowserContext> Context;

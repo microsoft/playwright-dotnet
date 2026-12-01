@@ -24,6 +24,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Threading.Tasks;
 using channels = Microsoft.Playwright.Protocol;
 
@@ -108,6 +109,10 @@ internal class Worker : ChannelOwner<channels.WorkerChannel, channels.WorkerInit
         var result = await _channel.EvaluateExpressionAsync(new() { Expression = expression, Arg = JSHandle.SerializeArgument(arg) }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
         return JSHandle.ParseResult<T>(result.Value);
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task<JsonElement?> EvaluateAsync(string expression, object? arg = null)
+        => EvaluateAsync<JsonElement?>(expression, arg);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task<IJSHandle> EvaluateHandleAsync(string expression, object? arg = null)

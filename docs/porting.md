@@ -342,6 +342,7 @@ no member of the API used: `Microsoft.Playwright.Core.ResponseData`,
     numbers are fine. A time since 1970 is not: `ConsoleMessage.Timestamp`,
     `ScreencastFrame.Timestamp` and `RequestTimingResult.StartTime` (milliseconds) are off by
     up to 65 seconds, and `Cookie.Expires` (seconds) by up to 64. Only a change of the public type fixes that.
+    The API keeps `float`, and the ported tests expect the rounded value.
   - A number inside a message is `number.ToJsString()`, and a `bool` is `bool.ToJsString()`.
 - **`Regex`** goes as a source and flags (`GetSourceAndFlags`). Only `i`, `m` and `s` exist
   as `RegexOptions`; any other option throws. A group of inline options at the start of the
@@ -358,9 +359,10 @@ no member of the API used: `Microsoft.Playwright.Core.ResponseData`,
   one argument. `AddInitScriptAsync` takes a script or a path, `Selectors.RegisterAsync` a
   script or a path, `WaitForFunctionAsync` an expression. So `isFunction` is not sent (the
   driver decides), and `typeof pageFunction === 'function'` branches have no port.
-- **`EvaluateAsync` without a type argument returns `JsonElement?`**, as do
-  `EvalOnSelectorAsync`, `EvalOnSelectorAllAsync`, `Response.JsonAsync` and
-  `CDPSession.SendAsync`. `JsonAsync()` of a body of `null` is a `JsonElement` of the kind
+- **`EvaluateAsync` without a type argument returns `JsonElement?`**, as does every method
+  that returns a value of the page (`EvalOnSelectorAsync`, `JsonValueAsync` and the like): the
+  generator writes the twin next to the generic method, and `Impl/` calls the generic one with
+  `JsonElement?`. `Response.JsonAsync` and `CDPSession.SendAsync` return `JsonElement?` too. `JsonAsync()` of a body of `null` is a `JsonElement` of the kind
   `Null`, not a C# `null`.
 - **A frame of a WebSocket** is an `IWebSocketFrame` with `Text` and `Binary`, where upstream
   has `string | Buffer`. A text frame has its UTF-8 bytes in `Binary` too. With a type argument, see "Values that cross to the page" below.
@@ -415,7 +417,8 @@ the classes call.
   `{"name", "message", "stack"}`, and `NaN` and the infinities are strings. An array has none, so a value with an array that
   holds itself is written with lists, which have one: `{"$id":"1","$values":[...]}`.
 - **An error that is a value** (`EvaluateAsync<Exception>`) is a `PlaywrightException` whose
-  message is the stack of the error, or `name: message` without one.
+  message is the stack of the error, or `name: message` without one. Its `StackTrace` is null,
+  and `Data` has the `name`, the `message` and the `stack` of the error.
 - **A .NET object that becomes JSON** is written as `main` wrote it, and the three places
   differ. `RouteFulfillOptions.Json` goes through `Fetch.JsonStringify`: the names as they
   are written, an enum as its number, as `JSON.stringify()`. `APIRequestContextOptions.DataObject`
@@ -442,9 +445,20 @@ the classes call.
 - **The message of an exception can not be changed.** `rewriteErrorMessage(e, message)` is
   `Errors.RewriteErrorMessage(e, message)`, which returns a new exception of the same kind
   with `e` as its cause.
-- **No name of the call in the message.** Upstream prefixes `page.click: `; .NET does not.
-  The tests mark this with `[LocalFixme]`. Do not add it while porting a method: it changes
-  the message of every error, and is a decision of its own.
+- **The name of the call is in front of the message**, as upstream:
+  `Page.ClickAsync: Timeout 30000ms exceeded.` where upstream has `page.click: `. The name is
+  the .NET one, the class of `Impl/` and the method, from the stack (section 10).
+  `WrapApiCallAsync` adds it to an error that leaves the outermost call, so a method that
+  upstream does not wrap adds none, as upstream. The message of an exception can not be
+  changed: the caller gets a new exception of the same class (`Errors.RewriteErrorMessage`),
+  with the first one as its `InnerException` and with its `Data`.
+  - Only an error of Playwright gets the name (`Errors.IsPlaywrightError`):
+    `PlaywrightException`, `TimeoutException`, `TargetClosedException`,
+    `PlaywrightAssertionException` and `ValidationException`. An exception of another class,
+    an `ArgumentException` of a check or an exception of user code, keeps its class and its
+    message.
+  - Library code that looks at a message does so inside the call, before the name is there.
+  - The stack is not rewritten: a .NET stack trace has the frames of the library.
 - **The call log** is appended to the message as `\nCall log:\n...`, in `Errors.ParseError`.
   `error.log` and `error.details` of upstream are `Exception.Data[Connection.LogDataKey]` (a
   `string[]`, under `playwright.log`) and `Exception.Data[Connection.ErrorDetailsDataKey]`
@@ -479,7 +493,8 @@ the classes call.
 - **The zone is an `AsyncLocal<ApiZone?>`** on the dispatcher, shared by connections that
   share the dispatcher. `emptyZone.run()` around the send has no counterpart: the message
   goes to another process. The `apiName` is `Page.ClickAsync`, from the stack as upstream. It
-  is in the log of `DEBUG=pw:api` and in the instrumentation, not in the message of an error.
+  is in the log of `DEBUG=pw:api`, in the instrumentation and in front of the message of an
+  error (section 9).
 - **Tracing** sends the frames with `LocalUtils.AddStackToTracingNoReplyAsync` while
   `Connection._tracingCount` is above zero.
 

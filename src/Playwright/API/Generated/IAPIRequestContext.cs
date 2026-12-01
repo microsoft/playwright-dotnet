@@ -22,6 +22,7 @@
  * SOFTWARE.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -53,7 +54,7 @@ namespace Microsoft.Playwright;
 /// object will have its own isolated cookie storage.
 /// </para>
 /// </summary>
-public partial interface IAPIRequestContext
+public partial interface IAPIRequestContext : IAsyncDisposable
 {
     /// <summary>
     /// <para>

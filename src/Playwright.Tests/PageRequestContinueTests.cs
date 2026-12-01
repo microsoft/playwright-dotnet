@@ -138,7 +138,7 @@ public class PageRequestContinueTests : PageTestEx
         var gotoTask = Page.GotoAsync(Server.EmptyPage, new PageGotoOptions { Timeout = 5000 });
         var exception = await tcs.Task;
         Assert.IsInstanceOf<PlaywrightException>(exception);
-        Assert.AreEqual("New URL must have same protocol as overridden URL", exception.Message);
+        Assert.AreEqual("Route.ContinueAsync: New URL must have same protocol as overridden URL", exception.Message);
         await PlaywrightAssert.ThrowsAsync<TimeoutException>(() => gotoTask);
     }
 

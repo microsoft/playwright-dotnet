@@ -94,6 +94,10 @@ internal class JSHandle : ChannelOwner<channels.JSHandleChannel, channels.JSHand
         return ParseResult<T>((await _channel.JsonValueAsync(new(), TimeoutSettings.NoTimeout).ConfigureAwait(false)).Value);
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task<JsonElement?> JsonValueAsync()
+        => JsonValueAsync<JsonElement?>();
+
     public virtual IElementHandle? AsElement()
     {
         return null;

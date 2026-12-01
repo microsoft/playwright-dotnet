@@ -24,6 +24,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -558,6 +559,34 @@ public partial interface ILocator
     Task<T> EvaluateAsync<T>(string expression, object? arg = default, LocatorEvaluateOptions? options = default);
 
     /// <summary>
+    /// <para>Execute JavaScript code in the page, taking the matching element as an argument.</para>
+    /// <para>**Details**</para>
+    /// <para>
+    /// Returns the return value of <see cref="ILocator.EvaluateAsync"/>, called with the
+    /// matching element as a first argument, and <see cref="ILocator.EvaluateAsync"/> as
+    /// a second argument.
+    /// </para>
+    /// <para>
+    /// If <see cref="ILocator.EvaluateAsync"/> returns a <see cref="Task"/>, this method
+    /// will wait for the promise to resolve and return its value.
+    /// </para>
+    /// <para>If <see cref="ILocator.EvaluateAsync"/> throws or rejects, this method throws.</para>
+    /// <para>**Usage**</para>
+    /// <para>Passing argument to <see cref="ILocator.EvaluateAsync"/>:</para>
+    /// <code>
+    /// var result = await page.GetByTestId("myId").EvaluateAsync&lt;string&gt;("(element, [x, y]) =&gt; element.textContent + ' ' + x * y)", new[] { 7, 8 });<br/>
+    /// Console.WriteLine(result); // prints "myId text 56"
+    /// </code>
+    /// </summary>
+    /// <param name="expression">
+    /// JavaScript expression to be evaluated in the browser context. If the expression
+    /// evaluates to a function, the function is automatically invoked.
+    /// </param>
+    /// <param name="arg">Optional argument to pass to <see cref="ILocator.EvaluateAsync"/>.</param>
+    /// <param name="options">Call options</param>
+    Task<JsonElement?> EvaluateAsync(string expression, object? arg = default, LocatorEvaluateOptions? options = default);
+
+    /// <summary>
     /// <para>Execute JavaScript code in the page, taking all matching elements as an argument.</para>
     /// <para>**Details**</para>
     /// <para>
@@ -582,6 +611,32 @@ public partial interface ILocator
     /// </param>
     /// <param name="arg">Optional argument to pass to <see cref="ILocator.EvaluateAllAsync"/>.</param>
     Task<T> EvaluateAllAsync<T>(string expression, object? arg = default);
+
+    /// <summary>
+    /// <para>Execute JavaScript code in the page, taking all matching elements as an argument.</para>
+    /// <para>**Details**</para>
+    /// <para>
+    /// Returns the return value of <see cref="ILocator.EvaluateAllAsync"/>, called with
+    /// an array of all matching elements as a first argument, and <see cref="ILocator.EvaluateAllAsync"/>
+    /// as a second argument.
+    /// </para>
+    /// <para>
+    /// If <see cref="ILocator.EvaluateAllAsync"/> returns a <see cref="Task"/>, this method
+    /// will wait for the promise to resolve and return its value.
+    /// </para>
+    /// <para>If <see cref="ILocator.EvaluateAllAsync"/> throws or rejects, this method throws.</para>
+    /// <para>**Usage**</para>
+    /// <code>
+    /// var locator = page.Locator("div");<br/>
+    /// var moreThanTen = await locator.EvaluateAllAsync&lt;bool&gt;("(divs, min) =&gt; divs.length &gt; min", 10);
+    /// </code>
+    /// </summary>
+    /// <param name="expression">
+    /// JavaScript expression to be evaluated in the browser context. If the expression
+    /// evaluates to a function, the function is automatically invoked.
+    /// </param>
+    /// <param name="arg">Optional argument to pass to <see cref="ILocator.EvaluateAllAsync"/>.</param>
+    Task<JsonElement?> EvaluateAllAsync(string expression, object? arg = default);
 
     /// <summary>
     /// <para>

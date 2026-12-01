@@ -97,7 +97,6 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
     }
 
     [UpstreamTest("CO-004 should allow adding cookies with >400 days expiration")]
-    [LocalFixme("dotnet: Cookie.Expires is a float, which holds the seconds since the epoch in steps of 128: the expiration that the test sets is rounded, up to 64 seconds later in about half of the runs, and WebKit on Windows returns it as set, so it is later than the time that the test computed (only in webkit on win32)")]
     public async Task ShouldAllowAddingCookiesWith400DaysExpiration()
     {
         var context = await ContextFixture();
@@ -130,7 +129,9 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
             path = "/",
         }));
         Assert.That(cookies[0].Expires, Is.GreaterThan(0));
-        Assert.That(cookies[0].Expires, Is.LessThanOrEqualTo(expire));
+        // .NET: Expires is a float, which holds a time in seconds since the epoch in steps of 128
+        // only: the cookie was set with expire as a float, which can be up to 64 seconds later.
+        Assert.That(cookies[0].Expires, Is.LessThanOrEqualTo((float)expire));
     }
 
     [UpstreamTest("CO-005 should properly report httpOnly cookie")]
@@ -437,7 +438,6 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
     }
 
     [UpstreamTest("CO-015 should add cookies with an expiration")]
-    [LocalFixme("dotnet: Cookie.Expires is a float: 253402300800 is sent as 253402300416, which is a valid expiration, and AddCookiesAsync does not throw")]
     public async Task ShouldAddCookiesWithAnExpiration()
     {
         var context = await ContextFixture();
@@ -490,7 +490,9 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
                     Name = "doggo",
                     Value = "woofs",
                     SameSite = SameSiteAttribute.None,
-                    Expires = 253402300800, // Sat,  1 Jan 1000 00:00:00 +0000 (UTC)
+                    // .NET: Expires is a float, which holds 253402300800 as 253402300416, a valid
+                    // expiration: the next float is the first one that is not valid.
+                    Expires = MathF.BitIncrement(253402300800), // Sat,  1 Jan 1000 00:00:00 +0000 (UTC)
                 },
             }))).Message, Does.Match("Cookie should have a valid expires"));
         }

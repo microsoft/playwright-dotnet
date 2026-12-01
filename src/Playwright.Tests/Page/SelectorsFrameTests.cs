@@ -137,18 +137,17 @@ public class SelectorsFrameTests : UpstreamPageTest
     }
 
     [UpstreamTest("SE-105 $eval should throw for missing frame")]
-    [LocalFixme("dotnet: the message is 'Failed to find element matching selector \"iframe >> internal:control=enter-frame >> canvas\"', without the 'page.$eval: ' and 'elementHandle.$eval: ' prefixes of the calls")]
     public async Task EvalShouldThrowForMissingFrame()
     {
         await Page.GotoAsync(Server.EmptyPage);
         {
             var error = await Catch(() => Page.EvalOnSelectorAsync("iframe >> internal:control=enter-frame >> canvas", "e => 1"));
-            Assert.That(error.Message, Does.Contain("page.$eval: Failed to find element matching selector"));
+            Assert.That(error.Message, Does.Contain("Page.EvalOnSelectorAsync: Failed to find element matching selector"));
         }
         {
             var body = await Page.QuerySelectorAsync("body");
             var error = await Catch(() => body.EvalOnSelectorAsync("iframe >> internal:control=enter-frame >> canvas", "e => 1"));
-            Assert.That(error.Message, Does.Contain("elementHandle.$eval: Failed to find element matching selector"));
+            Assert.That(error.Message, Does.Contain("ElementHandle.EvalOnSelectorAsync: Failed to find element matching selector"));
         }
     }
 

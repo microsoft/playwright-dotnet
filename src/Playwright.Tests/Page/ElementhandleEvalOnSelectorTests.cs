@@ -43,14 +43,13 @@ public class ElementhandleEvalOnSelectorTests : UpstreamPageTest
     }
 
     [UpstreamTest("EH-041 should throw in case of missing selector")]
-    [LocalFixme("dotnet: the message is 'Failed to find element matching selector \".a\"', without the 'elementHandle.$eval: ' prefix of the call")]
     public async Task ShouldThrowInCaseOfMissingSelector()
     {
         const string htmlContent = "<div class=\"a\">not-a-child-div</div><div id=\"myId\"></div>";
         await Page.SetContentAsync(htmlContent);
         var elementHandle = await Page.QuerySelectorAsync("#myId");
         var errorMessage = (await Catch(() => elementHandle.EvalOnSelectorAsync<string>(".a", "node => node.innerText"))).Message;
-        Assert.That(errorMessage, Does.Contain("elementHandle.$eval: Failed to find element matching selector \".a\""));
+        Assert.That(errorMessage, Does.Contain("ElementHandle.EvalOnSelectorAsync: Failed to find element matching selector \".a\""));
     }
 
     [UpstreamTest("EH-042 should work for all")]

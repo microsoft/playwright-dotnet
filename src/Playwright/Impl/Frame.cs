@@ -360,8 +360,8 @@ internal class Frame : ChannelOwner<channels.FrameChannel, channels.FrameInitial
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task<JsonElement?> EvalOnSelectorAsync(string selector, string expression, object? arg = default)
-        => EvalOnSelectorAsync<JsonElement?>(selector, expression, arg);
+    public Task<JsonElement?> EvalOnSelectorAsync(string selector, string expression, object? arg = default, FrameEvalOnSelectorOptions? options = default)
+        => EvalOnSelectorAsync<JsonElement?>(selector, expression, arg, options);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task<T> EvalOnSelectorAllAsync<T>(string selector, string expression, object? arg = default)

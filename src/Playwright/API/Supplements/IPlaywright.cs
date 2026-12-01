@@ -22,14 +22,12 @@
  * SOFTWARE.
  */
 
-using System;
-
 namespace Microsoft.Playwright;
 
 /// <summary>
 /// The main entry point for Playwright.
 /// </summary>
-public partial interface IPlaywright : IDisposable
+public partial interface IPlaywright
 {
     /// <summary>
     /// Gets a <see cref="IBrowserType"/>.

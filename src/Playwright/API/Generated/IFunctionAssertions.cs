@@ -30,7 +30,7 @@ namespace Microsoft.Playwright;
 /// <para>
 /// The <see cref="IFunctionAssertions"/> class provides assertion methods that retry
 /// a block of code. A new instance of <see cref="IFunctionAssertions"/> is created
-/// by calling <see cref="IPlaywrightAssertions.Expect"/>:
+/// by calling <see cref="Assertions.Expect"/>:
 /// </para>
 /// <code>
 /// using Microsoft.Playwright;<br/>

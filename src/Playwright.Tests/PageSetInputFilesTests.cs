@@ -513,6 +513,6 @@ public class PageSetInputFilesTests : PageTestEx
             File.WriteAllText(Path.Combine(dir, "file1.txt"), "file1 content");
         }
         var ex = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => input.SetInputFilesAsync(dir));
-        Assert.AreEqual("Error: File input does not support directories, pass individual files instead", ex.Message);
+        Assert.AreEqual("ElementHandle.SetInputFilesAsync: Error: File input does not support directories, pass individual files instead", ex.Message);
     }
 }

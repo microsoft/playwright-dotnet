@@ -22,6 +22,7 @@
  * SOFTWARE.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -34,7 +35,7 @@ namespace Microsoft.Playwright;
 /// and similar methods.
 /// </para>
 /// </summary>
-public partial interface IAPIResponse
+public partial interface IAPIResponse : IAsyncDisposable
 {
     /// <summary><para>Returns the buffer with response body.</para></summary>
     Task<byte[]> BodyAsync();

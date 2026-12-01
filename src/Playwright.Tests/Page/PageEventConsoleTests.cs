@@ -287,19 +287,19 @@ public class PageEventConsoleTests : UpstreamPageTest
     }
 
     [UpstreamTest("CM-014 should have timestamp")]
-    [LocalFixme("dotnet: ConsoleMessage.Timestamp is a float, which holds the milliseconds since the epoch in steps of 131072 only: the value is up to 65 seconds away from the time of the message, and the test passes only when the rounded value falls in its window by chance")]
     public async Task ShouldHaveTimestamp()
     {
         Info.Skip(IsAndroid, "there is a time difference between android emulator and host machine");
 
         // Generous slack to absorb host wall-clock resolution (e.g. ~15.6ms on Windows)
         // vs sub-millisecond browser timestamps.
-        // .NET: a number of JavaScript is a double. NUnit compares a float with a long as two floats.
-        double before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 100;
+        // .NET: Timestamp is a float, which holds a time in milliseconds since the epoch in steps
+        // of 131072 only. The bounds are floats too, rounded as the timestamp is.
+        float before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 100;
         var (message, _) = await PromiseAll(
             Page.WaitForConsoleMessageAsync(),
             Page.EvaluateAsync("() => console.log('timestamp test')"));
-        double after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 100;
+        float after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 100;
         Assert.That(message.Timestamp, Is.GreaterThanOrEqualTo(before));
         Assert.That(message.Timestamp, Is.LessThanOrEqualTo(after));
     }
@@ -322,17 +322,17 @@ public class PageEventConsoleTests : UpstreamPageTest
     }
 
     [UpstreamTest("CM-016 should have timestamp in consoleMessages")]
-    [LocalFixme("dotnet: ConsoleMessage.Timestamp is a float, which holds the milliseconds since the epoch in steps of 131072 only: the value is up to 65 seconds away from the time of the message, and the test passes only when the rounded value falls in its window by chance")]
     public async Task ShouldHaveTimestampInConsoleMessages()
     {
         Info.Skip(IsAndroid, "there is a time difference between android emulator and host machine");
 
         // Generous slack to absorb host wall-clock resolution (e.g. ~15.6ms on Windows)
         // vs sub-millisecond browser timestamps.
-        // .NET: a number of JavaScript is a double. NUnit compares a float with a long as two floats.
-        double before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 100;
+        // .NET: Timestamp is a float, which holds a time in milliseconds since the epoch in steps
+        // of 131072 only. The bounds are floats too, rounded as the timestamp is.
+        float before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 100;
         await Page.EvaluateAsync("() => console.log('stored message')");
-        double after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 100;
+        float after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 100;
         var messages = await Page.ConsoleMessagesAsync();
         Assert.That(messages.Count, Is.GreaterThanOrEqualTo(1));
         var last = messages[messages.Count - 1];

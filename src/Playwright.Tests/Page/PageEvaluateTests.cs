@@ -760,7 +760,6 @@ public class PageEvaluateTests : UpstreamPageTest
     }
 
     [UpstreamTest("EV-075 should not leak handles")]
-    [LocalFixme("dotnet: the message is 'handles is not defined', without the 'page.evaluate: ' prefix of the call (only in firefox)")]
     public async Task ShouldNotLeakHandles()
     {
         var error = await Catch(() => Page.EvaluateAsync("handles.length"));
@@ -776,7 +775,6 @@ public class PageEvaluateTests : UpstreamPageTest
     }
 
     [UpstreamTest("EV-077 should evaluate exception with a function on the stack")]
-    [LocalFixme("dotnet: an Error in the result is an Exception whose Message is the stack of the error, and whose StackTrace is null")]
     public async Task ShouldEvaluateExceptionWithAFunctionOnTheStack()
     {
         var error = await Page.EvaluateAsync<Exception>(@"() => {
@@ -784,12 +782,13 @@ public class PageEvaluateTests : UpstreamPageTest
       return new Error('error message');
     })();
   }");
-        Assert.That(error.Message, Is.EqualTo("error message"));
-        Assert.That(error.StackTrace, Does.Contain("functionOnStack"));
+        // .NET: an error that is a value is an exception whose Message is the stack of the error,
+        // and whose StackTrace is null. The first line of the stack has error.name and error.message.
+        Assert.That(error.Message.Split('\n')[0], Is.EqualTo("Error: error message"));
+        Assert.That(error.Message, Does.Contain("functionOnStack"));
     }
 
     [UpstreamTest("EV-078 should evaluate exception")]
-    [LocalFixme("dotnet: an Error in the result is an Exception whose Message is the stack of the error, and whose StackTrace is null; the name is lost")]
     public async Task ShouldEvaluateException()
     {
         var error = await Page.EvaluateAsync<object>(@"() => {
@@ -801,10 +800,12 @@ public class PageEvaluateTests : UpstreamPageTest
     return innerFunction();
   }");
         Assert.That(error, Is.InstanceOf<Exception>());
-        Assert.That((error as Exception).Message, Is.EqualTo("error message"));
-        // .NET: the name of an exception is the name of its class
-        Assert.That((error as Exception).GetType().Name, Is.EqualTo("foobar"));
-        Assert.That((error as Exception).StackTrace, Does.Contain("innerFunction"));
+        // .NET: an error that is a value is an exception whose Message is the stack of the error,
+        // and whose StackTrace is null. The first line of the stack has error.name and error.message.
+        Assert.That((error as Exception).Message.Split('\n')[0], Is.EqualTo("foobar: error message"));
+        // .NET: error.name is in the Data of the exception, whose class is PlaywrightException.
+        Assert.That((error as Exception).Data["name"], Is.EqualTo("foobar"));
+        Assert.That((error as Exception).Message, Does.Contain("innerFunction"));
     }
 
     [UpstreamTest("EV-080 should evaluate date")]
