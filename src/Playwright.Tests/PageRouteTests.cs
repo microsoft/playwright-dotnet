@@ -293,7 +293,7 @@ public class PageRouteTests : PageTestEx
         Page.RequestFailed += (_, e) => failedRequest = e;
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.GotoAsync(Server.EmptyPage));
         Assert.NotNull(failedRequest);
-        StringAssert.StartsWith(failedRequest.Failure, exception.Message);
+        StringAssert.StartsWith("Page.GotoAsync: " + failedRequest.Failure, exception.Message);
         if (TestConstants.IsWebKit)
         {
             Assert.AreEqual("Blocked by Web Inspector", failedRequest.Failure);

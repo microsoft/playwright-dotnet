@@ -93,6 +93,16 @@ internal static class Errors
         return e;
     }
 
+    // .NET: the classes that RewriteErrorMessage() keeps. An exception of another class, an
+    // ArgumentException of a check or an exception of user code, can not get a new message
+    // without losing its class.
+    internal static bool IsPlaywrightError(Exception e)
+    {
+        var type = e.GetType();
+        return type == typeof(PlaywrightException) || type == typeof(TimeoutException) || type == typeof(TargetClosedException) ||
+            type == typeof(PlaywrightAssertionException) || type == typeof(channels.ValidationException);
+    }
+
     // .NET: rewriteErrorMessage() of packages/utils/stackTrace.ts. The message of an exception
     // can not be changed, so this makes an exception of the same kind with the new message,
     // the old one as its cause, and the same data.

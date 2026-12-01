@@ -365,7 +365,7 @@ public class BrowserContextAddCookiesTests : PageTestEx
                             Value = "best"
                         },
             }));
-        Assert.AreEqual("Blank page can not have cookie \"example-cookie-blank\"", exception.Message);
+        Assert.AreEqual("BrowserContext.AddCookiesAsync: Blank page can not have cookie \"example-cookie-blank\"", exception.Message);
     }
 
     [PlaywrightTest("browsercontext-add-cookies.spec.ts", "should not set a cookie on a data URL page")]
@@ -383,7 +383,7 @@ public class BrowserContextAddCookiesTests : PageTestEx
                         }
             }));
 
-        Assert.AreEqual("Data URL page can not have cookie \"example-cookie\"", exception.Message);
+        Assert.AreEqual("BrowserContext.AddCookiesAsync: Data URL page can not have cookie \"example-cookie\"", exception.Message);
     }
 
     [PlaywrightTest("browsercontext-add-cookies.spec.ts", "should default to setting secure cookie for HTTPS websites")]

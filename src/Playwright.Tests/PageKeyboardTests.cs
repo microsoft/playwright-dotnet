@@ -393,13 +393,13 @@ public class PageKeyboardTests : PageTestEx
     public async Task ShouldThrowOnUnknownKeys()
     {
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.Keyboard.PressAsync("NotARealKey"));
-        Assert.AreEqual("Unknown key: \"NotARealKey\"", exception.Message);
+        Assert.AreEqual("Keyboard.PressAsync: Unknown key: \"NotARealKey\"", exception.Message);
 
         exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.Keyboard.PressAsync("ё"));
-        Assert.AreEqual("Unknown key: \"ё\"", exception.Message);
+        Assert.AreEqual("Keyboard.PressAsync: Unknown key: \"ё\"", exception.Message);
 
         exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.Keyboard.PressAsync("😊"));
-        Assert.AreEqual("Unknown key: \"😊\"", exception.Message);
+        Assert.AreEqual("Keyboard.PressAsync: Unknown key: \"😊\"", exception.Message);
     }
 
     [PlaywrightTest("page-keyboard.spec.ts", "should type emoji")]

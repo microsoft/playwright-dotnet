@@ -60,7 +60,7 @@ public class GlobalFetchTests : PlaywrightTestEx
         Assert.AreEqual("bar", parsedJSON?.GetProperty("foo").GetString());
         await request.DisposeAsync();
         var exception = Assert.ThrowsAsync<PlaywrightException>(() => response.BodyAsync());
-        Assert.AreEqual("Response has been disposed", exception.Message);
+        Assert.AreEqual("APIResponse.BodyAsync: Response has been disposed", exception.Message);
     }
 
     [PlaywrightTest("global-fetch.spec.ts", "support global userAgent option")]

@@ -106,7 +106,6 @@ public class SelectorsRegisterTests : UpstreamBrowserTest
     }
 
     [UpstreamTest("SE-164 should handle errors")]
-    [LocalFixme("dotnet: the message is '\"dummy\" selector engine has been already registered', without the 'selectors.register: ' prefix of the call")]
     public async Task ShouldHandleErrors()
     {
         var page = await Browser.NewPageAsync(NewPageOptions());
@@ -130,7 +129,7 @@ public class SelectorsRegisterTests : UpstreamBrowserTest
         await Playwright.Selectors.RegisterAsync("duMMy", new() { Script = "(" + createDummySelector + ")()" });
 
         error = await Catch(() => Playwright.Selectors.RegisterAsync("dummy", new() { Script = "(" + createDummySelector + ")()" }));
-        Assert.That(error.Message, Is.EqualTo("selectors.register: \"dummy\" selector engine has been already registered"));
+        Assert.That(error.Message, Is.EqualTo("Selectors.RegisterAsync: \"dummy\" selector engine has been already registered"));
 
         error = await Catch(() => Playwright.Selectors.RegisterAsync("css", new() { Script = "(" + createDummySelector + ")()" }));
         Assert.That(error.Message, Does.Contain("\"css\" is a predefined selector engine"));
@@ -138,12 +137,11 @@ public class SelectorsRegisterTests : UpstreamBrowserTest
     }
 
     [UpstreamTest("SE-165 should throw \"already registered\" error when registering")]
-    [LocalFixme("dotnet: the message is '\"alreadyRegistered\" selector engine has been already registered', without the 'selectors.register: ' prefix of the call")]
     public async Task ShouldThrowAlreadyRegisteredErrorWhenRegistering()
     {
         await Playwright.Selectors.RegisterAsync("alreadyRegistered", new() { Script = "(" + createTagSelector + ")()" });
         var error = await ThrowsAsync<PlaywrightException>(() => Playwright.Selectors.RegisterAsync("alreadyRegistered", new() { Script = "(" + createTagSelector + ")()" }));
-        Assert.That(error.Message, Does.Contain("selectors.register: \"alreadyRegistered\" selector engine has been already registered"));
+        Assert.That(error.Message, Does.Contain("Selectors.RegisterAsync: \"alreadyRegistered\" selector engine has been already registered"));
     }
 
     [UpstreamTest("SE-166 should not rely on engines working from the root")]

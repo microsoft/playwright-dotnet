@@ -75,15 +75,15 @@ public class BrowserContextExposeFunctionTests : ContextTestEx
         await Context.ExposeFunctionAsync("bar", () => { });
 
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Context.ExposeFunctionAsync("foo", () => { }));
-        Assert.AreEqual("Function \"foo\" has been already registered", exception.Message);
+        Assert.AreEqual("BrowserContext.ExposeFunctionAsync: Function \"foo\" has been already registered", exception.Message);
 
         var page = await Context.NewPageAsync();
         exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => page.ExposeFunctionAsync("foo", () => { }));
-        Assert.AreEqual("Function \"foo\" has been already registered in the browser context", exception.Message);
+        Assert.AreEqual("Page.ExposeFunctionAsync: Function \"foo\" has been already registered in the browser context", exception.Message);
 
         await page.ExposeFunctionAsync("baz", () => { });
         exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Context.ExposeFunctionAsync("baz", () => { }));
-        Assert.AreEqual("Function \"baz\" has been already registered in one of the pages", exception.Message);
+        Assert.AreEqual("BrowserContext.ExposeFunctionAsync: Function \"baz\" has been already registered in one of the pages", exception.Message);
     }
 
     [PlaywrightTest("browsercontext-expose-function.spec.ts", "should be callable from-inside addInitScript")]

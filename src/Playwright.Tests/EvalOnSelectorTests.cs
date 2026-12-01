@@ -185,14 +185,14 @@ public class EvalOnSelectorTests : PageTestEx
     public async Task ShouldThrowOnMultipleStarCaptures()
     {
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvalOnSelectorAsync<string>("*css=div >> *css=span", "(e) => e.outerHTML"));
-        Assert.AreEqual("Only one of the selectors can capture using * modifier", exception.Message);
+        Assert.AreEqual("Page.EvalOnSelectorAsync: Only one of the selectors can capture using * modifier", exception.Message);
     }
 
     [PlaywrightTest("eval-on-selector.spec.ts", "should throw on malformed * capture")]
     public async Task ShouldThrowOnMalformedStarCapture()
     {
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.EvalOnSelectorAsync<string>("*=div", "(e) => e.outerHTML"));
-        Assert.AreEqual("Unknown engine \"\" while parsing selector *=div", exception.Message);
+        Assert.AreEqual("Page.EvalOnSelectorAsync: Unknown engine \"\" while parsing selector *=div", exception.Message);
     }
 
     [PlaywrightTest("eval-on-selector.spec.ts", "should work with spaces in css attributes")]

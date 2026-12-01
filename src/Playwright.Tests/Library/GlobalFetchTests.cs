@@ -542,7 +542,6 @@ public class GlobalFetchTests : UpstreamBrowserTest
     ];
 
     [UpstreamTest("FE-033 should json stringify ${type} body when content-type is application/json")]
-    [LocalFixme("dotnet: FetchAsync ignores Data = \"\" (string.IsNullOrEmpty) and posts an empty body, upstream posts '\"\"' (only for \"string (falsey)\"); dotnet: DataObject = null is 'no data': the API can not post the JSON value null and posts an empty body, upstream posts 'null' (only for \"null\")")]
     [TestCaseSource(nameof(Serialization))]
     public async Task ShouldJsonStringifyBodyWhenContentTypeIsApplicationJson(string type, object value)
     {
@@ -551,6 +550,7 @@ public class GlobalFetchTests : UpstreamBrowserTest
         foreach (var contentType in new[] { "application/json", "Application/JSON; charset=utf-8" })
         {
             // .NET: data: value is Data for a string and DataObject for any other value.
+            // DataObject = null is "no data", so the JSON value null is posted as its text.
             var (req, _) = await PromiseAll(
                 Server.WaitForRequest("/empty.html"),
                 request.PostAsync(Server.EmptyPage, new()
@@ -559,7 +559,7 @@ public class GlobalFetchTests : UpstreamBrowserTest
                     {
                         ["content-type"] = contentType,
                     },
-                    Data = value as string,
+                    Data = value == null ? "null" : value as string,
                     DataObject = value is string ? null : value,
                 }));
             var body = await req.PostBody;

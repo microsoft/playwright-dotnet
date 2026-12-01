@@ -160,7 +160,7 @@ public class BrowserContextBasicTests : BrowserTestEx
             ViewportSize = ViewportSize.NoViewport,
             DeviceScaleFactor = 3,
         }));
-        Assert.AreEqual("\"deviceScaleFactor\" option is not supported with null \"viewport\"", exception.Message);
+        Assert.AreEqual("Browser.NewContextAsync: \"deviceScaleFactor\" option is not supported with null \"viewport\"", exception.Message);
     }
 
     [PlaywrightTest("browsercontext-basic.spec.ts", "should not allow isMobile with null viewport")]
@@ -171,7 +171,7 @@ public class BrowserContextBasicTests : BrowserTestEx
             ViewportSize = ViewportSize.NoViewport,
             IsMobile = true,
         }));
-        Assert.AreEqual("\"isMobile\" option is not supported with null \"viewport\"", exception.Message);
+        Assert.AreEqual("Browser.NewContextAsync: \"isMobile\" option is not supported with null \"viewport\"", exception.Message);
     }
 
     [PlaywrightTest("browsercontext-basic.spec.ts", "close() should work for empty context")]
@@ -188,7 +188,7 @@ public class BrowserContextBasicTests : BrowserTestEx
         var waitTask = context.WaitForPageAsync();
         await context.CloseAsync();
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => waitTask);
-        Assert.AreEqual(TestConstants.TargetClosedErrorMessage, exception.Message);
+        Assert.AreEqual("BrowserContext.WaitForPageAsync: " + TestConstants.TargetClosedErrorMessage, exception.Message);
     }
 
     [PlaywrightTest("browsercontext-basic.spec.ts", "should not report frameless pages on error")]

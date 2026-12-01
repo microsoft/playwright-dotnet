@@ -399,6 +399,13 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
 - `Object.is(a, b)` is `ObjectIs(a, b)`: -0 is not 0, NaN is NaN.
 - A `float` of the API is compared with a `double`, not with a `long`: NUnit would round both
   to `float`.
+- A time since 1970 does not fit the `float` that the API has for it: `ConsoleMessage.Timestamp`
+  and `RequestTimingResult.StartTime`, in milliseconds, are up to 65536 away from the time,
+  and `Cookie.Expires`, in seconds, up to 64. The port expects the rounded value, with a
+  `// .NET:` mark: a bound that the time is compared with is a `float` too
+  (`float before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 100;`), a tolerance is
+  65536 wider, and a value that the test sets is the nearest `float` that the test needs
+  (`MathF.BitIncrement(253402300800)`).
 
 ### Errors
 
@@ -416,10 +423,14 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
   and for `expect(error.name).toBe('TimeoutError')`, `PlaywrightException` otherwise; `Error`
   is `Exception`. A target closed error is a `PlaywrightException` whose message contains
   `TargetClosedErrorMessage`. `error.stack` as a text is `error.ToString()`.
+- An `Error` that the page returns as a value (`EvaluateAsync<Exception>`) is an exception
+  whose `Message` is the stack of the error and whose `StackTrace` is null. Under a `// .NET:`
+  mark, `expect(error.message).toBe('x')` is a check of the first line of the message,
+  `Assert.That(error.Message.Split('\n')[0], Is.EqualTo("Error: x"))`, `error.stack` is
+  `error.Message`, and `error.name` is `error.Data["name"]`.
 - Compare messages as upstream does. When the .NET message differs from the one upstream
-  checks, the test gets `[LocalFixme("dotnet: ...")]`, with the .NET text in the reason. This is so
-  for the missing prefix with the name of the call (`page.click: Timeout ...`): the port shows
-  the difference, it does not hide it.
+  checks, the test gets `[LocalFixme("dotnet: ...")]`, with the .NET text in the reason: the
+  port shows the difference, it does not hide it.
 - The message of a failed `Expect` matcher has the layout of upstream, in the .NET form. The
   expected text is that form:
   - It names the .NET call. `expect(locator).not.toHaveText(expected) failed` is
@@ -433,8 +444,13 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
     several lines), the message has the values on the `Expected:` and the `Received:` lines,
     an array as `["R", "G"]` and an object as `{"a": 1}`. The port checks these lines in place
     of the lines of the diff, with a `// .NET:` mark.
-- Three parts of a message are .NET by design. The expected text has them in the .NET form,
+- Four parts of a message are .NET by design. The expected text has them in the .NET form,
   and the rest of it stays as upstream has it:
+  - The name of the call in front of the message is the .NET name, the class of the object
+    without the `I` of its interface and the method: `page.goto: Timeout 1ms exceeded.` is
+    `Page.GotoAsync: Timeout 1ms exceeded.`, `elementHandle.$eval: ` is
+    `ElementHandle.EvalOnSelectorAsync: `, `jsHandle.getProperty` is
+    `JSHandle.GetPropertyAsync`.
   - A locator is printed as C# code, in an error message, in a call log and by
     `locator.ToString()`:
 
@@ -611,7 +627,7 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
 
   | Upstream | .NET |
   |---|---|
-  | the error of a `pageerror` event, `webError.error()` | a string, the stack of the error or `name: message`: `error.message` and `error.stack` are that string, a check that fails on it gets `[LocalFixme("dotnet: ...")]`, and a statement on `error.name` is left out |
+  | the error of a `pageerror` event, `webError.error()` | a string, the stack of the error or `name: message`. `error.stack` is that string. `expect(error.message).toBe('x')` is a check of its first line, `error.Split('\n')[0]`, under a `// .NET:` mark: `Is.EqualTo("Error: x")` for an `Error`, which has `error.name` too, and `Does.EndWith("x")` for an empty name or a value that is not an `Error`, where the browsers differ. `toContain('x')` is `Does.Contain("x")` on the string. A statement on `error.name` alone is left out |
   | `page.addInitScript(fn)`, `selectors.register(name, fn)` | the text of a script, as the Node.js client sends it: `"(" + fn + ")()"` for an init script, `"(" + fn + ")(undefined)"` for a selector engine |
   | `frame.payload` of a WebSocket frame | `frame.Text` or `frame.Binary` |
   | `request.failure().errorText` | the string `request.Failure` |

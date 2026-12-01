@@ -67,6 +67,6 @@ public class FrameFrameElementTests : PageTestEx
 
         var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => frame1.FrameElementAsync());
 
-        Assert.AreEqual("Frame has been detached.", exception.Message);
+        Assert.AreEqual("Frame.FrameElementAsync: Frame has been detached.", exception.Message);
     }
 }

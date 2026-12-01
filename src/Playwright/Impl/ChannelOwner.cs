@@ -288,15 +288,26 @@ internal abstract class ChannelOwner
             }
             catch (Exception e)
             {
-                // .NET: upstream puts the name of the call in front of the message and rewrites
-                // the stack. .NET does neither, see "Errors" in docs/porting.md.
+                // .NET: "e.message = apiZone.apiName + ': ' + e.message" is a new exception with
+                // "e" as its cause, and only for an error of Playwright: an exception of another
+                // class keeps its class and its message. No "<anonymous>", the name is the one of
+                // a method of the library. The stack is not rewritten. See "Errors" in docs/porting.md.
+                var error = e;
+                if (!string.IsNullOrEmpty(apiZone.ApiName) && Errors.IsPlaywrightError(e))
+                {
+                    error = Errors.RewriteErrorMessage(e, apiZone.ApiName + ": " + e.Message);
+                }
                 if (options?.Internal != true)
                 {
-                    apiZone.Error = e;
+                    apiZone.Error = error;
                     LogApiCall($"<= {apiZone.ApiName} failed");
                     _instrumentation.OnApiCallEnd(apiZone);
                 }
-                throw;
+                if (ReferenceEquals(error, e))
+                {
+                    throw;
+                }
+                throw error;
             }
         }
         if (scope != null && dispatcher.IsCurrent)
