@@ -187,22 +187,6 @@ public class LocatorQueryTests : PageTestEx
         StringAssert.Contains(await Page.Locator("div", new() { HasTextRegex = new Regex("Foo.*", RegexOptions.Compiled) }).InnerTextAsync(), "Foobar");
     }
 
-    [PlaywrightTest("locator-query.spec.ts", "")]
-    public async Task ShouldNotEncodeUnicode()
-    {
-        await Page.GotoAsync(Server.EmptyPage);
-        ILocator[] locators = new ILocator[] {
-                Page.Locator("button", new() { HasText = "Драматург" }),
-                Page.Locator("button", new() { HasTextRegex = new Regex("Драматург") }),
-                Page.Locator("button", new() { Has = Page.Locator("text=Драматург") }),
-            };
-        foreach (var locator in locators)
-        {
-            var exception = await PlaywrightAssert.ThrowsAsync<TimeoutException>(() => locator.ClickAsync(new() { Timeout = 1_000 }));
-            StringAssert.Contains("Драматург", exception.Message);
-        }
-    }
-
     [PlaywrightTest("locator-query.spec.ts", "should support has:locator")]
     public async Task ShouldSupportHasLocator()
     {
@@ -237,21 +221,6 @@ public class LocatorQueryTests : PageTestEx
 
         await Expect(Page.Locator("div").Filter(new() { HasNotTextString = "hello" })).ToHaveCountAsync(1);
         await Expect(Page.Locator("div").Filter(new() { HasNotTextString = "foo" })).ToHaveCountAsync(2);
-    }
-
-    // See https://github.com/microsoft/playwright-dotnet/issues/3408
-    [PlaywrightTest]
-    public async Task PageLocatorShouldSupportHasNotAndHasNotText()
-    {
-        await Page.SetContentAsync("<section><div><span>hello</span></div><div><span>world</span></div></section>");
-        await Expect(Page.Locator("div", new() { HasNot = Page.Locator("span", new() { HasText = "world" }) })).ToHaveCountAsync(1);
-        await Expect(Page.Locator("div", new() { HasNot = Page.Locator("section") })).ToHaveCountAsync(2);
-        await Expect(Page.Locator("div", new() { HasNot = Page.Locator("span") })).ToHaveCountAsync(0);
-
-        await Expect(Page.Locator("div", new() { HasNotText = "hello" })).ToHaveCountAsync(1);
-        await Expect(Page.Locator("div", new() { HasNotTextString = "hello" })).ToHaveCountAsync(1);
-        await Expect(Page.Locator("div", new() { HasNotTextRegex = new Regex("HELLO", RegexOptions.IgnoreCase) })).ToHaveCountAsync(1);
-        await Expect(Page.Locator("div", new() { HasNotTextString = "foo" })).ToHaveCountAsync(2);
     }
 
     [PlaywrightTest("locator-query.spec.ts", "should support locator.and")]

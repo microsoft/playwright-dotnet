@@ -23,6 +23,7 @@
  */
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Microsoft.Playwright.Tests.Fixtures;
 
@@ -153,6 +154,46 @@ public class UpstreamBrowserTest : UpstreamPlaywrightTest
         var context = await ContextFactory(new() { RecordHarPath = harPath, RecordHarContent = options?.Content, RecordHarOmitContent = options?.OmitContent, IgnoreHTTPSErrors = true });
         var page = await context.NewPageAsync();
         return new PageWithHarResult(context, page, harPath);
+    }
+
+    /// <summary>
+    /// <c>await showTraceViewer(trace)</c> of <c>tests/config/traceViewerFixtures.ts</c>: <c>cli.js show-trace</c>
+    /// of the driver, and a page with the trace viewer that it serves.
+    /// </summary>
+    public async Task<TraceViewerPage> ShowTraceViewer(string trace, string host = null, int? port = null, bool stdin = false, string cwd = null)
+    {
+        var command = new List<string> { NodeProcess.ExecPath, NodeProcess.CliPath, "show-trace", "--port", (port ?? 0).ToString(CultureInfo.InvariantCulture) };
+        if (host != null)
+        {
+            command.AddRange(["--host", host]);
+        }
+        if (stdin)
+        {
+            command.Add("--stdin");
+        }
+        if (trace != null)
+        {
+            command.Add(trace);
+        }
+        var cp = ChildProcess(new() { Command = command, Cwd = cwd });
+        await cp.WaitForOutput("Listening on");
+        // Upstream opens the trace viewer in a Chromium of its own, also when the run tests another browser.
+        // A .NET run has only the browser that it tests, so the viewer is a page of that browser.
+        var page = await Browser.NewPageAsync();
+        var url = Regex.Match(cp.Output, @"Listening on (http://[^\s]+)").Groups[1].Value;
+        await page.GotoAsync(url);
+        return new TraceViewerPage(page, cp);
+    }
+
+    /// <summary><c>await runAndTrace(async () => { ... })</c>: the trace of the body, in the trace viewer.</summary>
+    public async Task<TraceViewerPage> RunAndTrace(Func<Task> body, TracingStartOptions optsOverrides = null)
+    {
+        var context = await ContextFixture();
+        var traceFile = Info.OutputPath("trace.zip");
+        await context.Tracing.StartAsync(Utils.MergeOptions(optsOverrides == null ? new TracingStartOptions() : new TracingStartOptions(optsOverrides), new TracingStartOptions { Snapshots = true, Screenshots = true, Sources = true }));
+        await body();
+        await context.Tracing.StopAsync(new() { Path = traceFile });
+        return await ShowTraceViewer(traceFile);
     }
 
     [SetUp]

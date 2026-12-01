@@ -99,24 +99,6 @@ public class BrowserContextNetworkEventTests : BrowserTestEx
     }
 
     /// <playwright-file>browsercontext-network-event.spec.ts</playwright-file>
-    /// <playwright-it>BrowserContext.Events.RequestFinished</playwright-it>
-    [PlaywrightTest("browsercontext-network-event.spec.ts", "BrowserContext.Events.RequestFinished")]
-    public async Task BrowserContextEventsRequestfinished()
-    {
-        await using var context = await Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-
-        var request = await page.RunAndWaitForRequestFinishedAsync(() => page.GotoAsync(Server.EmptyPage));
-        Assert.AreEqual(Server.EmptyPage, request.Url);
-
-        var response = await request.ResponseAsync();
-        Assert.NotNull(response);
-        Assert.NotNull(request.Frame);
-        Assert.AreEqual(Server.EmptyPage, request.Frame.Url);
-        Assert.IsNull(request.Failure);
-    }
-
-    /// <playwright-file>browsercontext-network-event.spec.ts</playwright-file>
     /// <playwright-it>should fire events in proper order</playwright-it>
     [PlaywrightTest("browsercontext-network-event.spec.ts", "should fire events in proper order")]
     public async Task ShouldFireEventsInProperOrder()

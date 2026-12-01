@@ -18,6 +18,7 @@
 using System.Text.RegularExpressions;
 using System.Web;
 using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Assertions;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.Page;
@@ -174,6 +175,39 @@ public class PageWaitForNavigationTests : UpstreamPageTest
             Page.ClickAsync("a#forward"));
         Assert.That(forwardResponse, Is.Null);
         Assert.That(Page.Url, Is.EqualTo(Server.Prefix + "/second.html"));
+    }
+
+    [UpstreamTest("WA-104 should work when subframe issues window.stop()")]
+    public async Task ShouldWorkWhenSubframeIssuesWindowStop()
+    {
+        Info.Fixme(BrowserName == "webkit", "WebKit issues load event in some cases, but not always");
+
+        Server.SetRoute("/frames/style.css", (req, res) => { });
+        var done = false;
+        async Task Then()
+        {
+            await Page.GotoAsync(Server.Prefix + "/frames/one-frame.html");
+            done = true;
+        }
+        IgnoreErrors(Then());
+        // .NET: upstream subscribes to framenavigated after it awaited frameattached. Here the driver
+        // thread can raise framenavigated of the frame before the test gets to subscribe, so both
+        // handlers are added before the await, and the first one keeps the frame.
+        IFrame frame = null;
+        var navigated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Page.FrameAttached += (_, f) => frame ??= f;
+        Page.FrameNavigated += (_, f) =>
+        {
+            if (f == frame)
+            {
+                navigated.TrySetResult();
+            }
+        };
+        await navigated.Task;
+        await frame.EvaluateAsync("() => window.stop()");
+        // .NET: expect(done).toBe(true) upstream. The code after the await of goto runs on the thread
+        // pool, not before the reply of evaluate as in JavaScript, so the test gives it a moment.
+        await Expect(() => Assert.That(done, Is.True)).ToPassAsync(new() { Timeout = 5000 });
     }
 
     [UpstreamTest("WA-105 should work with url match")]

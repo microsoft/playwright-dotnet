@@ -16,6 +16,7 @@
  */
 
 using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.Library;
 
@@ -168,6 +169,27 @@ public class WebSocketTests : UpstreamPageTest
   }", Server.Host);
         var message = await result.Task;
         Assert.That(message, Does.Contain(Channel?.Contains("msedge") == true ? "" : ": 400"));
+    }
+
+    [UpstreamTest("WS-008 should not have stray error events")]
+    public async Task ShouldNotHaveStrayErrorEvents()
+    {
+        Server.SendOnWebSocketConnection("incoming");
+        string error = null;
+        Page.WebSocket += (_, ws) => ws.SocketError += (_, e) => error = e;
+        Task<IWebSocketFrame> frameReceived = null;
+        async Task Then()
+        {
+            await OnceThen<IWebSocket>(h => Page.WebSocket += h, h => Page.WebSocket -= h, ws => frameReceived = Once<IWebSocketFrame>(h => ws.FrameReceived += h, h => ws.FrameReceived -= h));
+            await frameReceived;
+        }
+        await PromiseAll(
+            Then(),
+            Page.EvaluateAsync(@"host => {
+      window.ws = new WebSocket('ws://' + host + '/ws');
+    }", Server.Host));
+        await Page.EvaluateAsync("window.ws.close()");
+        Assert.That(error, Is.Null.Or.Empty);
     }
 
     [UpstreamTest("WS-011 should not tear down the page when a WebSocket is opened inside a worker")]

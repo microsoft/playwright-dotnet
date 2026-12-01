@@ -172,8 +172,10 @@ public class UpstreamPlaywrightTest : WorkerAwareTest
         SocksPort = servers.SocksPort;
 
         var method = test.Method.MethodInfo;
+        // A [DotNetTest] has no title and no identifier.
         var attribute = method.GetCustomAttribute<UpstreamTestAttribute>(false);
-        Info = new TestInfo(attribute.Title, attribute.Id, UpstreamRegistry.Find(attribute.Id)?.File, test.Name, retry, WorkerIndex, servers.ParallelIndex);
+        var className = GetType().FullName.Replace("Microsoft.Playwright.Tests.", string.Empty);
+        Info = new TestInfo(attribute?.Title ?? test.Name, attribute?.Id, UpstreamRegistry.Find(attribute?.Id)?.File, className, test.Name, retry, WorkerIndex, servers.ParallelIndex);
 
         // expect: { timeout: 10000 } upstream.
         Microsoft.Playwright.Assertions.SetDefaultExpectTimeout(Env.ExpectTimeout);

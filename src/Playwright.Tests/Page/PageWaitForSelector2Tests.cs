@@ -236,6 +236,25 @@ public class PageWaitForSelector2Tests : UpstreamPageTest
         Assert.That(await Page.EvaluateAsync<string>("x => x.textContent", await waitForSelector), Is.EqualTo("anything"));
     }
 
+    [UpstreamTest("WA-057 should have correct stack trace for timeout")]
+    public async Task ShouldHaveCorrectStackTraceForTimeout()
+    {
+        Exception error = null;
+        // .NET: a try and a catch in the test, not Catch(): a .NET stack trace ends where the exception
+        // is caught.
+        try
+        {
+            await Page.WaitForSelectorAsync(".zombo", new() { Timeout = 10 });
+        }
+        catch (Exception e)
+        {
+            error = e;
+        }
+        // .NET: 'wait-for-selector' upstream, the name of the test file: a .NET stack trace has the name
+        // of the test class.
+        Assert.That(error.ToString(), Does.Contain(nameof(PageWaitForSelector2Tests)));
+    }
+
     [UpstreamTest("WA-062 should support >> selector syntax")]
     public async Task ShouldSupportSelectorSyntax()
     {

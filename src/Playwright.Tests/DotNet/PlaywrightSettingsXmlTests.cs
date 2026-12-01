@@ -24,8 +24,9 @@
 
 using System.Xml;
 using Microsoft.Playwright.TestAdapter;
+using Microsoft.Playwright.Tests.Fixtures;
 
-namespace Microsoft.Playwright.Tests;
+namespace Microsoft.Playwright.Tests.DotNet;
 
 /// <summary>
 /// The parser of the Playwright section of a .runsettings file. These tests give it the XML
@@ -40,7 +41,7 @@ public class PlaywrightSettingsXmlTests
         return new PlaywrightSettingsXml(reader);
     }
 
-    [Test]
+    [DotNetTest]
     public void ShouldParseTheShorthandWithSingleQuotes()
     {
         var settings = Parse(@"
@@ -52,11 +53,11 @@ public class PlaywrightSettingsXmlTests
                 <ExtraHTTPHeaders>{'X-Owner': 'me'}</ExtraHTTPHeaders>
               </ContextOptions>
             </Playwright>");
-        Assert.AreEqual(new[] { "--first", "--second" }, settings.LaunchOptions.Args);
-        Assert.AreEqual("me", settings.ContextOptions.ExtraHTTPHeaders.Single(header => header.Key == "X-Owner").Value);
+        Assert.That(settings.LaunchOptions.Args, Is.EqualTo(new[] { "--first", "--second" }));
+        Assert.That(settings.ContextOptions.ExtraHTTPHeaders.Single(header => header.Key == "X-Owner").Value, Is.EqualTo("me"));
     }
 
-    [Test]
+    [DotNetTest]
     public void ShouldKeepApostrophesInJsonValues()
     {
         var settings = Parse(@"
@@ -68,21 +69,21 @@ public class PlaywrightSettingsXmlTests
                 <ExtraHTTPHeaders>{""X-Owner"": ""O'Brien""}</ExtraHTTPHeaders>
               </ContextOptions>
             </Playwright>");
-        Assert.AreEqual(new[] { "--user-agent=Bob's bot" }, settings.LaunchOptions.Args);
-        Assert.AreEqual("O'Brien", settings.ContextOptions.ExtraHTTPHeaders.Single(header => header.Key == "X-Owner").Value);
+        Assert.That(settings.LaunchOptions.Args, Is.EqualTo(new[] { "--user-agent=Bob's bot" }));
+        Assert.That(settings.ContextOptions.ExtraHTTPHeaders.Single(header => header.Key == "X-Owner").Value, Is.EqualTo("O'Brien"));
     }
 
-    [Test]
+    [DotNetTest]
     public void ShouldAcceptEnumValuesByTheirCSharpName()
     {
-        Assert.AreEqual(ColorScheme.Dark, Parse("<Playwright><ContextOptions><ColorScheme>dark</ColorScheme></ContextOptions></Playwright>").ContextOptions.ColorScheme);
-        Assert.AreEqual(ColorScheme.Dark, Parse("<Playwright><ContextOptions><ColorScheme>Dark</ColorScheme></ContextOptions></Playwright>").ContextOptions.ColorScheme);
-        Assert.AreEqual(ColorScheme.NoPreference, Parse("<Playwright><ContextOptions><ColorScheme>no-preference</ColorScheme></ContextOptions></Playwright>").ContextOptions.ColorScheme);
-        Assert.AreEqual(ColorScheme.NoPreference, Parse("<Playwright><ContextOptions><ColorScheme>nopreference</ColorScheme></ContextOptions></Playwright>").ContextOptions.ColorScheme);
+        Assert.That(Parse("<Playwright><ContextOptions><ColorScheme>dark</ColorScheme></ContextOptions></Playwright>").ContextOptions.ColorScheme, Is.EqualTo(ColorScheme.Dark));
+        Assert.That(Parse("<Playwright><ContextOptions><ColorScheme>Dark</ColorScheme></ContextOptions></Playwright>").ContextOptions.ColorScheme, Is.EqualTo(ColorScheme.Dark));
+        Assert.That(Parse("<Playwright><ContextOptions><ColorScheme>no-preference</ColorScheme></ContextOptions></Playwright>").ContextOptions.ColorScheme, Is.EqualTo(ColorScheme.NoPreference));
+        Assert.That(Parse("<Playwright><ContextOptions><ColorScheme>nopreference</ColorScheme></ContextOptions></Playwright>").ContextOptions.ColorScheme, Is.EqualTo(ColorScheme.NoPreference));
         Assert.Throws<ArgumentException>(() => Parse("<Playwright><ContextOptions><ColorScheme>purple</ColorScheme></ContextOptions></Playwright>"));
     }
 
-    [Test]
+    [DotNetTest]
     public void ShouldNotReadTheChildrenOfAnUnknownElementAsSettings()
     {
         // No whitespace between the elements, so that skipping one element too far would show.
@@ -93,10 +94,10 @@ public class PlaywrightSettingsXmlTests
             "<LaunchOptions><Unknown><Channel>msedge</Channel></Unknown><Headless>false</Headless><Empty/><SlowMo>100</SlowMo></LaunchOptions>" +
             "<ExpectTimeout>2000</ExpectTimeout>" +
             "</Playwright>");
-        Assert.AreEqual("firefox", settings.BrowserName);
-        Assert.AreEqual(2000, settings.ExpectTimeout);
-        Assert.Null(settings.LaunchOptions.Channel);
-        Assert.AreEqual(false, settings.LaunchOptions.Headless);
-        Assert.AreEqual(100, settings.LaunchOptions.SlowMo);
+        Assert.That(settings.BrowserName, Is.EqualTo("firefox"));
+        Assert.That(settings.ExpectTimeout, Is.EqualTo(2000));
+        Assert.That(settings.LaunchOptions.Channel, Is.Null);
+        Assert.That(settings.LaunchOptions.Headless, Is.EqualTo(false));
+        Assert.That(settings.LaunchOptions.SlowMo, Is.EqualTo(100));
     }
 }

@@ -198,6 +198,19 @@ public class PageEventConsoleTests : UpstreamPageTest
         Assert.That(message.Type, Is.EqualTo("error"));
     }
 
+    [UpstreamTest("CM-009 should have location for console API calls")]
+    public async Task ShouldHaveLocationForConsoleAPICalls()
+    {
+        await Page.GotoAsync(Server.EmptyPage);
+        var (message, _) = await PromiseAll(
+            Page.WaitForConsoleMessageAsync(new() { Predicate = m => m.Text.StartsWith("here:", StringComparison.Ordinal) }),
+            Page.GotoAsync(Server.Prefix + "/consolelog.html"));
+        Assert.That(message.Type, Is.EqualTo("log"));
+        // Engines have different column notion.
+        // .NET: Location is a string, "url:line:column", where upstream has an object with url, line and lineNumber.
+        Assert.That(message.Location, Does.StartWith(Server.Prefix + "/consolelog.html:7:"));
+    }
+
     [UpstreamTest("CM-010 should not throw when there are console messages in detached iframes")]
     public async Task ShouldNotThrowWhenThereAreConsoleMessagesInDetachedIframes()
     {

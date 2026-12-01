@@ -122,24 +122,4 @@ public class BrowserContextViewportTests : PageTestEx
         Assert.True(await page.EvaluateAsync<bool?>("() => matchMedia('(device-width: 750px)').matches"));
         await TestUtils.VerifyViewportAsync(page, 375, 667);
     }
-
-    [PlaywrightTest("browsercontext-viewport.spec.ts", "should ignore screensize when viewport is null")]
-    [Skip(SkipAttribute.Targets.Firefox)]
-    public async Task ShouldIgnoreScreensizeWhenViewportIsNull()
-    {
-        await using var context = await Browser.NewContextAsync(new()
-        {
-            ScreenSize = new ScreenSize()
-            {
-                Width = 750,
-                Height = 1334,
-            },
-            ViewportSize = ViewportSize.NoViewport
-        });
-
-        var page = await context.NewPageAsync();
-        Assert.False(await page.EvaluateAsync<bool?>("() => matchMedia('(device-height: 1334px)').matches"));
-        Assert.False(await page.EvaluateAsync<bool?>("() => matchMedia('(device-width: 750px)').matches"));
-        Assert.IsNull(page.ViewportSize);
-    }
 }

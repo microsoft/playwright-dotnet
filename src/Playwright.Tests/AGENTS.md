@@ -232,6 +232,7 @@ no parameters for them.
 | `startRemoteServer(kind, options)` | `await StartRemoteServer("launchServer", new() { ... })`; `remoteServer.WsEndpoint()`, `Close()`, `Out(key)`, `Child().Id`, `ChildExitCode()` |
 | `childProcess(params)`, `waitForPort(port)` | `ChildProcess(new() { ... })`, `await WaitForPort(port)` (`TestChildProcess.cs`) |
 | `pageWithHar(options)` | `await PageWithHar(new() { ... })`: `Page`, `Context`, `GetLog()` (a `JsonElement`), `GetZip()` |
+| `showTraceViewer(trace)`, `runAndTrace(body)` | `await ShowTraceViewer(trace)`, `await RunAndTrace(async () => { ... })`: a `TraceViewerPage` (`Fixtures/TraceViewerPage.cs`) with `ActionTitles`, `SelectAction(title)`, `ExpandAction(title)`, `ShowSourceTab()`, `SourceCodeTab`, ...; the viewer opens in the browser of the run, not in a Chromium of its own |
 | `toImpl` | not available: a test that uses it is not ported; one that only destructures it is ported; a fixture of the file that uses it for some browsers only skips its tests in these browsers (section 3) |
 | `process.execPath`, `process.kill(pid, signal)` | `NodeProcess.ExecPath` (the Node.js of the driver), `NodeProcess.Kill(pid, signal)` |
 | `process.env.X` (read) | `Environment.GetEnvironmentVariable("X")` |
@@ -524,9 +525,18 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
   - A test that awaits one event and only then starts to wait for an event that follows at
     once (`const ws = await page.waitForEvent('websocket'); await ws.waitForEvent('framereceived')`),
     or that starts the action first and the wait for its event second, can miss the event,
-    sometimes or always. When you have shown that this is why a faithful port fails, the test
-    is not ported, with the reason `dotnet: race: <event> can come before the test subscribes
-    to it`. Do not move the subscription to make it pass.
+    sometimes or always. When you have shown that this is why a faithful port fails, the port
+    subscribes or starts the wait before the point where .NET loses the race, under a `// .NET:`
+    mark that says what upstream does there and why it does not hold in .NET (`WA-104`). Move
+    nothing else. This is for a race that the threads of .NET make. When the client itself is
+    late, because it sends a message after the point where the Node.js client sends it
+    (`BC-032`: the subscription to the console events), the port stays as upstream and gets
+    `[LocalFixme("dotnet: ...")]`: it is a bug of the client to fix. Only when no order of the calls wins the race is the test not
+    ported, with the reason `dotnet: race: <event> can come before the test subscribes to it`.
+  - A value that upstream reads right after a reply, and that the code after another `await`
+    sets (`page.goto(url).then(() => done = true)`, then `expect(done).toBe(true)`), is set
+    on the thread pool in .NET, a moment after the reply. The port waits for it with
+    `Expect(() => ...).ToPassAsync()`, under a mark.
 - `page.on('request', request => ...)` is `page.Request += (_, request) => ...`; `page.off` is
   `-=` with the same handler variable; `page.once('x', handler)` is a handler that removes
   itself first. `async route => { await route.fulfill(...) }` is
@@ -676,8 +686,8 @@ what upstream does.
 
 `src/Playwright.Tests/upstream_not_ported.txt` lists the upstream tests that the port does not
 have, with the reason. One rule per line: a selector, then the reason. A selector is a test
-identifier (`CH-017`), a subsystem code (`CG`), or an upstream file glob without `.spec.ts`
-(`library/unit/*`). `UpstreamRegistryTests` fails on a rule that matches no test, and on a test
+identifier (`CH-017`), a range of them (`TV-005..TV-065`), a subsystem code (`CG`), or an
+upstream file glob without `.spec.ts` (`library/unit/*`). `UpstreamRegistryTests` fails on a rule that matches no test, and on a test
 that is ported and also matches a rule.
 
 A test is not ported when it can not exist in .NET: an API, an option or a value that .NET
@@ -685,6 +695,14 @@ does not have, Node.js client internals such as `toImpl` and the `__testHook...`
 tools that run in the driver, `@playwright/test` features, a race that only the .NET
 threading makes (section 4). Nothing else is left out. Say in the reason what is missing,
 precisely: `The exposeFunctions option of evaluate() is not in the .NET API.`
+
+A test that needs something .NET does not have is still ported when it has a point with what
+.NET has in its place: the one null for `undefined`, the string of `ConsoleMessage.Location`,
+an internal call of the client for a call that the API can not make, a wait that is started
+before the action where the .NET threads would lose a race. The port does what .NET can do, and
+a `// .NET:` mark on the line before the difference says what upstream has there and why .NET
+differs. The same holds for one statement of a test: only what can not be said in .NET at all
+is left out. `EV-013`, `NA-033` and `WA-104` are such ports.
 
 A reason that starts with `TODO harness:` names a test utility that the harness does not have
 yet; such a test is ported once it does. A test that would end the test process (a stack
@@ -711,8 +729,10 @@ fails. A marked test does not run.
 - `TestInfo.cs`: `testInfo`, the `Info` of a test, with the calls on `test` too (`test.skip()`,
   `test.step()`).
 - `LocalFixmeAttribute.cs`: `[LocalFixme]` (the top of this document).
-- `UpstreamTestAttribute.cs`: the test attribute. It has the timeout of the test, which
-  `Info.Slow()` and `Info.SetTimeout()` change, and the retries on CI.
+- `HarnessTestAttribute.cs`: the base of the test attributes. It has the timeout of the test,
+  which `Info.Slow()` and `Info.SetTimeout()` change, and the retries on CI.
+  `UpstreamTestAttribute.cs` is the attribute of a port, and `DotNetTestAttribute.cs` the one of
+  a test that the registry does not have (section 9).
 - A worker of `Microsoft.Playwright.NUnit` (`WorkerAwareTest`) has the driver, the browser and
   the servers. It runs one test at a time, goes on to the next test after a pass, and is
   closed after a failure or a timeout; the contexts that a test leaves open in its browser are
@@ -755,3 +775,30 @@ BROWSER=chromium dotnet test ./src/Playwright.Tests/Playwright.Tests.csproj -c D
 - Run a port in the three browsers before you call it done. Mouse, focus and popup tests can
   fail in WebKit when the screen is locked or the machine is busy: check with the Node.js
   client before you judge.
+
+## 9. Tests that upstream does not have
+
+`src/Playwright.Tests/DotNet/` has the tests on this harness that are not ports: a test that
+only .NET has, and a test that upstream has outside of `tests/page` and `tests/library`
+(`tests/playwright-test/expect-to-pass.spec.ts`), which the registry does not list. They are
+not in `Page/` or `Library/`, and the rules of a line-by-line port do not bind them.
+
+Add one when the port of the client differs from upstream in a way that matters to a .NET
+caller and that no upstream test can show: section 15 of `docs/porting.md` lists such
+differences. A regression test for a bug that only the port has is one of them too.
+
+- The class is in the namespace `Microsoft.Playwright.Tests.DotNet`, in a file named as the
+  port of the upstream file that owns the feature: a test of `page.fill()` is in
+  `DotNet/PageFillTests.cs`. It derives from `UpstreamPageTest` or `UpstreamBrowserTest` and
+  uses the fixtures and the helpers of sections 2 to 4, not the helpers of the old tests.
+- The test has `[DotNetTest]` in place of `[UpstreamTest]`, without a title: the name of the
+  method says what it tests. `UpstreamRegistryTests` checks the namespace.
+- A test of the library that needs no driver, no browser and no server (`DispatcherTests.cs`,
+  `ProtocolValidatorTests.cs`) is a class without a base class. `[DotNetTest]` gives it the
+  timeout and the retries all the same.
+- A check that the old harness made for every test is a part of the test here: a test that
+  must leave no exception of a task unobserved subscribes to
+  `TaskScheduler.UnobservedTaskException` and collects the garbage itself, as
+  `ShouldNotThrowOnConcurrentRequest` in `BrowsercontextRouteTests.cs` does.
+- A regression test has `// See <url>` on the line above the attribute.
+- `--filter "FullyQualifiedName~Microsoft.Playwright.Tests.DotNet."` runs them.

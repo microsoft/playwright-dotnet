@@ -196,7 +196,7 @@ to add to an upstream body:
 - **A connection made by `BrowserType.ConnectAsync` shares the dispatcher** of the connection
   that owns its pipe: `new Connection(localUtils, parentConnection._instrumentation, parentConnection.Dispatcher)`
   in `Connect.cs`.
-- `ThreadingModelTests.cs` and `DispatcherTests.cs` pin all of this. Run them after a change
+- `DotNet/ThreadingModelTests.cs` and `DotNet/DispatcherTests.cs` pin all of this. Run them after a change
   to the base classes.
 
 ## 5. Promises and tasks
@@ -619,6 +619,22 @@ they are part of the client: `Assertions.Expect(...)` in `API/Assertions.cs`, an
 `src/Playwright.Tests/AGENTS.md` has the rules of the test ports, and its section 4 lists how
 a statement of an upstream test reads in .NET. The same table tells the port of the client
 what a .NET caller expects.
+
+The upstream tests cover what the port has in common with upstream. When the port does
+something of its own that a .NET caller can see, and that matters, no upstream test covers it:
+add a test to `src/Playwright.Tests/DotNet/`, in the same change. Section 9 of
+`src/Playwright.Tests/AGENTS.md` has the rules of these tests. Such a difference is:
+
+- an overload, an option or a member that only the .NET API has: the twin of
+  `EvaluateAsync<T>` without the type argument, `StorageStatePath` next to `StorageState`;
+- a .NET value that crosses to the page or comes back from it: a `Guid`, a dictionary, a
+  class of the caller;
+- the thread that user code runs on, and what it may do there (section 4);
+- the class of an exception, or a check of the arguments that upstream leaves to TypeScript;
+- code that has no upstream file: the dispatcher, the transport, the driver process.
+
+A plain rename, or a difference that a ported test already shows through a `// .NET:` mark,
+needs no test of its own.
 
 Run the test classes of the file that changed, with `--filter`, and `ThreadingModelTests` and
 `DispatcherTests` after a change to the base classes. The whole suite is for the point where

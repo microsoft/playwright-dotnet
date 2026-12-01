@@ -541,6 +541,45 @@ public class PageGotoTests : UpstreamPageTest
         Assert.That(error, Is.InstanceOf<TimeoutException>());
     }
 
+    [UpstreamTest("NA-033 should fail when exceeding default maximum timeout")]
+    public async Task ShouldFailWhenExceedingDefaultMaximumTimeout()
+    {
+        Info.Skip(IsAndroid || IsElectron, "No context per test");
+
+        // Hang for request to the empty.html
+        Server.SetRoute("/empty.html", (req, res) => { });
+        Exception error = null;
+        // Undo what harness did.
+        // .NET: page.context().setDefaultNavigationTimeout(undefined) upstream. SetDefaultNavigationTimeout(float)
+        // of the API can not unset a timeout, so this is the call of the client under it.
+        ((Microsoft.Playwright.Impl.BrowserContext)Page.Context)._timeoutSettings.SetDefaultNavigationTimeout(null);
+        Page.Context.SetDefaultTimeout(2);
+        Page.SetDefaultTimeout(1);
+        error = await Catch(() => Page.GotoAsync(Server.Prefix + "/empty.html"));
+        Assert.That(error.Message, Does.Contain("Timeout 1ms exceeded."));
+        Assert.That(error.Message, Does.Contain(Server.Prefix + "/empty.html"));
+        Assert.That(error, Is.InstanceOf<TimeoutException>());
+    }
+
+    [UpstreamTest("NA-034 should fail when exceeding browser context timeout")]
+    public async Task ShouldFailWhenExceedingBrowserContextTimeout()
+    {
+        Info.Skip(IsAndroid || IsElectron, "No context per test");
+
+        // Hang for request to the empty.html
+        Server.SetRoute("/empty.html", (req, res) => { });
+        Exception error = null;
+        // Undo what harness did.
+        // .NET: page.context().setDefaultNavigationTimeout(undefined) upstream. SetDefaultNavigationTimeout(float)
+        // of the API can not unset a timeout, so this is the call of the client under it.
+        ((Microsoft.Playwright.Impl.BrowserContext)Page.Context)._timeoutSettings.SetDefaultNavigationTimeout(null);
+        Page.Context.SetDefaultTimeout(2);
+        error = await Catch(() => Page.GotoAsync(Server.Prefix + "/empty.html"));
+        Assert.That(error.Message, Does.Contain("Timeout 2ms exceeded."));
+        Assert.That(error.Message, Does.Contain(Server.Prefix + "/empty.html"));
+        Assert.That(error, Is.InstanceOf<TimeoutException>());
+    }
+
     [UpstreamTest("NA-035 should prioritize default navigation timeout over default timeout")]
     public async Task ShouldPrioritizeDefaultNavigationTimeoutOverDefaultTimeout()
     {

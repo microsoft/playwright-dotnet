@@ -180,14 +180,4 @@ public class WebMCPTests : PlaywrightTestEx
         var exception = await PlaywrightAssert.ThrowsAsync<TimeoutException>(() => Page.Webmcp.CallToolAsync<JsonElement>("stuck", new { }, new() { Timeout = 500 }));
         StringAssert.Contains("Timeout 500ms exceeded", exception.Message);
     }
-
-    [PlaywrightTest]
-    public async Task ShouldReturnJsonElementWithoutTypeArgument()
-    {
-        Serve("/webmcp.html", RegisterScript(AddTool));
-        await Page.GotoAsync(Server.Prefix + "/webmcp.html");
-
-        var result = await Page.Webmcp.CallToolAsync("add", new { a = 2, b = 40 });
-        Assert.AreEqual("42", TextContent(result.Value));
-    }
 }

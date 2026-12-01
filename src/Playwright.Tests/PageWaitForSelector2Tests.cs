@@ -145,21 +145,6 @@ public class PageWaitForSelector2Tests : PageTestEx
         Assert.AreEqual("anything", await Page.EvaluateAsync<string>("x => x.textContent", await waitForSelector));
     }
 
-    [PlaywrightTest("page-wait-for-selector-2.spec.ts", "should have correct stack trace for timeout")]
-    public async Task ShouldHaveCorrectStackTraceForTimeout()
-    {
-        Exception exception = null;
-        try
-        {
-            await Page.WaitForSelectorAsync(".zombo", new() { Timeout = 10 });
-        }
-        catch (Exception e)
-        {
-            exception = e;
-        }
-        StringAssert.Contains("WaitForSelector2Tests", exception.ToString());
-    }
-
     [PlaywrightTest("page-wait-for-selector-2.spec.ts", "should support >> selector syntax")]
     public async Task ShouldSupportSelectorSyntax()
     {

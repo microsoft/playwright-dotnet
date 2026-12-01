@@ -33,14 +33,6 @@ public class PageWaitForRequestFinishedTests : PageTestEx
             () => Page.WaitForRequestFinishedAsync(new() { Predicate = _ => false, Timeout = 1, }));
     }
 
-    [PlaywrightTest("page-wait-for-response.spec.ts", "should respect default timeout")]
-    public Task ShouldRespectDefaultTimeout()
-    {
-        Page.SetDefaultTimeout(1);
-        return PlaywrightAssert.ThrowsAsync<TimeoutException>(
-            () => Page.WaitForRequestFinishedAsync(new() { Predicate = _ => false }));
-    }
-
     [PlaywrightTest("page-wait-for-response.spec.ts", "should work with predicate")]
     public async Task ShouldWorkWithPredicate()
     {

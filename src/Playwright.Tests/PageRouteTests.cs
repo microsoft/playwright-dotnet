@@ -269,18 +269,6 @@ public class PageRouteTests : PageTestEx
         Assert.AreEqual(1, failedRequests);
     }
 
-    [PlaywrightTest("page-route.spec.ts", "should honour leading inline regex flags")]
-    public async Task ShouldHonourLeadingInlineRegexFlags()
-    {
-        await Page.RouteAsync(new Regex(@"(?i).+\.CSS$"), (route) => route.AbortAsync());
-
-        int failedRequests = 0;
-        Page.RequestFailed += (_, _) => ++failedRequests;
-        var response = await Page.GotoAsync(Server.Prefix + "/one-style.html");
-        Assert.True(response.Ok);
-        Assert.AreEqual(1, failedRequests);
-    }
-
     [PlaywrightTest("page-route.spec.ts", "should be abortable with custom error codes")]
     public async Task ShouldBeAbortableWithCustomErrorCodes()
     {
@@ -781,28 +769,5 @@ public class PageRouteTests : PageTestEx
         intercepted.Clear();
         await Page.GotoAsync(Server.EmptyPage);
         Assert.AreEqual(new List<string>() { "second" }, intercepted);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldThrowInvalidOperationExceptionWhenARouteIsHandledTwice()
-    {
-        var tcs = new TaskCompletionSource<Exception>();
-        await Page.RouteAsync("**/*", async route =>
-        {
-            await route.ContinueAsync();
-            try
-            {
-                await route.ContinueAsync();
-                tcs.TrySetResult(null);
-            }
-            catch (Exception e)
-            {
-                tcs.TrySetResult(e);
-            }
-        });
-        await Page.GotoAsync(Server.EmptyPage);
-        var exception = await tcs.Task;
-        Assert.IsInstanceOf<InvalidOperationException>(exception);
-        Assert.AreEqual("Route is already handled!", exception.Message);
     }
 }

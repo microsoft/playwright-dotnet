@@ -536,48 +536,6 @@ public class GlobalFetchTests : PlaywrightTestEx
         await request.DisposeAsync();
     }
 
-    [PlaywrightTest("global-fetch.spec.ts", "should not modify request method in options")]
-    public async Task ShouldNotModifyRequestMethodInOptions()
-    {
-        var request = await Playwright.APIRequest.NewContextAsync();
-        Server.SetRoute("/echo", (ctx) =>
-        {
-            ctx.Response.StatusCode = 200;
-            return ctx.Response.WriteAsync(ctx.Request.Method);
-        });
-        var options = new APIRequestContextOptions();
-        {
-            var response = await request.FetchAsync(Server.Prefix + "/echo", options);
-            await Expect(response).ToBeOKAsync();
-            Assert.AreEqual("GET", await response.TextAsync());
-            Assert.IsNull(options.Method);
-        }
-        {
-            var response = await request.DeleteAsync(Server.Prefix + "/echo", options);
-            await Expect(response).ToBeOKAsync();
-            Assert.AreEqual("DELETE", await response.TextAsync());
-            Assert.IsNull(options.Method);
-        }
-        {
-            var response = await request.PutAsync(Server.Prefix + "/echo", options);
-            await Expect(response).ToBeOKAsync();
-            Assert.AreEqual("PUT", await response.TextAsync());
-            Assert.IsNull(options.Method);
-        }
-        await request.DisposeAsync();
-    }
-
-    [PlaywrightTest("global-fetch.spec.ts", "should serialize null values in JSON")]
-    public async Task ShouldSerializeNullValuesInJSON()
-    {
-        var request = await Playwright.APIRequest.NewContextAsync();
-        Server.SetRoute("/echo", ctx => ctx.Request.Body.CopyToAsync(ctx.Response.Body));
-        var response = await request.PostAsync(Server.Prefix + "/echo", new() { DataObject = new { foo = (object)null } });
-        await Expect(response).ToBeOKAsync();
-        Assert.AreEqual("{\"foo\":null}", await response.TextAsync());
-        await request.DisposeAsync();
-    }
-
     [PlaywrightTest("global-fetch.spec.ts", "should throw when failOnStatusCode is set to true inside APIRequest context options")]
     public async Task ShouldThrowWhenFailOnStatusCodeIsSet()
     {
@@ -735,25 +693,6 @@ public class GlobalFetchTests : PlaywrightTestEx
 
         await request.ClearCookiesAsync(new() { NameRegex = new Regex("^sess") });
         Assert.IsEmpty(await ValuesAsync());
-        await request.DisposeAsync();
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldSerializeDataObjectInCamelCaseWithEnumsAsStrings()
-    {
-        var request = await Playwright.APIRequest.NewContextAsync();
-        Server.SetRoute("/echo", ctx => ctx.Request.Body.CopyToAsync(ctx.Response.Body));
-        var response = await request.PostAsync(Server.Prefix + "/echo", new() { DataObject = new { FirstName = "John", Scheme = ColorScheme.NoPreference, Nested = new { Media = (Media?)Media.Print } } });
-        Assert.AreEqual("{\"firstName\":\"John\",\"scheme\":\"no-preference\",\"nested\":{\"media\":\"print\"}}", await response.TextAsync());
-        await request.DisposeAsync();
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldThrowWhenTwoKindsOfDataAreSet()
-    {
-        var request = await Playwright.APIRequest.NewContextAsync();
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => request.PostAsync(Server.EmptyPage, new() { DataByte = new byte[] { 1 }, DataObject = new { a = 1 } }));
-        StringAssert.Contains("Only one of 'Data', 'Form' or 'Multipart' can be specified", exception.Message);
         await request.DisposeAsync();
     }
 }

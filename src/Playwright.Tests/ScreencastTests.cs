@@ -27,28 +27,6 @@ namespace Microsoft.Playwright.Tests;
 ///<playwright-file>screencast.spec.ts</playwright-file>
 public class ScreencastTests : BrowserTestEx
 {
-    [PlaywrightTest("screencast.spec.ts", "videoSize should require videosPath")]
-    public async Task VideoSizeShouldRequireVideosPath()
-    {
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Browser.NewContextAsync(new()
-        {
-            RecordVideoSize = new() { Height = 100, Width = 100 }
-        }));
-
-        StringAssert.Contains("\"RecordVideoSize\" option requires \"RecordVideoDir\" to be specified", exception.Message);
-    }
-
-    [PlaywrightTest()]
-    public async Task VideoFpsShouldRequireVideosPath()
-    {
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Browser.NewContextAsync(new()
-        {
-            RecordVideoFps = 60
-        }));
-
-        StringAssert.Contains("\"RecordVideoFps\" option requires \"RecordVideoDir\" to be specified", exception.Message);
-    }
-
     [PlaywrightTest()]
     public async Task ShouldWorkWithoutASize()
     {
@@ -160,41 +138,6 @@ public class ScreencastTests : BrowserTestEx
         Assert.IsNotEmpty(new DirectoryInfo(tempDirectory.Path).GetFiles("*.webm"));
     }
 
-
-    [PlaywrightTest("screencast.spec.ts", "video.path()/saveAs() does not hang immediately after launchPersistentContext and context.close()")]
-    public async Task VideoPathSaveAsDoesNotHangImmediatelyAfterLaunchPersistentContextAndContextClose()
-    {
-        using var userDirectory = new TempDirectory();
-        using var tempDirectory = new TempDirectory();
-
-        var context = await BrowserType.LaunchPersistentContextAsync(userDirectory.Path, new()
-        {
-            RecordVideoDir = tempDirectory.Path
-        });
-        var page = context.Pages[0];
-        await context.CloseAsync();
-        try
-        {
-            await page.Video.PathAsync();
-        }
-        catch (Exception)
-        {
-        }
-        try
-        {
-            await page.Video.SaveAsAsync("video.mp4");
-        }
-        catch (Exception)
-        {
-        }
-        try
-        {
-            await page.Video.DeleteAsync();
-        }
-        catch (Exception)
-        {
-        }
-    }
 
     [PlaywrightTest("screencast.spec.ts", "saveAs should throw when no video frames")]
     public async Task SaveAsShouldThrowWhenNoVideoFrames()
@@ -335,21 +278,6 @@ public class ScreencastTests : BrowserTestEx
         {
             Assert.IsNotNull(overlay);
         }
-
-        await context.CloseAsync();
-    }
-
-    [PlaywrightTest()]
-    public async Task ShowChapterAsync_CompletesWithTitleAndOptions()
-    {
-        var context = await Browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-
-        await page.Screencast.ShowChapterAsync("Chapter title", new()
-        {
-            Description = "Chapter description",
-            Duration = 500f,
-        });
 
         await context.CloseAsync();
     }

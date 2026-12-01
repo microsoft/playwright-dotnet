@@ -157,41 +157,4 @@ public class WebSocketTests : PageTestEx
         // Upstream test server responds with 400 here, while ours responds with 404.
         StringAssert.Contains(": 404", socketErrorTcs.Task.Result);
     }
-
-    [PlaywrightTest("web-socket.spec.ts", "should not have stray error events")]
-    public async Task ShouldNotHaveStrayErrorEvents()
-    {
-        Server.SendOnWebSocketConnection("incoming");
-        var frameReceivedTcs = new TaskCompletionSource<bool>();
-        string socketError = null;
-        IWebSocket ws = null;
-
-        Page.WebSocket += (_, e) =>
-        {
-            ws = e;
-            e.SocketError += (_, e) => socketError = e;
-            e.FrameReceived += (_, _) => frameReceivedTcs.TrySetResult(true);
-        };
-
-        await TaskUtils.WhenAll(
-            frameReceivedTcs.Task,
-            Page.EvaluateAsync(@"port => {
-                    window.ws = new WebSocket('ws://localhost:' + port + '/ws');
-                }", Server.Port));
-
-        await Page.EvaluateAsync("window.ws.close();");
-        Assert.Null(socketError);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldHaveTheBytesOfATextFrame()
-    {
-        Server.SendOnWebSocketConnection("incoming");
-        var frameReceivedTcs = new TaskCompletionSource<IWebSocketFrame>();
-        Page.WebSocket += (_, ws) => ws.FrameReceived += (_, frame) => frameReceivedTcs.TrySetResult(frame);
-        await Page.EvaluateAsync("port => { window.ws = new WebSocket('ws://localhost:' + port + '/ws'); }", Server.Port);
-        var frame = await frameReceivedTcs.Task;
-        Assert.AreEqual("incoming", frame.Text);
-        Assert.AreEqual(System.Text.Encoding.UTF8.GetBytes("incoming"), frame.Binary);
-    }
 }

@@ -23,8 +23,11 @@
  */
 
 using Microsoft.Playwright.Impl;
+using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Assertions;
+using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
-namespace Microsoft.Playwright.Tests;
+namespace Microsoft.Playwright.Tests.DotNet;
 
 /// <summary>
 /// Pins the client's threading model; see "Threading model" in CLAUDE.md. Driver messages and
@@ -32,7 +35,7 @@ namespace Microsoft.Playwright.Tests;
 /// awaited call resumes once the message that completed it has been handled in full, and the
 /// caller's continuation never runs on the dispatcher thread.
 /// </summary>
-public class ThreadingModelTests : PageTestEx
+public class ThreadingModelTests : UpstreamPageTest
 {
     private static bool OnDispatcherThread => Thread.CurrentThread.Name == Dispatcher.ThreadName;
 
@@ -41,20 +44,19 @@ public class ThreadingModelTests : PageTestEx
     // WaitForLoadStateAsync started before that has to wait for the `load` event.
     private async Task<Action> GotoPageThatLoadsOnDemandAsync()
     {
-        var finishBody = new TaskCompletionSource<bool>();
-        Server.SetRoute("/slow.html", async ctx =>
+        var finishBody = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Server.SetRoute("/slow.html", async (req, res) =>
         {
-            ctx.Response.ContentType = "text/html; charset=utf-8";
-            await ctx.Response.WriteAsync("<!DOCTYPE html><html><body><!--" + new string('x', 4096) + "-->");
-            await ctx.Response.Body.FlushAsync();
+            res.SetHeader("Content-Type", "text/html; charset=utf-8");
+            await res.WriteAsync("<!DOCTYPE html><html><body><!--" + new string('x', 4096) + "-->");
             await finishBody.Task;
-            await ctx.Response.WriteAsync("</body></html>");
+            res.End("</body></html>");
         });
         await Page.GotoAsync(Server.Prefix + "/slow.html", new() { WaitUntil = WaitUntilState.Commit });
         return () => finishBody.SetResult(true);
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task EventsBeforeTheReplyAreHandledBeforeTheMethodReturns()
     {
         // Messages are handled one at a time and a reply only queues the continuation,
@@ -64,11 +66,11 @@ public class ThreadingModelTests : PageTestEx
         for (int i = 1; i <= 20; i++)
         {
             await Page.GotoAsync(Server.EmptyPage);
-            Assert.AreEqual(i, Volatile.Read(ref loads));
+            Assert.That(Volatile.Read(ref loads), Is.EqualTo(i));
         }
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task PageLoadHasFiredWhenWaitForLoadStateReturns()
     {
         // Frame.OnLoadState raises Frame.LoadState, which completes the wait, before Page.Load.
@@ -79,31 +81,31 @@ public class ThreadingModelTests : PageTestEx
         var load = Page.WaitForLoadStateAsync(LoadState.Load);
         finishLoading();
         await load;
-        Assert.True(loadFired);
+        Assert.That(loadFired, Is.True);
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task ApiCallsResumeOffTheDispatcherThread()
     {
         // Whether a call completes with a reply or with an event, the caller continues on the
         // thread pool, so that it may block there.
         await Page.GotoAsync(Server.EmptyPage);
-        Assert.False(OnDispatcherThread);
+        Assert.That(OnDispatcherThread, Is.False);
 
         var finishLoading = await GotoPageThatLoadsOnDemandAsync();
         var load = Page.WaitForLoadStateAsync(LoadState.Load);
         finishLoading();
         await load;
-        Assert.False(OnDispatcherThread);
+        Assert.That(OnDispatcherThread, Is.False);
 
         await Page.RunAndWaitForResponseAsync(() => Page.EvaluateAsync("fetch('/empty.html')"), "**/empty.html");
-        Assert.False(OnDispatcherThread);
+        Assert.That(OnDispatcherThread, Is.False);
 
         await Page.CloseAsync();
-        Assert.False(OnDispatcherThread);
+        Assert.That(OnDispatcherThread, Is.False);
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task BlockingAfterAnEventDrivenWaitDoesNotStallTheConnection()
     {
         var finishLoading = await GotoPageThatLoadsOnDemandAsync();
@@ -111,20 +113,20 @@ public class ThreadingModelTests : PageTestEx
         finishLoading();
         await load;
         var evaluate = Page.EvaluateAsync<int>("1 + 1");
-        Assert.True(evaluate.Wait(5000));
-        Assert.AreEqual(2, await evaluate);
+        Assert.That(evaluate.Wait(5000), Is.True);
+        Assert.That(await evaluate, Is.EqualTo(2));
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task EventHandlersRunOnTheDispatcherThread()
     {
         bool? onDispatcher = null;
         Page.Console += (_, _) => onDispatcher = OnDispatcherThread;
         await Page.EvaluateAsync("console.log('hi')");
-        Assert.True(onDispatcher);
+        Assert.That(onDispatcher, Is.True);
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task AwaitingInsideAnEventHandlerResumesOffTheDispatcherThread()
     {
         // Only the synchronous part of a handler runs on the dispatcher thread. A call that the
@@ -134,11 +136,11 @@ public class ThreadingModelTests : PageTestEx
         {
             try
             {
-                Assert.True(OnDispatcherThread);
+                Assert.That(OnDispatcherThread, Is.True);
                 var value = await Page.EvaluateAsync<int>("1 + 1");
-                Assert.False(OnDispatcherThread);
+                Assert.That(OnDispatcherThread, Is.False);
                 var blocking = Page.EvaluateAsync<int>("2 + 2");
-                Assert.True(blocking.Wait(5000));
+                Assert.That(blocking.Wait(5000), Is.True);
                 result.SetResult(value + blocking.Result);
             }
             catch (Exception ex)
@@ -147,10 +149,10 @@ public class ThreadingModelTests : PageTestEx
             }
         };
         await Page.EvaluateAsync("console.log('hi')");
-        Assert.AreEqual(6, await result.Task);
+        Assert.That(await result.Task, Is.EqualTo(6));
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task BlockingInAnEventHandlerStallsTheConnection()
     {
         // The one rule for users: a synchronous wait on a Playwright call in the synchronous
@@ -158,10 +160,10 @@ public class ThreadingModelTests : PageTestEx
         bool completed = true;
         Page.Console += (_, _) => completed = Page.EvaluateAsync<int>("1 + 1").Wait(1000);
         await Page.EvaluateAsync("console.log('hi')");
-        Assert.False(completed);
+        Assert.That(completed, Is.False);
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task RunAndWaitForActionRunsOffTheDispatcherThread()
     {
         bool? onDispatcher = null;
@@ -171,10 +173,10 @@ public class ThreadingModelTests : PageTestEx
             await Page.EvaluateAsync("console.log('hi')");
             onDispatcher |= OnDispatcherThread;
         });
-        Assert.False(onDispatcher);
+        Assert.That(onDispatcher, Is.False);
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task ToPassCallbackRunsOffTheDispatcherThread()
     {
         // Every attempt runs on the thread pool, also when a handler starts the retries in its
@@ -184,7 +186,7 @@ public class ThreadingModelTests : PageTestEx
         {
             try
             {
-                Assert.True(OnDispatcherThread);
+                Assert.That(OnDispatcherThread, Is.True);
                 int attempts = 0;
                 bool onDispatcher = false;
                 await Expect(() =>
@@ -195,7 +197,7 @@ public class ThreadingModelTests : PageTestEx
                         throw new InvalidOperationException("Retry");
                     }
                 }).ToPassAsync(new() { Intervals = [0] });
-                Assert.False(OnDispatcherThread);
+                Assert.That(OnDispatcherThread, Is.False);
                 result.SetResult(onDispatcher);
             }
             catch (Exception ex)
@@ -204,10 +206,10 @@ public class ThreadingModelTests : PageTestEx
             }
         };
         await Page.EvaluateAsync("console.log('hi')");
-        Assert.False(await result.Task);
+        Assert.That(await result.Task, Is.False);
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task SubscribingRightAfterStartingAWaitKeepsBothHandlers()
     {
         // The wait subscribes on the dispatcher thread after the call has returned, and the
@@ -222,12 +224,12 @@ public class ThreadingModelTests : PageTestEx
             Page.Request += handler;
             await Page.EvaluateAsync("i => fetch('/empty.html?' + i).then(r => r.text())", i);
             await wait;
-            Assert.AreEqual(1, Volatile.Read(ref seen), $"iteration {i}");
+            Assert.That(Volatile.Read(ref seen), Is.EqualTo(1), $"iteration {i}");
             Page.Request -= handler;
         }
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task UnsubscribingRightAfterStartingAWaitKeepsTheWait()
     {
         // Removing the last handler disables the event on the server, and the wait that was
@@ -245,7 +247,7 @@ public class ThreadingModelTests : PageTestEx
         }
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task RemovedHandlerIsNotCalledForEventsThatAreAlreadyQueued()
     {
         // Removing a handler takes effect at once, as with any C# event. Here the dispatcher
@@ -268,7 +270,7 @@ public class ThreadingModelTests : PageTestEx
             for (let i = 0; i < 5; i++)
                 console.log(i);
         }");
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
+        Assert.That(entered.Wait(TimeSpan.FromSeconds(10)), Is.True);
         // Let the page finish and its console messages reach the queue.
         await Task.Delay(500);
         Page.Console -= removed;
@@ -276,10 +278,10 @@ public class ThreadingModelTests : PageTestEx
         await evaluate;
 
         // A reply follows the events that preceded it, so all of them have been handled.
-        Assert.AreEqual(0, Volatile.Read(ref calls));
+        Assert.That(Volatile.Read(ref calls), Is.EqualTo(0));
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task HandlersAddedAndRemovedFromManyThreadsAreAllKept()
     {
         // The handler list is updated atomically: no thread overwrites the update of another,
@@ -299,7 +301,7 @@ public class ThreadingModelTests : PageTestEx
             }
         })));
         await Page.EvaluateAsync("console.log('hi')");
-        Assert.AreEqual(threads * perThread, Volatile.Read(ref calls));
+        Assert.That(Volatile.Read(ref calls), Is.EqualTo(threads * perThread));
 
         await Task.WhenAll(Enumerable.Range(0, threads).Select(t => Task.Run(() =>
         {
@@ -309,29 +311,29 @@ public class ThreadingModelTests : PageTestEx
             }
         })));
         await Page.EvaluateAsync("console.log('hi')");
-        Assert.AreEqual(threads * perThread, Volatile.Read(ref calls));
+        Assert.That(Volatile.Read(ref calls), Is.EqualTo(threads * perThread));
 
         // The event still works after its last handler was removed.
         var message = await Page.RunAndWaitForConsoleMessageAsync(() => Page.EvaluateAsync("console.log('again')"));
-        Assert.AreEqual("again", message.Text);
+        Assert.That(message.Text, Is.EqualTo("again"));
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task RunAndWaitForActionThatThrowsAfterTheEventDoesNotBreakTheConnection()
     {
         // The event arrives first, and the action then fails on the thread pool. The waiter is
         // cleaned up on the dispatcher thread, and the page keeps working.
-        var exception = await PlaywrightAssert.ThrowsAsync<InvalidOperationException>(() => Page.RunAndWaitForConsoleMessageAsync(async () =>
+        var exception = await ThrowsAsync<InvalidOperationException>(() => Page.RunAndWaitForConsoleMessageAsync(async () =>
         {
             await Page.EvaluateAsync("console.log('hi')");
             await Task.Delay(50);
             throw new InvalidOperationException("boom");
         }));
-        Assert.AreEqual("boom", exception.Message);
-        Assert.AreEqual(2, await Page.EvaluateAsync<int>("1 + 1"));
+        Assert.That(exception.Message, Is.EqualTo("boom"));
+        Assert.That(await Page.EvaluateAsync<int>("1 + 1"), Is.EqualTo(2));
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task RouteHandlerMayResumeOnAnotherThread()
     {
         // A handler that awaits something foreign resumes on the thread pool; the library
@@ -350,11 +352,11 @@ public class ThreadingModelTests : PageTestEx
             await route.FallbackAsync();
         });
         await Page.GotoAsync(Server.EmptyPage);
-        Assert.AreEqual("routed", await Page.TitleAsync());
-        Assert.AreEqual(new[] { "first:False", "second:False" }, log);
+        Assert.That(await Page.TitleAsync(), Is.EqualTo("routed"));
+        Assert.That(log, Is.EqualTo(new[] { "first:False", "second:False" }));
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task CallerSynchronizationContextIsHonored()
     {
         // The hop off the dispatcher completes on the thread pool, so an awaiter that captured
@@ -365,8 +367,8 @@ public class ThreadingModelTests : PageTestEx
         try
         {
             await Page.EvaluateAsync("1");
-            Assert.AreEqual(1, context.Posts);
-            Assert.False(OnDispatcherThread);
+            Assert.That(context.Posts, Is.EqualTo(1));
+            Assert.That(OnDispatcherThread, Is.False);
         }
         finally
         {
@@ -374,7 +376,7 @@ public class ThreadingModelTests : PageTestEx
         }
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task ConcurrentCallsAndReadsDoNotCorruptState()
     {
         // Pages opened from many threads while another thread enumerates Context.Pages.
@@ -392,27 +394,27 @@ public class ThreadingModelTests : PageTestEx
             return seen;
         });
         var pages = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => Task.Run(() => Context.NewPageAsync())));
-        Assert.AreEqual(11, Context.Pages.Count);
+        Assert.That(Context.Pages.Count, Is.EqualTo(11));
         await Task.WhenAll(pages.Select(page => Task.Run(() => page.CloseAsync())));
-        Assert.AreEqual(1, Context.Pages.Count);
+        Assert.That(Context.Pages.Count, Is.EqualTo(1));
         cts.Cancel();
-        Assert.Greater(await reader, 0);
+        Assert.That(await reader, Is.GreaterThan(0));
     }
 
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task ThrowingInAnEventHandlerClosesTheConnection()
     {
         // Handlers run inside message dispatch, whose catch-all closes the connection, so one
         // throwing handler takes down every page and browser of the IPlaywright instance.
         // Uses its own instance so that the shared one survives; the driver exits with it.
         using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-        var browser = await playwright[BrowserName].LaunchAsync(await LaunchOptionsAsync());
+        var browser = await playwright[BrowserName].LaunchAsync(LaunchOptions());
         var page = await browser.NewPageAsync();
         page.Console += (_, _) => throw new InvalidOperationException("boom");
 
-        var exception = Assert.ThrowsAsync<TargetClosedException>(() => page.EvaluateAsync("console.log('hi')"));
-        StringAssert.Contains("boom", exception.Message);
-        Assert.ThrowsAsync<TargetClosedException>(() => browser.NewPageAsync());
+        var exception = await ThrowsAsync<TargetClosedException>(() => page.EvaluateAsync("console.log('hi')"));
+        Assert.That(exception.Message, Does.Contain("boom"));
+        await ThrowsAsync<TargetClosedException>(() => browser.NewPageAsync());
     }
 
     private sealed class CountingSynchronizationContext : SynchronizationContext

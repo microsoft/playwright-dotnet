@@ -24,7 +24,6 @@
  */
 
 using System.Net;
-using Microsoft.Playwright.Impl;
 
 namespace Microsoft.Playwright.Tests;
 
@@ -177,40 +176,6 @@ public class PageWaitForNavigationTests : PageTestEx
         Assert.AreEqual(Server.Prefix + "/second.html", Page.Url);
     }
 
-    [PlaywrightTest("page-wait-for-navigation.spec.ts", "should work when subframe issues window.stop()")]
-    public async Task ShouldWorkWhenSubframeIssuesWindowStop()
-    {
-        Server.SetRoute("/frames/style.css", _ => Task.Delay(-1));
-
-        IFrame frame = null;
-        var frameAttachedTaskSource = new TaskCompletionSource<IFrame>();
-        Page.FrameAttached += (_, f) => frameAttachedTaskSource.SetResult(f);
-        var frameNavigatedTaskSource = new TaskCompletionSource<bool>();
-        Page.FrameNavigated += (_, f) =>
-        {
-            if (frame != null && f == frame)
-            {
-                frameNavigatedTaskSource.TrySetResult(true);
-            }
-        };
-
-        bool done = false;
-        async Task navigate()
-        {
-            await Page.GotoAsync(Server.Prefix + "/frames/one-frame.html");
-            done = true;
-        }
-        navigate().IgnoreException();
-
-        frame = await frameAttachedTaskSource.Task;
-
-        await frameNavigatedTaskSource.Task;
-        await frame.EvaluateAsync("() => window.stop()");
-        await Page.WaitForTimeoutAsync(2000); // give it some time to erroneously resolve
-        // Chromium and Firefox issue load event in this case.
-        Assert.AreEqual(done, BrowserName != "webkit");
-    }
-
     [PlaywrightTest("page-wait-for-navigation.spec.ts", "should work with url match")]
     public async Task ShouldWorkWithUrlMatch()
     {
@@ -311,56 +276,5 @@ public class PageWaitForNavigationTests : PageTestEx
     {
         await Page.GotoAsync(Server.Prefix + "/frames/one-frame.html");
         await PlaywrightAssert.ThrowsAsync<TimeoutException>(async () => await Page.RunAndWaitForNavigationAsync(() => Task.CompletedTask));
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldTakeTimeoutIntoAccount()
-    {
-        await Page.GotoAsync(Server.Prefix + "/frames/one-frame.html");
-        Page.SetDefaultNavigationTimeout(1_000);
-        await PlaywrightAssert.ThrowsAsync<TimeoutException>(async () => await Page.RunAndWaitForNavigationAsync(() => Task.CompletedTask));
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldNotFailWithWaitForEvent()
-    {
-        var failed = false;
-        TaskScheduler.UnobservedTaskException += (_, e) =>
-        {
-            e.SetObserved();
-            failed = true;
-        };
-
-        await Page.GotoAsync(Server.EmptyPage);
-        await Page.MainFrame.SetContentAsync(@$"
-<!DOCTYPE html>
-<html>
-<body>
-<form action='{Server.EmptyPage}'>
-  <input type='text' id='fname' name='fname' value='John'><br>
-  <input type='submit' value='Submit'>
-</form> 
-</body>
-</html>
-");
-        await Task.Delay(TimeSpan.FromSeconds(3));
-        await Page.RunAndWaitForNavigationAsync(async () =>
-        {
-            await Page.ClickAsync("text=Submit");
-            await Task.Delay(TimeSpan.FromSeconds(3));
-        });
-
-        Assert.False(failed);
-    }
-
-    [PlaywrightTest]
-    public async Task ShouldNotTimeOutWhenTheActionOutlivesTheTimeout()
-    {
-        var response = await Page.RunAndWaitForNavigationAsync(async () =>
-        {
-            await Page.GotoAsync(Server.EmptyPage);
-            await Task.Delay(2500);
-        }, new() { Timeout = 1500 });
-        Assert.AreEqual(Server.EmptyPage, response.Url);
     }
 }

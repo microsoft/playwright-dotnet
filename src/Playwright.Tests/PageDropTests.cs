@@ -84,18 +84,6 @@ public class PageDropTests : PageTestEx
         Assert.IsTrue(hasData);
     }
 
-    [PlaywrightTest]
-    public async Task ShouldThrowWhenFilePathsAreMixedWithFiles()
-    {
-        await Page.SetContentAsync(DropzoneSetup);
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.Locator("#dropzone").DropAsync(new()
-        {
-            FilePaths = new[] { TestUtils.GetAsset("file-to-upload.txt") },
-            Files = new[] { new FilePayload { Name = "note.txt", MimeType = "text/plain", Buffer = Encoding.UTF8.GetBytes("hello") } },
-        }));
-        StringAssert.Contains("File paths cannot be mixed with buffers", exception.Message);
-    }
-
     [PlaywrightTest("page-drop.spec.ts", "should throw when target does not accept drop")]
     public async Task ShouldThrowWhenTargetRejects()
     {

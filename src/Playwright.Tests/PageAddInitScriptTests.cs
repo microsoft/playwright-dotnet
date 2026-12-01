@@ -51,12 +51,6 @@ public class PageAddInitScriptTests : PageTestEx
         Assert.AreEqual(123, await Page.EvaluateAsync<int>("() => window.result"));
     }
 
-    [PlaywrightTest("page-add-init-script.spec.ts", "should throw without path and content")]
-    public Task ShouldThrowWithoutPathAndContent()
-    {
-        return PlaywrightAssert.ThrowsAsync<ArgumentException>(() => Page.AddInitScriptAsync());
-    }
-
     [PlaywrightTest("page-add-init-script.spec.ts", "should work with browser context scripts")]
     public async Task ShouldWorkWithBrowserContextScripts()
     {

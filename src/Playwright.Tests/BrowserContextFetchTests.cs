@@ -23,7 +23,6 @@
  */
 
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace Microsoft.Playwright.Tests;
 
@@ -81,27 +80,6 @@ public class BrowserContextFetchTests : PageTestEx
         Assert.True(error.Message.Contains("read ECONNRESET") || error.Message.Contains("socket hang up"));
     }
 
-    [PlaywrightTest("browsercontext-fetch.spec.ts", "should add session cookies to request")]
-    public async Task ShouldAddSessionCookiesToRequest()
-    {
-        await Context.AddCookiesAsync(new[] { new Cookie()
-            {
-                Name="username",
-                Value = "John Doe",
-                Domain="localhost",
-                Path = "/",
-                Expires = -1,
-                HttpOnly = false,
-                Secure = false,
-                SameSite = SameSiteAttribute.Lax,
-            }});
-        var (cookieHeader, _) = await TaskUtils.WhenAll(
-            Server.WaitForRequest("/simple.json", request => request.Headers["Cookie"].First()),
-            Context.APIRequest.FetchAsync(Server.Prefix + "/simple.json")
-        );
-        Assert.AreEqual("username=John Doe", cookieHeader);
-    }
-
     [PlaywrightTest("browsercontext-fetch.spec.ts", "should support paras passed as object")]
     public async Task ShouldSupportParamsPassedAsObject()
     {
@@ -151,55 +129,6 @@ public class BrowserContextFetchTests : PageTestEx
             var response = await responseTask;
             Assert.AreEqual(200, response.Status);
         }, HttpsServer.EmptyPage, new() { IgnoreHTTPSErrors = true });
-    }
-
-    [PlaywrightTest("browsercontext-fetch.spec.ts", "should not add context cookie if cookie header passed as a parameter")]
-    public async Task ShouldNotAddContextCookieIfCookieHeaderIsPassedAsAParameter()
-    {
-        await Context.AddCookiesAsync(new[] { new Cookie()
-            {
-                Name="username",
-                Value = "John Doe",
-                Domain="localhost",
-                Path = "/",
-                Expires = -1,
-                HttpOnly = false,
-                Secure = false,
-                SameSite = SameSiteAttribute.Lax,
-            }});
-        await ForAllMethods(Context.APIRequest, async responseTask =>
-        {
-            var (response, _) = await TaskUtils.WhenAll(
-                Server.WaitForRequest("/empty.html", request => request.Headers["Cookie"].First()),
-                responseTask
-            );
-            Assert.AreEqual("foo=bar", response);
-        }, Server.EmptyPage, new() { Headers = new Dictionary<string, string>() { { "Cookie", "foo=bar" } } });
-    }
-
-    [PlaywrightTest("browsercontext-fetch.spec.ts", "should follow redirects")]
-    public async Task ShouldFollowRedirects()
-    {
-        Server.SetRedirect("/redirect1", "/redirect2");
-        Server.SetRedirect("/redirect2", "/simple.json");
-        await Context.AddCookiesAsync(new[] { new Cookie()
-            {
-                Name="username",
-                Value = "John Doe",
-                Domain="localhost",
-                Path = "/",
-                Expires = -1,
-                HttpOnly = false,
-                Secure = false,
-                SameSite = SameSiteAttribute.Lax,
-            }});
-        var ((requestURL, requestCookieHeader), response) = await TaskUtils.WhenAll(
-            Server.WaitForRequest("/simple.json", request => (request.Path, request.Headers["Cookie"].First())),
-            Context.APIRequest.FetchAsync(Server.Prefix + "/redirect1")
-        );
-        Assert.AreEqual("username=John Doe", requestCookieHeader);
-        Assert.AreEqual("/simple.json", requestURL.ToString());
-        Assert.AreEqual("bar", (await response.JsonAsync())?.GetProperty("foo").GetString());
     }
 
     [PlaywrightTest("browsercontext-fetch.spec.ts", "should add cookies from Set-Cookie header")]
@@ -643,13 +572,6 @@ public class BrowserContextFetchTests : PageTestEx
         StringAssert.Contains("Protocol \"file:\" not supported", exception.Message);
     }
 
-    [PlaywrightTest("browsercontext-fetch.spec.ts", "should support https")]
-    public async Task ShouldSupportHttps()
-    {
-        var response = await Context.APIRequest.GetAsync(HttpsServer.EmptyPage, new() { IgnoreHTTPSErrors = true });
-        Assert.AreEqual(200, response.Status);
-    }
-
     [PlaywrightTest("browsercontext-fetch.spec.ts", "should inherit ignoreHTTPSErrors from context")]
     public async Task ShouldInheritIgnoreHttpsErrorsFromContext()
     {
@@ -821,21 +743,6 @@ public class BrowserContextFetchTests : PageTestEx
         Assert.AreEqual(200, response.Status);
     }
 
-    [PlaywrightTest("browsercontext-fetch.spec.ts", "should not allow file payloads in Form parameter")]
-    public async Task ShouldNotAllowFilePayloadsInFormParameter()
-    {
-        var file = new FilePayload()
-        {
-            Name = "f.js",
-            MimeType = "text/javascript",
-            Buffer = Array.Empty<byte>()
-        };
-        var formData = Context.APIRequest.CreateFormData();
-        formData.Set("file", file);
-        var exception = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Context.APIRequest.PostAsync(Server.EmptyPage, new() { Form = formData }));
-        StringAssert.Contains("Form requests don't support file payloads, use Multipart=formData instead.", exception.Message);
-    }
-
     [PlaywrightTest("browsercontext-fetch.spec.ts", "should serialize data to json regardless of content-type")]
     public async Task ShouldSerializeDatatoJsonRegardlessOfContentType()
     {
@@ -874,33 +781,6 @@ public class BrowserContextFetchTests : PageTestEx
         Assert.AreEqual(contextState, requestState);
         var pageState = await Page.APIRequest.StorageStateAsync();
         Assert.AreEqual(contextState, pageState);
-    }
-
-    [PlaywrightTest("", "should parse response JSON while passing a type")]
-    public async Task ShouldParseResponseJSONWhilePassingAType()
-    {
-        var response = await Context.APIRequest.GetAsync(Server.Prefix + "/simple.json");
-        var json = await response.JsonAsync<SimpleObject>();
-        Assert.AreEqual("bar", json.Foo);
-    }
-
-    record SimpleObject
-    {
-        [JsonPropertyName("foo")]
-        public string Foo { get; set; }
-    }
-
-    [PlaywrightTest("", "should parse response JSON while passing a type with serializer options")]
-    public async Task ShouldParseResponseJSONWhilePassingATypeWithSerializerOptions()
-    {
-        var response = await Context.APIRequest.GetAsync(Server.Prefix + "/simple.json");
-        var json = await response.JsonAsync<SimpleObject>(new() { PropertyNameCaseInsensitive = true });
-        Assert.AreEqual("bar", json.Foo);
-    }
-
-    record SimplerObject
-    {
-        public string Foo { get; set; }
     }
 
     [PlaywrightTest("browsercontext-fetch.spec.ts", "should accept bool and numeric params")]

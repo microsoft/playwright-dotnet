@@ -1,10 +1,37 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) Microsoft Corporation.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 using Microsoft.Playwright.Impl;
+using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
-namespace Microsoft.Playwright.Tests;
+namespace Microsoft.Playwright.Tests.DotNet;
 
-public class PlaywrightDisposeTests : PlaywrightTestEx
+/// <summary>Tests of <c>IPlaywright.Dispose()</c>.</summary>
+public class PlaywrightDisposeTests : UpstreamBrowserTest
 {
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task ShouldThrowTargetClosedExceptionAfterPlaywrightIsDisposed()
     {
         var localPlaywright = await Microsoft.Playwright.Playwright.CreateAsync();
@@ -12,13 +39,13 @@ public class PlaywrightDisposeTests : PlaywrightTestEx
 
         try
         {
-            var browser = await localPlaywright[BrowserName].LaunchAsync();
+            var browser = await localPlaywright[BrowserName].LaunchAsync(LaunchOptions());
             var page = await browser.NewPageAsync();
 
             localPlaywright.Dispose();
             disposed = true;
 
-            await PlaywrightAssert.ThrowsAsync<TargetClosedException>(() => page.TitleAsync());
+            await ThrowsAsync<TargetClosedException>(() => page.TitleAsync());
         }
         finally
         {
@@ -30,11 +57,11 @@ public class PlaywrightDisposeTests : PlaywrightTestEx
     }
 
     // See https://github.com/microsoft/playwright-dotnet/issues/3419
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task ShouldDisposeWhileDriverIsSendingEvents()
     {
         var localPlaywright = await Microsoft.Playwright.Playwright.CreateAsync();
-        var browser = await localPlaywright[BrowserName].LaunchAsync();
+        var browser = await localPlaywright[BrowserName].LaunchAsync(LaunchOptions());
         var page = await browser.NewPageAsync();
         var sendingEvents = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         page.Console += (_, _) => sendingEvents.TrySetResult(true);
@@ -46,11 +73,11 @@ public class PlaywrightDisposeTests : PlaywrightTestEx
     }
 
     // See https://github.com/microsoft/playwright-dotnet/issues/3419
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task ShouldDisposeFromEventHandlerWhileDriverIsSendingEvents()
     {
         var localPlaywright = await Microsoft.Playwright.Playwright.CreateAsync();
-        var browser = await localPlaywright[BrowserName].LaunchAsync();
+        var browser = await localPlaywright[BrowserName].LaunchAsync(LaunchOptions());
         var page = await browser.NewPageAsync();
         var disposed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var events = 0;
@@ -79,11 +106,11 @@ public class PlaywrightDisposeTests : PlaywrightTestEx
     private const string ConsoleFlood = "() => { setInterval(() => { for (let i = 0; i < 200; i++) console.log('x'.repeat(20000)); }, 0); }";
 
     // See https://github.com/microsoft/playwright-dotnet/issues/3446
-    [PlaywrightTest]
+    [DotNetTest]
     public async Task ShouldFailCallsInFlightWhenPlaywrightIsDisposed()
     {
         var localPlaywright = await Microsoft.Playwright.Playwright.CreateAsync();
-        var browser = await localPlaywright[BrowserName].LaunchAsync();
+        var browser = await localPlaywright[BrowserName].LaunchAsync(LaunchOptions());
         var page = await browser.NewPageAsync();
 
         // Calls that never get a reply. They are sent in order, before the call that follows.
@@ -93,7 +120,7 @@ public class PlaywrightDisposeTests : PlaywrightTestEx
         await Task.Run(() => localPlaywright.Dispose());
         foreach (var call in calls)
         {
-            await PlaywrightAssert.ThrowsAsync<TargetClosedException>(() => call.WaitAsync(TimeSpan.FromSeconds(10)));
+            await ThrowsAsync<TargetClosedException>(() => call.WaitAsync(TimeSpan.FromSeconds(10)));
         }
     }
 }

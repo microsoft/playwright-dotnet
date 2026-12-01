@@ -22,34 +22,18 @@
  * SOFTWARE.
  */
 
-namespace Microsoft.Playwright.Tests;
+using Microsoft.Playwright.Tests.Fixtures;
 
-public class SelectorGeneratorTests : PageTestEx
+namespace Microsoft.Playwright.Tests.DotNet;
+
+/// <summary>Tests of a browser type that upstream does not have.</summary>
+public class BrowsertypeBasicTests : UpstreamPlaywrightTest
 {
-    [PlaywrightTest("selector-generator.spec.ts", "should use data-testid in strict errors")]
-    public async Task ShouldUseDataTestIdInStrictErrors()
+    [DotNetTest]
+    public void ShouldThrowForAnUnknownBrowserType()
     {
-        Playwright.Selectors.SetTestIdAttribute("data-custom-id");
-        await Page.SetContentAsync(@"
-      <div>
-        <div></div>
-        <div>
-          <div></div>
-          <div></div>
-        </div>
-      </div>
-      <div>
-        <div class='foo bar:0' data-custom-id='One'>
-        </div>
-        <div class='foo bar:1' data-custom-id='Two'>
-        </div>
-      </div>
-    ");
-        var error = await PlaywrightAssert.ThrowsAsync<PlaywrightException>(() => Page.Locator(".foo").HoverAsync());
-        StringAssert.Contains("strict mode violation", error.Message);
-        StringAssert.Contains("<div class=\"foo bar:0", error.Message);
-        StringAssert.Contains("<div class=\"foo bar:1", error.Message);
-        StringAssert.Contains("aka GetByTestId(\"One\")", error.Message);
-        StringAssert.Contains("aka GetByTestId(\"Two\")", error.Message);
+        Assert.That(Playwright[BrowserName.ToUpperInvariant()], Is.SameAs(BrowserType));
+        var exception = Assert.Throws<ArgumentException>(() => _ = Playwright["chrome"]);
+        Assert.That(exception.Message, Is.EqualTo("Unknown browser type: chrome"));
     }
 }
