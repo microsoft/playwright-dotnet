@@ -30,7 +30,7 @@ using static Microsoft.Playwright.Tests.Fixtures.Utils;
 namespace Microsoft.Playwright.Tests.DotNet;
 
 /// <summary>
-/// Pins the client's threading model; see "Threading model" in CLAUDE.md. Driver messages and
+/// Pins the client's threading model; see docs/threading.md. Driver messages and
 /// library code run on one dispatcher thread per connection, event handlers run on it too, an
 /// awaited call resumes once the message that completed it has been handled in full, and the
 /// caller's continuation never runs on the dispatcher thread.
