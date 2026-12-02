@@ -30,7 +30,7 @@ namespace Microsoft.Playwright.Tests.Fixtures;
 /// <summary>
 /// Marks the port of one upstream test, <c>it('CH-001 should check the box @smoke', async ({ page }) => ...)</c>,
 /// in a class that derives from <see cref="UpstreamPlaywrightTest"/>. The title is the upstream title, with
-/// the identifier and the tags. See <c>src/Playwright.Tests/AGENTS.md</c>.
+/// the identifier and the tags. See <c>docs/tests.md</c>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
 public sealed class UpstreamTestAttribute : HarnessTestAttribute

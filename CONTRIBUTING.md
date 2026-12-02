@@ -117,7 +117,7 @@ dotnet test -f net8.0 ./src/Playwright.Tests/Playwright.Tests.csproj --logger:"c
 You can also specify a single test to run:
 
 ```bash
-dotnet test -f net8.0 ./src/Playwright.Tests/Playwright.Tests.csproj --logger:"console;verbosity=detailed" --filter Playwright.Tests.TapTests
+dotnet test -f net8.0 ./src/Playwright.Tests/Playwright.Tests.csproj --logger:"console;verbosity=detailed" --filter "FullyQualifiedName~Microsoft.Playwright.Tests.Library.TapTests"
 ```
 
 Additionally, you can use the Test Explorer if you're using Visual Studio.

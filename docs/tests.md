@@ -7,6 +7,10 @@ The upstream tests are in `.upstream/tests/`, the checkout at that commit. Nothi
 copied here: the registry (`.upstream/tests/registry.md`), the assets and the screenshots are
 read from `.upstream/`.
 
+What a name, an option, a value, an event or an error of the JavaScript API is in .NET is a
+rule of the whole port, and [porting.md](porting.md) has it. This document links to those rules
+and adds what a test needs: the form of the statement and the expected values.
+
 The port is line by line, with **zero deviations**. A reviewer reads the `.spec.ts` file and
 the `.cs` file side by side. Each upstream statement maps to one C# statement, or to one of the
 fixed patterns in this document. The test does what the upstream test does, in the same order,
@@ -38,14 +42,12 @@ with the Node.js client of the same driver (`require` the package in
 port is not at fault and gets no mark. `DEBUG=pw:channel:send,pw:channel:recv` prints the
 messages of the .NET client, which shows their order.
 
-The old tests in `src/Playwright.Tests/*.cs`, `Locator/` and `Assertions/` are not part of this
-scheme. They are a good place to look up how a call is written with the .NET API. Do not copy
-their structure, their skips or their helpers (`TestConstants`, `TestUtils`, `PlaywrightAssert`,
-`PageTestEx`, `SimpleServer`), and do not change them.
-
 The harness (base classes, test server, helpers) is `src/Playwright.Tests/Fixtures/`, the port
 of `tests/config/`. A port of a test file does not change it. Section 7 says what to do when a
 test needs something that the harness does not have.
+
+A test that is not the port of an upstream test is in `src/Playwright.Tests/DotNet/`:
+[section 15 of porting.md](porting.md#15-tests) has its rules.
 
 ## 1. Files and names
 
@@ -400,7 +402,8 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
 - `Object.is(a, b)` is `ObjectIs(a, b)`: -0 is not 0, NaN is NaN.
 - A `float` of the API is compared with a `double`, not with a `long`: NUnit would round both
   to `float`.
-- A time since 1970 does not fit the `float` that the API has for it: `ConsoleMessage.Timestamp`
+- A time since 1970 does not fit the `float` that the API has for it ("Numbers" in
+  [section 7 of porting.md](porting.md#7-the-shape-of-the-api)): `ConsoleMessage.Timestamp`
   and `RequestTimingResult.StartTime`, in milliseconds, are up to 65536 away from the time,
   and `Cookie.Expires`, in seconds, up to 64. The port expects the rounded value, with a
   `// .NET:` mark: a bound that the time is compared with is a `float` too
@@ -409,6 +412,9 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
   (`MathF.BitIncrement(253402300800)`).
 
 ### Errors
+
+[Section 9 of porting.md](porting.md#9-errors) has the classes and the messages of the errors
+of the .NET client. In a test:
 
 - `const error = await promise.catch(e => e); expect(error.message).toContain('text')` is
   `var error = await Catch(() => ...);` then `Assert.That(error.Message, Does.Contain("text"))`.
@@ -425,70 +431,43 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
   is `Exception`. A target closed error is a `PlaywrightException` whose message contains
   `TargetClosedErrorMessage`. `error.stack` as a text is `error.ToString()`.
 - An `Error` that the page returns as a value (`EvaluateAsync<Exception>`) is an exception
-  whose `Message` is the stack of the error and whose `StackTrace` is null. Under a `// .NET:`
+  whose `Message` is the stack of the error and whose `StackTrace` is null
+  ([section 8 of porting.md](porting.md#8-values-that-cross-to-the-page)). Under a `// .NET:`
   mark, `expect(error.message).toBe('x')` is a check of the first line of the message,
   `Assert.That(error.Message.Split('\n')[0], Is.EqualTo("Error: x"))`, `error.stack` is
   `error.Message`, and `error.name` is `error.Data["name"]`.
 - Compare messages as upstream does. When the .NET message differs from the one upstream
   checks, the test gets `[LocalFixme("dotnet: ...")]`, with the .NET text in the reason: the
   port shows the difference, it does not hide it.
-- The message of a failed `Expect` matcher has the layout of upstream, in the .NET form. The
-  expected text is that form:
-  - It names the .NET call. `expect(locator).not.toHaveText(expected) failed` is
-    `Expect(locator).Not.ToHaveTextAsync(expected) failed`, `toBeChecked({ checked: false })` is
-    `ToBeCheckedAsync(new() { Checked = false })`, and in the call log `Expect "not toHaveText"`
-    is `Expect "Not.ToHaveTextAsync"`.
-  - The `Locator:`, `Expected:`, `Received:` and `Timeout:` lines are the lines of upstream, and
-    a scalar is printed as upstream prints it: `"hey"`, `/ex2/`, `1`, `true`. A value that is
-    `undefined` in the page is `null`, with a mark.
-  - .NET prints no diff. Where upstream prints one (two arrays, two objects, two strings of
-    several lines), the message has the values on the `Expected:` and the `Received:` lines,
-    an array as `["R", "G"]` and an object as `{"a": 1}`. The port checks these lines in place
-    of the lines of the diff, with a `// .NET:` mark.
-- Four parts of a message are .NET by design. The expected text has them in the .NET form,
-  and the rest of it stays as upstream has it:
-  - The name of the call in front of the message is the .NET name, the class of the object
-    without the `I` of its interface and the method: `page.goto: Timeout 1ms exceeded.` is
-    `Page.GotoAsync: Timeout 1ms exceeded.`, `elementHandle.$eval: ` is
-    `ElementHandle.EvalOnSelectorAsync: `, `jsHandle.getProperty` is
-    `JSHandle.GetPropertyAsync`.
-  - A locator is printed as C# code, in an error message, in a call log and by
-    `locator.ToString()`:
-
-    | Upstream | .NET |
-    |---|---|
-    | `locator('div')`, `getByText('a')` | `Locator("div")`, `GetByText("a")` |
-    | `getByRole('button', { name: 'Submit' })` | `GetByRole(AriaRole.Button, new() { Name = "Submit" })` |
-    | `.filter({ hasText: 'x' })` | `.Filter(new() { HasText = "x" })` |
-    | `.first()`, `.contentFrame()` | `.First`, `.ContentFrame` |
-    | `.or(...)`, `.and(...)` | `.Or(...)`, `.And(...)` |
-    | `frameLocator().locator('a')` | `FrameLocator().Locator("a")` |
-
-    A string of the locator is in double quotes: a `'` in it has no backslash, a `"` has one.
-    `waiting for locator('div') to be visible` is `waiting for Locator("div") to be visible`.
-    Only a locator that the driver prints changes: `frameLocator()` as a word of a message
-    (`frameLocator() matched elements in multiple frames`), the action titles that
-    `ParseTraceRaw` gives (`Click locator('button')`) and the tooltip of `locator.highlight()`
-    keep the JavaScript form.
-  - A member of the API that the message names has its .NET name, whether the client or the
-    driver words the message: `Use saveAs()` is `Use SaveAsAsync()`, `'maxRedirects' must be`
-    is `'MaxRedirects' must be`, `Please use browser.newContext()` is
-    `Please use Browser.NewContextAsync()`, `'browserType.launchPersistentContext` is
-    `'BrowserType.LaunchPersistentContextAsync`. A loop value that is the name of an option in
-    a message (`has`) is the .NET name, `Has`, with a mark.
-  - A message of Node.js itself is the message of the .NET runtime, with a mark:
-    `ENOENT: no such file or directory` is `Could not find file`, the message of a
-    `FileNotFoundException`.
-- The name of an event in a message or in a title of a trace is the name of the .NET event,
-  under a `// .NET:` mark: `while waiting for event "request"` is
-  `while waiting for event "Request"`, and `Wait for event "console"` is
-  `Wait for event "Console"`.
+- The message of a failed `Expect` matcher is in the .NET form that
+  [section 12 of porting.md](porting.md#12-the-assertions) describes, and the expected text of
+  the port is that form: `expect(locator).not.toHaveText(expected) failed` is
+  `Expect(locator).Not.ToHaveTextAsync(expected) failed`. A value that is `undefined` upstream
+  is `null`, with a mark. .NET prints no diff: where upstream checks the lines of one, the port
+  checks the `Expected:` and the `Received:` lines in their place, with a `// .NET:` mark.
+- Four parts of a message are .NET by design, and section 9 of porting.md has the form of each:
+  the name of the call in front of the message (`page.goto: Timeout 1ms exceeded.` is
+  `Page.GotoAsync: Timeout 1ms exceeded.`), a locator (`waiting for locator('div') to be
+  visible` is `waiting for Locator("div") to be visible`), a member of the API that the message
+  names (`Use saveAs()` is `Use SaveAsAsync()`) and, with a mark, a message of Node.js itself
+  (`ENOENT: no such file or directory` is `Could not find file`). The expected text has them
+  in the .NET form, and the rest of it stays as upstream has it. A loop value that is the name
+  of an option in a message (`has`) is the .NET name, `Has`, with a mark. The action titles
+  that `ParseTraceRaw` gives (`Click locator('button')`) keep the JavaScript form.
+- The name of an event in a message or in a title of a trace is the name of the .NET event
+  ([section 6 of porting.md](porting.md#6-events)), under a `// .NET:` mark:
+  `while waiting for event "request"` is `while waiting for event "Request"`, and
+  `Wait for event "console"` is `Wait for event "Console"`.
 - A check of `error.stack` against `__filename` is a statement left out with a `// .NET:`
   comment: a .NET stack trace has the frames of the library. `__filename` as a value is
   `new System.Diagnostics.StackFrame(true).GetFileName()`, and a `.spec.ts` name that a trace
   or a location holds is the name of the C# file.
 
 ### Promises and events
+
+Sections [5](porting.md#5-promises-and-tasks) and [6](porting.md#6-events) of porting.md have
+the tasks and the events of the .NET client, and [threading.md](threading.md) the thread that
+the code of a test runs on. In a test:
 
 - `const [popup] = await Promise.all([page.waitForEvent('popup'), page.click('a')])` is
   `var popup = await PromiseAll(page.WaitForPopupAsync(), page.ClickAsync("a"));`
@@ -567,6 +546,9 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
 
 ### Page functions and values
 
+[Section 8 of porting.md](porting.md#8-values-that-cross-to-the-page) has how a .NET value
+crosses to the page, and how a result becomes the type argument. In a test:
+
 - `page.evaluate(() => ...)`: the function stays JavaScript, in a string, with the same body
   without the TypeScript syntax (`(e as any).foo` is `e.foo`):
   `page.EvaluateAsync<bool>("() => window['checkbox'].checked")`. A function on several lines
@@ -610,6 +592,9 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
 
 ### Strings
 
+"Strings" in [section 14 of porting.md](porting.md#14-the-language-and-the-platform) has where
+the strings of the two languages differ. In a test:
+
 - A string keeps its exact characters. A template literal on one line is a C# string, with
   `$"..."` when it has `${}`. A template literal on several lines is a verbatim string
   `@"..."` (`$@"..."` with `${}`) with the lines and the indentation of upstream, `"` written
@@ -623,17 +608,18 @@ is `ExpectToEqual(await page.EvaluateAsync<object>("() => ({ a: 1, b: [1, 2] })"
 
 ### The .NET API
 
-- The names: `page.goto` is `page.GotoAsync`, `page.$` is `QuerySelectorAsync`, `page.$$` is
-  `QuerySelectorAllAsync`, `page.$eval` is `EvalOnSelectorAsync`, `page.$$eval` is
-  `EvalOnSelectorAllAsync`, `page.mouse` is `page.Mouse`, `page.url()` is `page.Url`,
-  `context.pages()` is `context.Pages`. The signatures are in
+[Section 7 of porting.md](porting.md#7-the-shape-of-the-api) has the shape of the .NET API: the
+names, the options, the unions and the types. In a test:
+
+- A call has its .NET name: `page.goto` is `page.GotoAsync`, `page.$eval` is
+  `EvalOnSelectorAsync`, `page.url()` is `page.Url`. The signatures are in
   `src/Playwright/API/Generated/*.cs` and `src/Playwright/API/Supplements/*.cs`; read the file
   rather than guessing a name. A call that is `[Obsolete]` in .NET is ported as it is.
 - Options are the options object of the call: `{ waitUntil: 'load', timeout: 5000 }` is
   `new() { WaitUntil = WaitUntilState.Load, Timeout = 5000 }`. `viewport: null` is
-  `ViewportSize = ViewportSize.NoViewport`: a C# null is the default viewport. A string that
-  the API takes as an enum is the enum value.
-- Some members have another shape in .NET:
+  `ViewportSize = ViewportSize.NoViewport`. A string that the API takes as an enum is the enum
+  value.
+- Some members have another shape in .NET. A test has them so:
 
   | Upstream | .NET |
   |---|---|
@@ -717,7 +703,7 @@ fails. A marked test does not run.
   classes of the ports, with the fixtures of every test (`browserTest.ts`, `baseTest.ts`,
   `platformFixtures.ts`, `serverFixtures.ts`, `commonFixtures.ts`, and the fixtures of
   Playwright Test that they build on). They derive from `WorkerAwareTest` of
-  `Microsoft.Playwright.NUnit`, as the base classes of the old tests do.
+  `Microsoft.Playwright.NUnit`.
 - `Server.cs`, `ServerObjects.cs`: `testserver/index.ts`. `TestProxy.cs`, `MockSocksServer.cs`:
   `proxy.ts`. `RemoteServer.cs`, `TestChildProcess.cs`, `NodeProcess.cs`: `remoteServer.ts`
   and the child processes.
@@ -732,7 +718,8 @@ fails. A marked test does not run.
 - `HarnessTestAttribute.cs`: the base of the test attributes. It has the timeout of the test,
   which `Info.Slow()` and `Info.SetTimeout()` change, and the retries on CI.
   `UpstreamTestAttribute.cs` is the attribute of a port, and `DotNetTestAttribute.cs` the one of
-  a test that the registry does not have (section 9).
+  a test that the registry does not have
+  ([section 15 of porting.md](porting.md#15-tests)).
 - A worker of `Microsoft.Playwright.NUnit` (`WorkerAwareTest`) has the driver, the browser and
   the servers. It runs one test at a time, goes on to the next test after a pass, and is
   closed after a failure or a timeout; the contexts that a test leaves open in its browser are
@@ -744,7 +731,7 @@ fails. A marked test does not run.
 
 When a test needs a fixture or a helper of `tests/config/` that the harness does not have, add
 it to the harness as a port of the upstream one, in a change of its own, then port the test.
-Keep the harness free of the old test helpers and of the internals of `Microsoft.Playwright`.
+Keep the harness free of the internals of `Microsoft.Playwright`.
 
 ## 8. Running
 
@@ -758,7 +745,7 @@ BROWSER=chromium dotnet test ./src/Playwright.Tests/Playwright.Tests.csproj -c D
   tag, `FullyQualifiedName~Microsoft.Playwright.Tests.Page.` or `.Library.` all the ports of a
   directory.
 - The NUnit adapter drops a filter that selects more than 2000 tests: it runs the whole
-  project, the old tests too, and reports only the selected ones. `.Page.` selects more than
+  project and reports only the selected ones. `.Page.` selects more than
   that. Add `-- NUnit.AssemblySelectLimit=10000` at the end of the command for such a filter.
 - `FullyQualifiedName~UpstreamRegistryTests` runs the registry check.
   `PWTEST_REGISTRY_REPORT=1` prints the coverage per subsystem, and
@@ -775,30 +762,3 @@ BROWSER=chromium dotnet test ./src/Playwright.Tests/Playwright.Tests.csproj -c D
 - Run a port in the three browsers before you call it done. Mouse, focus and popup tests can
   fail in WebKit when the screen is locked or the machine is busy: check with the Node.js
   client before you judge.
-
-## 9. Tests that upstream does not have
-
-`src/Playwright.Tests/DotNet/` has the tests on this harness that are not ports: a test that
-only .NET has, and a test that upstream has outside of `tests/page` and `tests/library`
-(`tests/playwright-test/expect-to-pass.spec.ts`), which the registry does not list. They are
-not in `Page/` or `Library/`, and the rules of a line-by-line port do not bind them.
-
-Add one when the port of the client differs from upstream in a way that matters to a .NET
-caller and that no upstream test can show: section 15 of `docs/porting.md` lists such
-differences. A regression test for a bug that only the port has is one of them too.
-
-- The class is in the namespace `Microsoft.Playwright.Tests.DotNet`, in a file named as the
-  port of the upstream file that owns the feature: a test of `page.fill()` is in
-  `DotNet/PageFillTests.cs`. It derives from `UpstreamPageTest` or `UpstreamBrowserTest` and
-  uses the fixtures and the helpers of sections 2 to 4, not the helpers of the old tests.
-- The test has `[DotNetTest]` in place of `[UpstreamTest]`, without a title: the name of the
-  method says what it tests. `UpstreamRegistryTests` checks the namespace.
-- A test of the library that needs no driver, no browser and no server (`DispatcherTests.cs`,
-  `ProtocolValidatorTests.cs`) is a class without a base class. `[DotNetTest]` gives it the
-  timeout and the retries all the same.
-- A check that the old harness made for every test is a part of the test here: a test that
-  must leave no exception of a task unobserved subscribes to
-  `TaskScheduler.UnobservedTaskException` and collects the garbage itself, as
-  `ShouldNotThrowOnConcurrentRequest` in `BrowsercontextRouteTests.cs` does.
-- A regression test has `// See <url>` on the line above the attribute.
-- `--filter "FullyQualifiedName~Microsoft.Playwright.Tests.DotNet."` runs them.

@@ -8,7 +8,7 @@
 # (library/unit/*). The check fails
 # on a rule that matches no test, and on a test that is ported and also matches a rule. A
 # reason starting with "TODO harness:" names a test utility the harness does not have yet;
-# such a test is ported once it does. The rules are in src/Playwright.Tests/AGENTS.md.
+# such a test is ported once it does. The rules are in docs/tests.md.
 
 # Upstream internals, not the client API.
 library/unit/*                      Unit tests of upstream internals.

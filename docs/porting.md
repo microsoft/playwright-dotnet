@@ -447,7 +447,9 @@ the classes call.
   with `e` as its cause.
 - **The name of the call is in front of the message**, as upstream:
   `Page.ClickAsync: Timeout 30000ms exceeded.` where upstream has `page.click: `. The name is
-  the .NET one, the class of `Impl/` and the method, from the stack (section 10).
+  the .NET one, the class of `Impl/` and the method, from the stack (section 10):
+  `elementHandle.$eval: ` is `ElementHandle.EvalOnSelectorAsync: `, `jsHandle.getProperty` is
+  `JSHandle.GetPropertyAsync`.
   `WrapApiCallAsync` adds it to an error that leaves the outermost call, so a method that
   upstream does not wrap adds none, as upstream. The message of an exception can not be
   changed: the caller gets a new exception of the same class (`Errors.RewriteErrorMessage`),
@@ -470,11 +472,31 @@ the classes call.
   of `RunAndWaitForXxxAsync`, a predicate. A `PlaywrightException` or a `TimeoutException`
   that a predicate throws does get the log: upstream adds it to every error, and the waiter
   can not tell these two from its own.
-- **A message names .NET members**: `Use SaveAsAsync()`, `'MaxRedirects' must be`,
-  `Browser.NewContextAsync()`. A locator in a message is C# code, `Locator("div")`, because
-  the client tells the driver `sdkLanguage: "csharp"`.
+- **A message names .NET members**, whether the client or the driver words it: `Use saveAs()`
+  is `Use SaveAsAsync()`, `'maxRedirects' must be` is `'MaxRedirects' must be`,
+  `Please use browser.newContext()` is `Please use Browser.NewContextAsync()`,
+  `'browserType.launchPersistentContext` is `'BrowserType.LaunchPersistentContextAsync`.
+- **A locator is printed as C# code**, in an error message, in a call log and by
+  `locator.ToString()`, because the client tells the driver `sdkLanguage: "csharp"`:
+
+  | Upstream | .NET |
+  |---|---|
+  | `locator('div')`, `getByText('a')` | `Locator("div")`, `GetByText("a")` |
+  | `getByRole('button', { name: 'Submit' })` | `GetByRole(AriaRole.Button, new() { Name = "Submit" })` |
+  | `.filter({ hasText: 'x' })` | `.Filter(new() { HasText = "x" })` |
+  | `.first()`, `.contentFrame()` | `.First`, `.ContentFrame` |
+  | `.or(...)`, `.and(...)` | `.Or(...)`, `.And(...)` |
+  | `frameLocator().locator('a')` | `FrameLocator().Locator("a")` |
+
+  A string of the locator is in double quotes: a `'` in it has no backslash, a `"` has one.
+  `waiting for locator('div') to be visible` is `waiting for Locator("div") to be visible`.
+  Only a locator that the driver prints as code changes: `frameLocator()` as a word of a
+  message (`frameLocator() matched elements in multiple frames`), the action titles of a trace
+  (`Click locator('button')`) and the tooltip of `locator.highlight()` keep the JavaScript
+  form.
 - **A message of Node.js is a message of the runtime**: a missing file is a
-  `FileNotFoundException` with its own text, not `ENOENT`.
+  `FileNotFoundException` with its own text, `Could not find file`, not
+  `ENOENT: no such file or directory`.
 - **A stack trace has the frames of the library.** Nothing rewrites it.
 
 ## 10. Stack traces and the API zone
@@ -545,10 +567,16 @@ they are part of the client: `Assertions.Expect(...)` in `API/Assertions.cs`, an
 
 - **A matcher is `CallMatcherAsStepAsync(name, info, state => ...)` around the upstream
   body.** It calls `Frame.ExpectAsync`.
-- **The message of a failure has the layout of `matcherHint.ts`**, in the .NET form that
-  `src/Playwright.Tests/AGENTS.md` describes. The first line names the .NET call. No diff is
-  printed: where upstream prints one, the `Expected:` and `Received:` lines have the two
-  values.
+- **The message of a failure has the layout of `matcherHint.ts`**, in the .NET form:
+  - It names the .NET call. `expect(locator).not.toHaveText(expected) failed` is
+    `Expect(locator).Not.ToHaveTextAsync(expected) failed`, `toBeChecked({ checked: false })` is
+    `ToBeCheckedAsync(new() { Checked = false })`, and in the call log `Expect "not toHaveText"`
+    is `Expect "Not.ToHaveTextAsync"`.
+  - The `Locator:`, `Expected:`, `Received:` and `Timeout:` lines are the lines of upstream, and
+    a scalar is printed as upstream prints it: `"hey"`, `/ex2/`, `1`, `true`. A value that is
+    `undefined` in the page is `null`.
+  - No diff is printed. Where upstream prints one (two arrays, two objects, two strings of
+    several lines), the `Expected:` and `Received:` lines have the two values.
 - **A value in a message is printed as its JavaScript value, on one line** (`MatcherUtils.cs`):
   a scalar as `pretty-format` prints it, an array as `["R", "G"]`, an object as `{"a": 1}`.
   `pretty-format` itself is not ported: no limit on the number of items, no sorting of the
@@ -616,14 +644,13 @@ they are part of the client: `Assertions.Expect(...)` in `API/Assertions.cs`, an
 
 ## 15. Tests
 
-`src/Playwright.Tests/AGENTS.md` has the rules of the test ports, and its section 4 lists how
-a statement of an upstream test reads in .NET. The same table tells the port of the client
-what a .NET caller expects.
+[tests.md](tests.md) has the rules of the ports of the upstream tests,
+`src/Playwright.Tests/{Page,Library}`: its section 4 lists how a statement of an upstream test
+reads in .NET.
 
 The upstream tests cover what the port has in common with upstream. When the port does
 something of its own that a .NET caller can see, and that matters, no upstream test covers it:
-add a test to `src/Playwright.Tests/DotNet/`, in the same change. Section 9 of
-`src/Playwright.Tests/AGENTS.md` has the rules of these tests. Such a difference is:
+add a test to `src/Playwright.Tests/DotNet/`, in the same change. Such a difference is:
 
 - an overload, an option or a member that only the .NET API has: the twin of
   `EvaluateAsync<T>` without the type argument, `StorageStatePath` next to `StorageState`;
@@ -634,7 +661,30 @@ add a test to `src/Playwright.Tests/DotNet/`, in the same change. Section 9 of
 - code that has no upstream file: the dispatcher, the transport, the driver process.
 
 A plain rename, or a difference that a ported test already shows through a `// .NET:` mark,
-needs no test of its own.
+needs no test of its own. A regression test for a bug that only the port has goes to `DotNet/`
+too.
+
+`DotNet/` has the tests that are not ports, on the harness of the ports
+(`src/Playwright.Tests/Fixtures/`): a test that only .NET has, and a test that upstream has
+outside of `tests/page` and `tests/library` (`tests/playwright-test/expect-to-pass.spec.ts`),
+which the registry of the upstream tests does not list. The rules of a line-by-line port do
+not bind them:
+
+- The class is in the namespace `Microsoft.Playwright.Tests.DotNet`, in a file named as the
+  port of the upstream file that owns the feature: a test of `page.fill()` is in
+  `DotNet/PageFillTests.cs`. It derives from `UpstreamPageTest` or `UpstreamBrowserTest` and
+  uses the fixtures and the helpers of sections 2 to 4 of [tests.md](tests.md).
+- The test has `[DotNetTest]` in place of `[UpstreamTest]`, without a title: the name of the
+  method says what it tests. `UpstreamRegistryTests` checks the namespace.
+- A test of the library that needs no driver, no browser and no server (`DispatcherTests.cs`,
+  `ProtocolValidatorTests.cs`) is a class without a base class. `[DotNetTest]` gives it the
+  timeout and the retries all the same.
+- The harness does not check for the exception of a task that nobody awaited: a test that
+  must leave no exception of a task unobserved subscribes to
+  `TaskScheduler.UnobservedTaskException` and collects the garbage itself, as
+  `ShouldNotThrowOnConcurrentRequest` in `BrowsercontextRouteTests.cs` does.
+- A regression test has `// See <url>` on the line above the attribute.
+- `--filter "FullyQualifiedName~Microsoft.Playwright.Tests.DotNet."` runs them.
 
 Run the test classes of the file that changed, with `--filter`, and `ThreadingModelTests` and
 `DispatcherTests` after a change to the base classes. The whole suite is for the point where

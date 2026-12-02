@@ -26,7 +26,7 @@ namespace Microsoft.Playwright.Tests.Fixtures;
 
 /// <summary>
 /// Marks a test that the upstream registry does not have, in a class of <c>src/Playwright.Tests/DotNet/</c>
-/// that derives from <see cref="UpstreamPlaywrightTest"/>. See <c>src/Playwright.Tests/AGENTS.md</c>.
+/// that derives from <see cref="UpstreamPlaywrightTest"/>. See section 15 of <c>docs/porting.md</c>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
 public sealed class DotNetTestAttribute : HarnessTestAttribute

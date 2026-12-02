@@ -12,12 +12,6 @@
     </PropertyGroup>
     <Import Project="../Common/SignAssembly.props" />
     <ItemGroup>
-      <None Update="TestServer/key.pfx">
-        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      </None>
-      <Folder Include="assets\" />
-    </ItemGroup>
-    <ItemGroup>
         <PackageReference Include="coverlet.collector" Version="3.1.2">
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
           <PrivateAssets>all</PrivateAssets>

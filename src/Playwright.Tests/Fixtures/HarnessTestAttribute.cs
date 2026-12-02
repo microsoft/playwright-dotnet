@@ -23,9 +23,14 @@
  */
 
 using System.Diagnostics;
+using System.Reflection;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.Framework.Internal.Commands;
+
+// Run all tests in sequence
+[assembly: LevelOfParallelism(1)]
+[assembly: Parallelizable(ParallelScope.Fixtures)]
 
 namespace Microsoft.Playwright.Tests.Fixtures;
 
@@ -53,14 +58,14 @@ public abstract class HarnessTestAttribute : TestAttribute, IApplyToTest, IRepea
     public TestCommand Wrap(TestCommand command)
     {
         // Info.Slow() and Info.SetTimeout() change the timeout while the test runs.
-        command = new PlaywrightTestAttribute.TimeoutCommand(command, () =>
+        command = new TimeoutCommand(command, () =>
         {
             var timeout = (TestExecutionContext.CurrentContext.TestObject as UpstreamPlaywrightTest)?.Info?.Timeout ?? Env.Timeout;
             return timeout <= 0 || Debugger.IsAttached ? int.MaxValue : timeout;
         });
         if (Env.CI)
         {
-            command = new PlaywrightTestAttribute.RetryCommand(command, 3);
+            command = new RetryCommand(command, 3);
         }
         return new AbandonedTasksCommand(command);
     }
@@ -70,9 +75,10 @@ public abstract class HarnessTestAttribute : TestAttribute, IApplyToTest, IRepea
     }
 
     /// <summary>
-    /// The old tests fail on the exception of a task that nobody awaited, when the task is collected.
-    /// A task that this test abandoned, for example a call that was pending when the test timed out,
-    /// is collected here, so that it does not fail an old test later.
+    /// A test that subscribes to <see cref="TaskScheduler.UnobservedTaskException"/> fails on the exception
+    /// of a task that nobody awaited, when the task is collected. A task that this test abandoned, for
+    /// example a call that was pending when the test timed out, is collected here, so that it does not
+    /// fail such a test later.
     /// </summary>
     private sealed class AbandonedTasksCommand(TestCommand innerCommand) : DelegatingTestCommand(innerCommand)
     {
@@ -90,6 +96,130 @@ public abstract class HarnessTestAttribute : TestAttribute, IApplyToTest, IRepea
                 GC.WaitForPendingFinalizers();
                 TaskScheduler.UnobservedTaskException -= observe;
             }
+        }
+    }
+
+    // RetryAttribute.RetryCommand only retries AssertionException but we want to retry all exceptions. See
+    // https://github.com/nunit/nunit/issues/1388#issuecomment-2574970271
+    private sealed class RetryCommand(TestCommand innerCommand, int retryCount) : DelegatingTestCommand(innerCommand)
+    {
+        private readonly int _retryCount = retryCount;
+
+        public override TestResult Execute(TestExecutionContext context)
+        {
+            int tryCount = 0;
+            bool isPassed = false;
+
+            while (tryCount < _retryCount)
+            {
+                try
+                {
+                    innerCommand.Execute(context);
+                    if (context.CurrentResult.ResultState == ResultState.Success || context.CurrentResult.ResultState == ResultState.Skipped || context.CurrentResult.ResultState == ResultState.Ignored)
+                    {
+                        isPassed = true;
+                        break;
+                    }
+                }
+                catch (Exception)
+                {
+                    // Ignore the exception
+                }
+
+                tryCount++;
+                if (tryCount < _retryCount)
+                {
+                    // Reset only if there will be another retry
+                    context.CurrentResult = context.CurrentTest.MakeTestResult();
+                }
+
+            }
+
+            LogFinalOutcome(context.CurrentResult, tryCount == 0, isPassed);
+
+            return context.CurrentResult;
+        }
+
+        private void LogFinalOutcome(TestResult result, bool firstAttempt, bool isPassed)
+        {
+            if (!firstAttempt)
+            {
+                Console.Error.WriteLine($"WARNING: Test {result.FullName} needed {_retryCount} retries and {(isPassed ? "passed" : "failed")}");
+            }
+        }
+    }
+
+    private sealed class TimeoutCommand : BeforeAndAfterTestCommand
+    {
+        private readonly Func<int> _timeout;
+
+        public TimeoutCommand(TestCommand innerCommand, Func<int> timeout) : base(innerCommand)
+        {
+            _timeout = timeout;
+        }
+
+        public override TestResult Execute(TestExecutionContext context)
+        {
+            try
+            {
+                using (new TestExecutionContext.IsolatedContext())
+                {
+                    // An instance per test case is made by the inner command, in this context.
+                    var isolatedContext = TestExecutionContext.CurrentContext;
+                    var testExecution = Task.Run(() => innerCommand.Execute(isolatedContext));
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    var timedOut = false;
+                    while (!timedOut && Task.WaitAny([testExecution], 100) == -1)
+                    {
+                        timedOut = clock.ElapsedMilliseconds >= _timeout();
+                    }
+
+                    if (timedOut)
+                    {
+                        context.CurrentResult.SetResult(
+                            ResultState.Failure,
+                            $"Test exceeded Timeout value of {_timeout()}ms");
+                        // When the timeout is reached the TearDown methods are not called. This is a best-effort
+                        // attempt to call them and close the browser / http server.
+                        foreach (var tearDown in GetHackyTearDownMethods(isolatedContext))
+                        {
+                            tearDown();
+                        }
+                    }
+                    else
+                    {
+                        context.CurrentResult = testExecution.GetAwaiter().GetResult();
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                context.CurrentResult.RecordException(exception, FailureSite.Test);
+            }
+
+            return context.CurrentResult;
+        }
+
+        private Action[] GetHackyTearDownMethods(TestExecutionContext context)
+        {
+            var methods = new List<Action>();
+            foreach (var method in new string[] { "WorkerTeardown", "BrowserTearDown" })
+            {
+                var methodFun = context.CurrentTest.Method.MethodInfo.DeclaringType
+                    .GetMethod(method, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (methodFun != null)
+                {
+                    methods.Add(() =>
+                    {
+                        var maybeTask = methodFun.Invoke(context.TestObject, null);
+                        if (maybeTask is Task task)
+                        {
+                            task.GetAwaiter().GetResult();
+                        }
+                    });
+                }
+            }
+            return methods.ToArray();
         }
     }
 }
