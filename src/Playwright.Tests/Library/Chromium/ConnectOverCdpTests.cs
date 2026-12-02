@@ -202,6 +202,27 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         }
     }
 
+    [UpstreamTest("CD-006 should reject pending CDPSession calls when the browser is killed")]
+    public async Task ShouldRejectPendingCDPSessionCallsWhenTheBrowserIsKilled()
+    {
+        Info.Skip(Mode != "default", "launchServer is only available in-process");
+        var port = 9339 + Info.WorkerIndex;
+        var browserServer = await BrowserType.LaunchAsync(new(LaunchOptions())
+        {
+            Args = ["--remote-debugging-port=" + port],
+        });
+        var cdpBrowser = await BrowserType.ConnectOverCDPAsync($"http://127.0.0.1:{port}/");
+        var context = cdpBrowser.Contexts[0];
+        var page = await context.NewPageAsync();
+        var session = await context.NewCDPSessionAsync(page);
+        var sendPromise = Catch(() => session.SendAsync("Runtime.evaluate", new Dictionary<string, object> { ["expression"] = "new Promise(() => {})", ["awaitPromise"] = true }));
+        // .NET: browserServer.kill() upstream. The browser is launched and not a server here, and the call
+        // of the client that kills it is killForTests() of its channel.
+        await ((Microsoft.Playwright.Impl.Browser)browserServer)._channel.KillForTestsAsync(new(), Microsoft.Playwright.Impl.TimeoutSettings.NoTimeout);
+        var error = await sendPromise;
+        Assert.That(error.Message, Does.Contain("Target page, context or browser has been closed"));
+    }
+
     [UpstreamTest("CD-008 should connectOverCDP and manage downloads in default context")]
     public async Task ShouldConnectOverCDPAndManageDownloadsInDefaultContext()
     {
@@ -391,6 +412,32 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
             Catch(() => BrowserType.ConnectOverCDPAsync($"http://localhost:{Server.Port}/browser?foo=bar")));
     }
 
+    [UpstreamTest("CD-016 should send default User-Agent header with connect request")]
+    public async Task ShouldSendDefaultUserAgentHeaderWithConnectRequest()
+    {
+        {
+            var (request, _) = await PromiseAll(
+                Server.WaitForWebSocketConnectionRequest(),
+                Catch(() => BrowserType.ConnectOverCDPAsync($"ws://localhost:{Server.Port}/ws", new()
+                {
+                    Headers = new Dictionary<string, string>
+                    {
+                        ["foo"] = "bar",
+                    },
+                    Timeout = 100,
+                })));
+            // .NET: getUserAgent() upstream, a function of the driver package. The driver sends the same
+            // header with a request of playwright.request, and the port reads it there.
+            var apiRequest = await Playwright.APIRequest.NewContextAsync();
+            var (apiServerRequest, _) = await PromiseAll(
+                Server.WaitForRequest("/empty.html"),
+                apiRequest.GetAsync(Server.EmptyPage));
+            await apiRequest.DisposeAsync();
+            Assert.That(request.Headers["user-agent"], Is.EqualTo(apiServerRequest.Headers["user-agent"]));
+            Assert.That(request.Headers["foo"], Is.EqualTo("bar"));
+        }
+    }
+
     [UpstreamTest("CD-017 should report all pages in an existing browser")]
     public async Task ShouldReportAllPagesInAnExistingBrowser()
     {
@@ -417,6 +464,49 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         }
         finally
         {
+            await browserServer.CloseAsync();
+        }
+    }
+
+    [UpstreamTest("CD-018 should connect via https")]
+    public async Task ShouldConnectViaHttps()
+    {
+        Info.Skip(Mode != "default"); // Out of process transport does not allow us to set env vars dynamically.
+
+        var port = 9339 + Info.WorkerIndex;
+        var browserServer = await BrowserType.LaunchAsync(new(LaunchOptions())
+        {
+            Args = ["--remote-debugging-port=" + port],
+        });
+        // .NET: http.get(url) that collects the data of the response is HttpClient.GetStringAsync(url).
+        using var http = new HttpClient();
+        var json = await http.GetStringAsync($"http://127.0.0.1:{port}/json/version/");
+        HttpsServer.SetRoute("/json/version/", (req, res) =>
+        {
+            res.WriteHead(200);
+            res.End(json);
+        });
+        var oldValue = Environment.GetEnvironmentVariable("NODE_TLS_REJECT_UNAUTHORIZED");
+        // https://stackoverflow.com/a/21961005/552185
+        Environment.SetEnvironmentVariable("NODE_TLS_REJECT_UNAUTHORIZED", "0");
+        // .NET: left out, the warning is of the driver process: suppressCertificateWarning();
+        try
+        {
+            // .NET: the driver is another process, which reads its environment when it starts. So the browser type is
+            // of a driver that the test starts, not the one of the fixture.
+            using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+            var cdpBrowser = await playwright[BrowserName].ConnectOverCDPAsync($"https://localhost:{HttpsServer.Port}/");
+            var contexts = cdpBrowser.Contexts;
+            Assert.That(contexts.Count, Is.EqualTo(1));
+            for (var i = 0; i < 3; i++)
+            {
+                await contexts[0].NewPageAsync();
+            }
+            await cdpBrowser.CloseAsync();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("NODE_TLS_REJECT_UNAUTHORIZED", oldValue);
             await browserServer.CloseAsync();
         }
     }
@@ -524,6 +614,54 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         finally
         {
             await browserServer.CloseAsync();
+        }
+    }
+
+    [UpstreamTest("CD-024 should use env proxy with connectOverCDP discovery request")]
+    public async Task ShouldUseEnvProxyWithConnectOverCDPDiscoveryRequest()
+    {
+        Info.Skip(Mode != "default"); // Out of process transport does not allow us to set env vars dynamically.
+        ProxyServer.ForwardTo(Server.Port);
+
+        var oldValue = Environment.GetEnvironmentVariable("HTTP_PROXY");
+        try
+        {
+            Environment.SetEnvironmentVariable("HTTP_PROXY", ProxyServer.Url);
+            // .NET: the driver is another process, which reads its environment when it starts. So the browser type is
+            // of a driver that the test starts, not the one of the fixture.
+            using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+            var error = await Catch(() => playwright[BrowserName].ConnectOverCDPAsync(Server.Prefix));
+            Assert.That(error.Message, Does.Contain($"Unexpected status 404 when connecting to {Server.Prefix}/json/version/"));
+            Assert.That(ProxyServer.RequestUrls, Is.EqualTo(new[] { $"{Server.Prefix}/json/version/" }));
+        }
+        finally
+        {
+            // .NET: a null value deletes the variable, so the two branches of upstream are one call.
+            Environment.SetEnvironmentVariable("HTTP_PROXY", oldValue);
+        }
+    }
+
+    [UpstreamTest("CD-025 should send target Host header when using env HTTP proxy with connectOverCDP")]
+    public async Task ShouldSendTargetHostHeaderWhenUsingEnvHTTPProxyWithConnectOverCDP()
+    {
+        Info.Skip(Mode != "default"); // Out of process transport does not allow us to set env vars dynamically.
+        ProxyServer.ForwardTo(Server.Port);
+
+        var oldValue = Environment.GetEnvironmentVariable("HTTP_PROXY");
+        try
+        {
+            Environment.SetEnvironmentVariable("HTTP_PROXY", ProxyServer.Url);
+            // .NET: the driver is another process, which reads its environment when it starts. So the browser type is
+            // of a driver that the test starts, not the one of the fixture.
+            using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+            var error = await Catch(() => playwright[BrowserName].ConnectOverCDPAsync(Server.Prefix));
+            Assert.That(error.Message, Does.Contain($"Unexpected status 404 when connecting to {Server.Prefix}/json/version/"));
+            Assert.That(ProxyServer.RequestHosts, Is.EqualTo(new[] { new Uri(Server.Prefix).Authority }));
+        }
+        finally
+        {
+            // .NET: a null value deletes the variable, so the two branches of upstream are one call.
+            Environment.SetEnvironmentVariable("HTTP_PROXY", oldValue);
         }
     }
 

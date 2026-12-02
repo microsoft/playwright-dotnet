@@ -13,7 +13,6 @@
 # Upstream internals, not the client API.
 library/unit/*                      Unit tests of upstream internals.
 library/events/*                    Tests the EventEmitter class of the Node.js client.
-library/channels                    Checks the object tree of the Node.js client through its internals.
 library/heap                        Measures the heap of the Node.js client.
 page/page-leaks                     Counts server objects through toImpl(), which only the Node.js tests can reach.
 library/role-utils                  Calls the injected script directly.
@@ -56,7 +55,6 @@ page/expect-with-snapshot           toHaveScreenshot() and toMatchSnapshot() are
 EX-068      Calls toBeOK() on expect(page) through "as any"; Expect(page) is IPageAssertions in the .NET API, which has no ToBeOKAsync(): the call does not compile.
 EX-069      Calls toBeOK() on a promise of a response through "as any"; Expect() takes an IAPIResponse in the .NET API, not a Task of it: the call does not compile.
 # page/expect-misc
-EX-198      Passes undefined as the expected value of toHaveJSProperty(), next to EX-199 that passes null; .NET has one null, which is sent as null.
 EX-205      toHaveClass() takes an array of strings or an array of regular expressions in the .NET API, not an array that mixes them.
 EX-206      toHaveClass() takes an array of strings or an array of regular expressions in the .NET API, not an array that mixes them.
 EX-216      Passes an object to toHaveURL(), which takes a string or a Regex in the .NET API: the call does not compile.
@@ -80,7 +78,6 @@ EX-298      Passes an array that mixes strings and a regular expression to toHav
 FR-003      Counts the execution contexts of the server page through toImpl().
 FR-004      Counts the execution contexts of the server page through toImpl().
 # page/interception
-RO-154      Calls globToRegexPattern() of the Node.js client (coreBundle iso) directly.
 RO-160      The point is a RegExp made in another Node.js vm context (vm.runInContext); .NET has one kind of Regex.
 RO-161      The point is a RegExp with the global flag (/\/intercept-me/g) and its lastIndex; a .NET Regex has no global flag.
 # page/locator-wait-for-function
@@ -91,10 +88,6 @@ LO-192      The signal option of locator.waitForFunction() is not in the .NET AP
 page/page-add-init-script-callback  The arg parameter and the exposeFunctions option of addInitScript() are not in the .NET API.
 # page/page-add-locator-handler
 LH-008      expect(page).toHaveScreenshot() is not in the .NET API.
-# page/page-add-script-tag
-AT-001      Passes a string in place of the options object (@ts-ignore), which the typed .NET API can not express.
-# page/page-add-style-tag
-AT-013      Passes a string in place of the options object (@ts-ignore), which the typed .NET API can not express.
 # page/page-autowaiting-basic
 AW-010      Passes a function as the __testHookAfterPointerAction option of click(), a hook that the Node.js client hands to the driver in the same process; the .NET API has no such option.
 # page/page-basic
@@ -115,18 +108,9 @@ CL-110      Passes a function as the __testHookBeforePointerAction option of cli
 CL-116      Passes a function as the __testHookBeforeHitTarget option of click(), a hook of the Node.js client that the .NET API does not have.
 # page/page-click-timeout-4
 CL-121      Passes a function as the __testHookBeforePointerAction option of click(), a hook of the Node.js client that the .NET API does not have.
-# page/page-emulate-media
-EM-002      Passes media: 'bad', a value outside of the Media enum of the .NET API.
-EM-005      Passes colorScheme: 'bad', a value outside of the ColorScheme enum of the .NET API.
 # page/page-evaluate
-EV-014      Expects a Set to arrive in the page as an empty object; .NET has no Set, and a HashSet is sent with its items.
 EV-018      Passes a method shorthand, 'sum([a, b]) { ... }', as the function: the Node.js client tells the driver that it is a function; a .NET expression is a string that the driver evaluates, and a method shorthand is a SyntaxError there.
 EV-038      The evaluate methods of the .NET API take one argument: a call with two does not compile.
-EV-040      Passes undefined as the argument and expects { a: x } to come back without the property; .NET has one null, which is sent as null.
-EV-050      Passes a JavaScript function as the argument and checks that the Node.js client refuses it with its source text; .NET has no such value.
-EV-051      Passes a JavaScript function as the argument and checks that the Node.js client refuses it with its source text; .NET has no such value.
-EV-052      Passes a JavaScript function as the argument and checks that the Node.js client refuses it with its source text; .NET has no such value.
-EV-053      Passes a JavaScript function as the argument and checks that the Node.js client refuses it with its source text; .NET has no such value.
 # page/page-evaluate-callback
 page/page-evaluate-callback         The exposeFunctions option of evaluate() and evaluateHandle() is not in the .NET API, and a function is not a value that .NET can pass as an argument.
 # page/page-evaluate-no-stall
@@ -142,7 +126,6 @@ FC-015      The signal option of waitForEvent() is not in the .NET API.
 FI-019      Passes a number as the value of fill(), which the typed API can not express (@ts-expect-error).
 # page/page-goto
 NA-027      Passes waitUntil: 'networkidle0' (@ts-expect-error), a value outside of the WaitUntilState enum.
-NA-028      Passes waitUntil: 'networkidle2' (@ts-expect-error), a value outside of the WaitUntilState enum.
 NA-044      Checks process.on('warning') of Node.js for a listener leak of the Node.js EventEmitter.
 NA-045      Checks process.on('warning') of Node.js for a listener leak of the Node.js EventEmitter.
 NA-046      Checks process.on('warning') of Node.js for a listener leak of the Node.js EventEmitter.
@@ -164,8 +147,6 @@ NE-117      The header values of SetExtraHTTPHeadersAsync() are strings in the .
 # page/page-wait-for-function
 WA-006      Passes polling: 'mutation', which the typed API can not express (@ts-expect-error): the PollingInterval option of WaitForFunctionAsync() is a number.
 WA-012      Passes polling: 'unknown', which the typed API can not express (@ts-expect-error): the PollingInterval option of WaitForFunctionAsync() is a number.
-# page/page-wait-for-load-state
-WA-080      Passes the load state 'bad', a value outside of the LoadState enum (@ts-expect-error).
 # page/page-wait-for-navigation
 # page/page-wait-for-request
 WA-128      Makes the RegExp in another Node.js context with the vm module; .NET has one Regex class.
@@ -175,14 +156,11 @@ WA-134      The predicate of WaitForResponseAsync() is a Func<IResponse, bool>: 
 WA-027      Passes the waitFor option, which the typed API can not express (@ts-expect-error).
 WA-028      Passes the waitFor option, which the typed API can not express (@ts-expect-error).
 # page/page-wait-for-selector-2
-WA-058      Passes state: 'foo', a value outside of the WaitForSelectorState enum (@ts-expect-error).
 WA-059      Passes the visibility option, which the typed API can not express (@ts-expect-error).
 WA-060      Passes state: true, which the typed API can not express (@ts-expect-error).
 WA-061      Passes state: false, which the typed API can not express (@ts-expect-error).
 WA-072      Passes the __testHookBeforeAdoptNode function as an option, a hook of the Node.js client that is not in the .NET API.
 WA-073      Passes the __testHookBeforeAdoptNode function as an option, a hook of the Node.js client that is not in the .NET API.
-# page/queryselector
-QS-001      Passes null as the selector and expects 'selector: expected string, got object', the typeof null of JavaScript; the .NET client leaves a null out of the message, and the driver reports 'got undefined'.
 # page/selectors-get-by
 SE-092      The v (unicodeSets) flag of a JavaScript regular expression is not in .NET Regex: the client can not send it.
 SE-097      The g (global) and y (sticky) flags of a JavaScript regular expression are not in .NET Regex: the client can not send them.
@@ -194,7 +172,7 @@ IS-032      The arg parameter and the exposeFunctions option of addInitScript() 
 IS-033      The arg parameter and the exposeFunctions option of addInitScript() are not in the .NET API.
 IS-034      The arg parameter and the exposeFunctions option of addInitScript() are not in the .NET API.
 # library/browsercontext-basic
-BC-030      Reads the default user agent through browser._channel.defaultUserAgentForTest(), a channel of the Node.js client that the .NET API does not expose.
+BC-030      Reads the expected user agent with browser._channel.defaultUserAgentForTest(), an internal command of the protocol for tests. The .NET API has no call that sends it, so the test would have to reach into the channel of the .NET client.
 BC-084      The locateOnlyVisible option of browser.newContext() is not in the .NET API (langs: js in docs/src/api/params.md).
 # library/browsercontext-credentials
 AU-002      browserContext.setHTTPCredentials() is not in the .NET API.
@@ -220,13 +198,12 @@ library/browsercontext-reuse        The reusedContext fixture calls browser._new
 RO-185      The URLPattern argument of context.route() is not in the .NET API: RouteAsync takes a string, a Regex or a predicate.
 # library/browsercontext-storage-state
 # library/browsertype-connect
-BT-034      The test sets process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0' for the WebSocket connection, which the Node.js client makes in the process of the test. In .NET the driver makes it, in a process that is already running and does not see the variable.
+BT-034      Sets process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0' for the WebSocket connection, which the Node.js client makes in the process of the test. In .NET the driver makes it, and the driver of the fixture is already running: the test would need a driver of its own that is started with the variable, a connect fixture on that driver, and the pipe between the two WebSockets of the 'ws' package written again for ClientWebSocket.
 BT-041      The test changes playwright._defaultLaunchOptions.headless, an internal of the Node.js client that startRemoteServer and connect read, and passes the __testHookKeepTestTimeout option of page.pause(), which is not in the .NET API.
 BT-047      The object form browserType.connect({ wsEndpoint, ... }) is not in the .NET API.
 BT-052      The __testHookBeforeCreateBrowser option of connect(), a function, is not in the .NET API.
 BT-066      The test reads page._guid, an internal of the Node.js client, and records a video without recordVideo.dir, which .NET does not take ("RecordVideoSize" option requires "RecordVideoDir").
 BT-067      Checks process.on('warning') of Node.js for a listener leak of the Node.js EventEmitter.
-BT-070      The test closes browser._connection, an internal of the Node.js client.
 BT-073      The test sets playwright._defaultTracesDir, an internal of the Node.js client.
 BT-081      The redirectPortForTest option of the connect fixture sets __testHookRedirectPortForwarding of connect(), which is not in the .NET API.
 BT-082      The redirectPortForTest option of the connect fixture sets __testHookRedirectPortForwarding of connect(), which is not in the .NET API.
@@ -235,7 +212,6 @@ BT-084      The redirectPortForTest option of the connect fixture sets __testHoo
 BT-085      The redirectPortForTest option of the connect fixture sets __testHookRedirectPortForwarding of connect(), which is not in the .NET API.
 BT-087      The redirectPortForTest option of the connect fixture sets __testHookRedirectPortForwarding of connect(), which is not in the .NET API.
 BT-088      The redirectPortForTest option of the connect fixture sets __testHookRedirectPortForwarding of connect(), which is not in the .NET API.
-BT-092      The test calls browser._parent.launch(), an internal of the Node.js client.
 BT-096      The test starts remote.PlaywrightServer of the Node.js package (coreBundle) in its own process and reads its _dontReuseBrowsers.
 # library/browsertype-launch
 BT-005      The userDataDir option of browserType.launch() is not in the .NET API: upstream passes it with "as any".
@@ -246,6 +222,8 @@ BT-013      The __testHookBeforeCreateBrowser option is a function of the Node.j
 BT-014      Passes the Node.js process object as an unknown option (@ts-expect-error): the typed .NET options can not express it.
 # library/browsertype-launch-selenium
 library/browsertype-launch-selenium Every test passes the __testHookSeleniumRemoteURL option of launch(), which is not in the .NET API, or starts a driver with oop.start() of the Node.js package (BT-103).
+# library/channels
+CN-005      Runs the client inside a domain of the domain module of Node.js, and fails on an 'error' event that the domain gets.
 # library/chromium/chromium
 CR-001      The serviceworker event of BrowserContext is not in the .NET API.
 CR-002      The serviceworker event of BrowserContext is not in the .NET API.
@@ -270,13 +248,8 @@ CR-026      The serviceworker event of BrowserContext is not in the .NET API.
 CR-032      Counts the CDP sessions of the server browser through toImpl(browser)._connection._sessions, which only the Node.js tests can reach.
 # library/chromium/connect-over-cdp
 CD-005      Reads options.artifactsDir of the server browser through toImpl(), which only the Node.js tests can reach.
-CD-006      browserType.launchServer() is not in the .NET API.
 CD-007      Checks options.artifactsDir and options.tracesDir of the server browser through toImpl(), which only the Node.js tests can reach.
 CD-011      The serviceworker event of BrowserContext and browserContext.serviceWorkers() are not in the .NET API.
-CD-016      Compares the User-Agent header with getUserAgent() of the Node.js package internals (coreBundle), which a .NET test can not call.
-CD-018      Sets process.env.NODE_TLS_REJECT_UNAUTHORIZED of the Node.js process that runs the client and the driver during the test; the .NET driver is another process, which reads its environment when it starts.
-CD-024      Sets process.env.HTTP_PROXY of the Node.js process that runs the client and the driver during the test; the .NET driver is another process, which reads its environment when it starts.
-CD-025      Sets process.env.HTTP_PROXY of the Node.js process that runs the client and the driver during the test; the .NET driver is another process, which reads its environment when it starts.
 CD-030      Reads _isBrowserCollocatedWithServer of the server browser through toImpl(), which only the Node.js tests can reach.
 CD-032      Runs evaluateExpression in the utility world through toImpl(), which only the Node.js tests can reach.
 CD-036      Passes a WebSocketTransport of the server internals (coreBundle) to connectOverCDP(); ConnectOverCDPAsync() of the .NET API takes an endpoint URL.
@@ -297,14 +270,11 @@ CD-049      The 'event' event of CDPSession, for every CDP event, is not in the 
 # library/chromium/tracing
 library/chromium/tracing            browser.startTracing() and browser.stopTracing() are not in the .NET API.
 # library/client-certificates
-CC-023      Sets process.env.HTTPS_PROXY of the driver, which runs in the test process upstream. The .NET driver is another process that is already running, so a test can not change its environment (upstream skips the test in such a mode).
-CC-024      Sets process.env.HTTPS_PROXY of the driver, which the proxy option must win over. The .NET driver is another process that is already running, so a test can not change its environment.
 CC-029      TODO harness: needs a TLS server that renegotiates on an open connection to ask for the client certificate (tlsSocket.renegotiate({ requestCert: true })). SslStream.NegotiateClientCertificateAsync, which Kestrel uses too, throws PlatformNotSupportedException on macOS.
 # library/debugger
 DB-004      debugger._enable() and the 'apicallsupdated' event are internals of the Node.js client, not in the .NET API.
 DB-005      debugger._enable() and the 'apicallsupdated' event are internals of the Node.js client, not in the .NET API.
 DB-006      debugger._enable(), the 'apicallsupdated' event and page._wrapApiCall() are internals of the Node.js client, not in the .NET API.
-DB-007      page._wrapApiCall() is an internal of the Node.js client, not in the .NET API.
 DB-008      debugger._enable() and the 'apicallsupdated' event are internals of the Node.js client, not in the .NET API.
 DB-009      debugger._enable() and the 'apicallsupdated' event are internals of the Node.js client, not in the .NET API.
 DB-010      debugger._enable() is an internal of the Node.js client, not in the .NET API.
@@ -314,15 +284,13 @@ DC-031      Passes a function as the __testHookBeforeCreateBrowser option of lau
 DC-032      Passes a function as the __testHookBeforeCreateBrowser option of launchPersistentContext(), a hook of the Node.js client that the .NET API does not have.
 DC-034      page.coverage is not in the .NET API.
 DC-036      Passes a function as the __testHookOnConnectToBrowser option of launchPersistentContext(), a hook of the Node.js client that the .NET API does not have.
-DC-038      Reads the default user agent through browser._channel.defaultUserAgentForTest(), a channel of the Node.js client that the .NET API does not expose.
-# library/download
-DO-025      Kills the browser through browser._channel.killForTests(), a channel of the Node.js client that the .NET API does not expose.
+DC-038      Reads the expected user agent with browser._channel.defaultUserAgentForTest(), an internal command of the protocol for tests. The .NET API has no call that sends it, so the test would have to reach into the channel of the .NET client.
 # library/geolocation
 GE-004      Calls setGeolocation() without latitude (@ts-expect-error); Geolocation.Latitude is a float in .NET and can not be missing.
 GE-006      Passes a geolocation without longitude (@ts-expect-error); Geolocation.Longitude is a float in .NET and can not be missing.
 # library/global-fetch
-FE-027      Masks the user agent with getPlaywrightVersion() of the Node.js client (coreBundle) and expects it to end with 'node/X.X'; the .NET client names its own language and runtime there.
-FE-028      Calls playwright._instrumentation.runBeforeCreateRequestContext(), an internal of the Node.js client.
+FE-027      Expects the user agent of the Node.js client: masks it with os.arch() and getPlaywrightVersion() of the Node.js client (coreBundle) and expects it to end with 'node/X.X'. The .NET client sends 'csharp/X.X' there, so a port would expect another string than upstream.
+FE-028      Passes the options through playwright._instrumentation.runBeforeCreateRequestContext(), the hook where Playwright Test adds its options. Nothing registers a listener for it in .NET, so the call does nothing, and the test would only reach into the internals of the .NET client.
 FE-046      Posts an object with a toJSON() function, which must be called while post() is on the stack and not in the driver of the same process; .NET has no toJSON, and its driver is another process.
 FE-051      TODO harness: needs req.pause() on the test server, a request whose body the server does not read: Server always reads the whole body before the handler can answer and destroy the socket.
 # library/global-fetch-cookie
@@ -341,7 +309,6 @@ HA-066      The resourcesDir option of tracing.startHar() is not in the .NET API
 HA-067      The resourcesDir option of tracing.startHar() is not in the .NET API.
 # library/har-websocket
 HA-105      dotnet: race: frameSent and frameReceived of the WebSocket can come before the test subscribes to them. The driver sends the 'webSocket' event and the four frames in a row, and the test waits for them one after the other.
-HA-112      Sets process.env.PLAYWRIGHT_HAR_NO_WEBSOCKET_FRAMES during the test for the driver, which runs in the test process upstream. The driver of .NET is another process, started before the test.
 # library/launcher
 BT-018      playwright.errors is not in the .NET API: the TimeoutError class is TimeoutException.
 BT-020      The __testHookGracefullyClose launch option is a function, which the .NET API can not pass.
@@ -355,7 +322,6 @@ MC-019      Calls context._startRecording() and context._stopRecording(), intern
 # library/network-timeout
 library/network-timeout             Tests utils.httpRequest() of the coreBundle of the driver, not the client API.
 # library/page-clock
-CK-039      Calls clock.pauseAt() with a number of milliseconds outside of the range of a date (Date.now() * 1_000_000): PauseAtAsync takes a DateTime, which ends in the year 9999, or a string.
 CK-048      Calls clock.runFor(0.5): RunForAsync takes a long or a string, not a fraction of a millisecond.
 # library/proxy
 PR-001      Passes a number as proxy.server (@ts-expect-error): Proxy.Server is a string in .NET.
@@ -371,12 +337,8 @@ SS-094      expect(page).toHaveScreenshot() is not in the .NET API.
 SE-161      Registers the engines on require('@playwright/test').selectors, the global instance of the Node.js package. .NET has no global Playwright instance.
 # library/slowmo
 library/slowmo                      Replaces dispatcherConnection._doSlowMo of the server through toImpl(), which only the Node.js tests can reach.
-# library/tracing
-TR-019      Reads the private _stacksId of the Tracing object of the Node.js client, for the directory of the stack session.
-TR-021      Sets the private _defaultTracesDir of the Playwright object of the Node.js client, which the .NET client does not have.
 # library/video
 VI-002      recordVideo without a dir (recordVideo: {}) can not be written in .NET: the options are RecordVideoDir, RecordVideoSize and RecordVideoFps, and the client sends no recordVideo without RecordVideoDir.
-VI-024      Kills the browser through browser._channel.killForTests(), a channel of the Node.js client that the .NET API does not expose.
 # library/web-socket
 WS-009      WebSocket.waitForEvent() is not in the .NET API.
 WS-010      WebSocket.waitForEvent() is not in the .NET API.

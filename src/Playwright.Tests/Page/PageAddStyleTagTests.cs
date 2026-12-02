@@ -23,6 +23,23 @@ namespace Microsoft.Playwright.Tests.Page;
 /// <summary>Port of tests/page/page-add-style-tag.spec.ts.</summary>
 public class PageAddStyleTagTests : UpstreamPageTest
 {
+    [UpstreamTest("AT-013 should throw an error if no options are provided")]
+    public async Task ShouldThrowAnErrorIfNoOptionsAreProvided()
+    {
+        Exception error = null;
+        try
+        {
+            // .NET: page.addStyleTag('/injectedstyle.css') upstream, a string in place of the options, under
+            // @ts-ignore. The call without options is what .NET has without a 'url', 'path' or 'content'.
+            await Page.AddStyleTagAsync();
+        }
+        catch (Exception e)
+        {
+            error = e;
+        }
+        Assert.That(error.Message, Does.Contain("Provide an object with a `url`, `path` or `content` property"));
+    }
+
     [UpstreamTest("AT-014 should work with a url @smoke")]
     public async Task ShouldWorkWithAUrl()
     {

@@ -245,6 +245,16 @@ Timeout:  200ms"));
             Assert.That(StripAnsi(error.Message), Does.Contain("- Expect \"ToHaveJSPropertyAsync\" Locator(\"div\") with timeout 200ms"));
         }
 
+        [UpstreamTest("EX-198 pass undefined")]
+        public async Task PassUndefined()
+        {
+            await Page.SetContentAsync("<div></div>");
+            var locator = Page.Locator("div");
+            // .NET: expect(locator).toHaveJSProperty('foo', undefined) upstream. .NET has one null for undefined
+            // and null, and it goes to the page as null, which a property that is not there does not equal.
+            await Expect(locator).Not.ToHaveJSPropertyAsync("foo", null);
+        }
+
         [UpstreamTest("EX-199 pass null")]
         public async Task PassNull()
         {

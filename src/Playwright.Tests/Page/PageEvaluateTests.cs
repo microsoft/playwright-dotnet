@@ -168,6 +168,16 @@ public class PageEvaluateTests : UpstreamPageTest
         ExpectToEqual(await Page.EvaluateAsync<object>("() => new Map([[1, 2]])"), new { });
     }
 
+    [UpstreamTest("EV-014 should transfer sets as empty objects")]
+    public async Task ShouldTransferSetsAsEmptyObjects()
+    {
+        // .NET: there is no Set. A HashSet goes to the page as an array with its items, where a Set of
+        // upstream arrives as 'Object {}'.
+        var result = await Page.EvaluateAsync<string>("a => a.x.constructor.name + ' ' + JSON.stringify(a.x)", new { x = new HashSet<int> { 1, 2 } });
+        Assert.That(result, Is.EqualTo("Array [1,2]"));
+        ExpectToEqual(await Page.EvaluateAsync<object>("() => new Set([1, 2])"), new { });
+    }
+
     [UpstreamTest("EV-015 should modify global environment")]
     public async Task ShouldModifyGlobalEnvironment()
     {
@@ -434,6 +444,14 @@ public class PageEvaluateTests : UpstreamPageTest
         Assert.That(result, Is.True);
     }
 
+    [UpstreamTest("EV-040 should properly serialize undefined arguments")]
+    public async Task ShouldProperlySerializeUndefinedArguments()
+    {
+        // .NET: toEqual({}) upstream. .NET has one null for undefined and null, and it goes to the page as
+        // null, so the property comes back with a null value.
+        ExpectToEqual(await Page.EvaluateAsync<object>("x => ({ a: x })", null), new Dictionary<string, object> { ["a"] = null });
+    }
+
     [UpstreamTest("EV-041 should properly serialize undefined fields")]
     public async Task ShouldProperlySerializeUndefinedFields()
     {
@@ -563,6 +581,42 @@ public class PageEvaluateTests : UpstreamPageTest
   }",
             200));
         Assert.That(error.Message, Does.Contain("Cannot serialize result: object reference chain is too long."));
+    }
+
+    [UpstreamTest("EV-050 should throw usable message for unserializable shallow function")]
+    public async Task ShouldThrowUsableMessageForUnserializableShallowFunction()
+    {
+        // .NET: a function is a delegate, and the message ends with its type where upstream has its source,
+        // '() => {}'.
+        var error = await ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync("arg => arg", (Action)(() => { })));
+        Assert.That(error.Message, Does.Match(@"Attempting to serialize unexpected value: System\.Action"));
+    }
+
+    [UpstreamTest("EV-051 should throw usable message for unserializable object one deep function")]
+    public async Task ShouldThrowUsableMessageForUnserializableObjectOneDeepFunction()
+    {
+        // .NET: a function is a delegate, and the message ends with its type where upstream has its source,
+        // '() => {}'.
+        var error = await ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync("arg => arg", new { aProperty = (Action)(() => { }) }));
+        Assert.That(error.Message, Does.Match(@"Attempting to serialize unexpected value at position ""aProperty"": System\.Action"));
+    }
+
+    [UpstreamTest("EV-052 should throw usable message for unserializable object nested function")]
+    public async Task ShouldThrowUsableMessageForUnserializableObjectNestedFunction()
+    {
+        // .NET: a function is a delegate, and the message ends with its type where upstream has its source,
+        // '() => {}'.
+        var error = await ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync("arg => arg", new { a = new { inner = new { property = (Action)(() => { }) } } }));
+        Assert.That(error.Message, Does.Match(@"Attempting to serialize unexpected value at position ""a\.inner\.property"": System\.Action"));
+    }
+
+    [UpstreamTest("EV-053 should throw usable message for unserializable array nested function")]
+    public async Task ShouldThrowUsableMessageForUnserializableArrayNestedFunction()
+    {
+        // .NET: a function is a delegate, and the message ends with its type where upstream has its source,
+        // '() => {}'.
+        var error = await ThrowsAsync<PlaywrightException>(() => Page.EvaluateAsync("arg => arg", new { a = new { inner = new object[] { "firstValue", new { property = (Action)(() => { }) } } } }));
+        Assert.That(error.Message, Does.Match(@"Attempting to serialize unexpected value at position ""a\.inner\[1\]\.property"": System\.Action"));
     }
 
     [UpstreamTest("EV-054 should alias Window, Document and Node")]

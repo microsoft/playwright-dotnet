@@ -749,6 +749,30 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
             await browser.CloseAsync();
         }
 
+        [UpstreamTest("BT-070 should properly disconnect when connection closes from the client side")]
+        public async Task ShouldProperlyDisconnectWhenConnectionClosesFromTheClientSide()
+        {
+            Server.SetRoute("/one-style.css", (req, res) => { });
+            var remoteServer = await StartRemoteServer(kind);
+            var browser = await Connect(remoteServer.WsEndpoint());
+            var page = await browser.NewPageAsync(NewPageOptions());
+            var navigationPromise = Catch(() => page.GotoAsync(Server.Prefix + "/one-style.html", new() { Timeout = 60000 }));
+            var waitForNavigationPromise = Catch(() => page.WaitForNavigationAsync());
+
+            var disconnectedPromise = Once<IBrowser>(h => browser.Disconnected += h, h => browser.Disconnected -= h);
+            // This closes the websocket.
+            // .NET: (browser as any)._connection upstream. The connection is a member of the class of the client.
+            ((Microsoft.Playwright.Impl.Browser)browser)._connection.Close();
+            await disconnectedPromise;
+            Assert.That(browser.IsConnected, Is.EqualTo(false));
+
+            var navError = await navigationPromise;
+            Assert.That(navError.Message, Does.Contain(TargetClosedErrorMessage));
+            Assert.That((await waitForNavigationPromise).Message, Does.Contain(TargetClosedErrorMessage));
+            Assert.That((await Catch(() => page.GotoAsync(Server.EmptyPage))).Message, Does.Contain("has been closed"));
+            Assert.That((await Catch(() => page.WaitForNavigationAsync())).Message, Does.Contain(TargetClosedErrorMessage));
+        }
+
         [UpstreamTest("BT-071 should be able to connect when the wsEndpoint is passed as an option")]
         public async Task ShouldBeAbleToConnectWhenTheWsEndpointIsPassedAsAnOption()
         {
@@ -1059,6 +1083,18 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
                     await browser.CloseAsync();
                 });
             }
+        }
+
+        [UpstreamTest("BT-092 cannot launch another browser")]
+        public async Task CannotLaunchAnotherBrowser()
+        {
+            var remoteServer = await StartRemoteServer("launchServer");
+            var browser = await Connect(remoteServer.WsEndpoint());
+            // .NET: browser._parent upstream, the BrowserType of the remote server. _parent is private in the
+            // .NET client, and ParentOfType() gives the same object.
+            var parent = (IBrowserType)((Microsoft.Playwright.Impl.Browser)browser).ParentOfType("BrowserType");
+            var error = await ThrowsAsync<PlaywrightException>(() => parent.LaunchAsync(new() { Timeout = 0 }));
+            Assert.That(error.Message, Does.Contain("Launching more browsers is not allowed."));
         }
     }
 

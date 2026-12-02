@@ -255,6 +255,15 @@ public class PageWaitForSelector2Tests : UpstreamPageTest
         Assert.That(error.ToString(), Does.Contain(nameof(PageWaitForSelector2Tests)));
     }
 
+    [UpstreamTest("WA-058 should throw for unknown state option")]
+    public async Task ShouldThrowForUnknownStateOption()
+    {
+        await Page.SetContentAsync("<section>test</section>");
+        // .NET: state: 'foo' upstream. A value outside of the enum is a number that it does not name.
+        var error = await Catch(() => Page.WaitForSelectorAsync("section", new() { State = (WaitForSelectorState)100 }));
+        Assert.That(error.Message, Does.Contain("state: expected one of (attached|detached|visible|hidden)"));
+    }
+
     [UpstreamTest("WA-062 should support >> selector syntax")]
     public async Task ShouldSupportSelectorSyntax()
     {
