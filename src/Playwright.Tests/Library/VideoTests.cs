@@ -625,6 +625,29 @@ public class VideoTests : VideoTestsBase
             Assert.That(saveResult.Message, Does.Contain("browser has been closed"));
         }
 
+        [UpstreamTest("VI-024 should throw if browser dies")]
+        public async Task ShouldThrowIfBrowserDies()
+        {
+            var size = (width: 320, height: 240);
+            var browser = await BrowserType.LaunchAsync(LaunchOptions());
+
+            var context = await browser.NewContextAsync(new(ContextOptions())
+            {
+                RecordVideoDir = Info.OutputPath(""),
+                RecordVideoSize = new() { Width = size.width, Height = size.height },
+                ViewportSize = new() { Width = size.width, Height = size.height },
+            });
+
+            var page = await context.NewPageAsync();
+            await EnsureSomeFrames(page);
+            // .NET: (browser as any)._channel upstream. The channel is a member of the class of the client.
+            await ((Microsoft.Playwright.Impl.Browser)browser)._channel.KillForTestsAsync(new(), Microsoft.Playwright.Impl.TimeoutSettings.NoTimeout);
+
+            var file = Info.OutputPath("saved-video-");
+            var saveResult = await Catch(() => page.Video.SaveAsAsync(file));
+            Assert.That(saveResult.Message, Does.Contain("rowser has been closed"));
+        }
+
         [UpstreamTest("VI-025 should wait for video to finish if page was closed")]
         public async Task ShouldWaitForVideoToFinishIfPageWasClosed()
         {

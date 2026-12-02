@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+using System.Globalization;
 using Microsoft.Playwright.Tests.Fixtures;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
@@ -626,6 +627,19 @@ public class PageClockTests : PageClockTestsBase
             await page.WaitForTimeoutAsync(1111);
             var now = await page.EvaluateAsync<int>("() => Date.now()");
             Assert.That(now, Is.EqualTo(60000));
+        }
+
+        [UpstreamTest("CK-039 should reject an invalid target time with an active requestAnimationFrame loop")]
+        public async Task ShouldRejectAnInvalidTargetTimeWithAnActiveRequestAnimationFrameLoop()
+        {
+            var page = await PageFixture();
+            await page.Clock.InstallAsync();
+            await page.SetContentAsync("<script>function tick() { requestAnimationFrame(tick); } requestAnimationFrame(tick);</script>");
+            var invalidTime = await page.EvaluateAsync<long>("() => Date.now()") * 1_000_000;
+            // .NET: pauseAt(invalidTime) upstream, a number. PauseAtAsync() takes a DateTime, which is never
+            // out of the range of a Date, or a string: the digits of the number are not a date either.
+            var error = await ThrowsAsync<PlaywrightException>(() => page.Clock.PauseAtAsync(invalidTime.ToString(CultureInfo.InvariantCulture)));
+            Assert.That(error.Message, Does.Contain($"Invalid date: {invalidTime}"));
         }
 
         [UpstreamTest("CK-040 should pause and fastForward")]

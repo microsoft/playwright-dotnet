@@ -114,4 +114,28 @@ public class DebuggerTests : UpstreamBrowserTest
         await dbg.ResumeAsync();
         await clickPromise;
     }
+
+    [UpstreamTest("DB-007 should not pause at internal api calls")]
+    public async Task ShouldNotPauseAtInternalApiCalls()
+    {
+        var context = await ContextFixture();
+        var page = await context.NewPageAsync();
+        await page.SetContentAsync("<button>click me</button>");
+        var dbg = context.Debugger;
+
+        await dbg.RequestPauseAsync();
+        // The internal call must not trip the pause, and must not consume the arming.
+        // .NET: (page as any)._wrapApiCall() upstream is WrapApiCallAsync() of the class of the client.
+        await ((Microsoft.Playwright.Impl.Page)page).WrapApiCallAsync(() => page.ClickAsync("button"), new() { Internal = true });
+        Assert.That(dbg.PausedDetails, Is.Null);
+
+        // The next normal call still pauses.
+        var clickPromise = page.ClickAsync("button");
+        await Once(h => dbg.PausedStateChanged += h, h => dbg.PausedStateChanged -= h);
+        Assert.That(dbg.PausedDetails, Is.Not.Null);
+        await PromiseAll(
+            dbg.ResumeAsync(),
+            Once(h => dbg.PausedStateChanged += h, h => dbg.PausedStateChanged -= h),
+            clickPromise);
+    }
 }

@@ -56,6 +56,15 @@ public class PageWaitForLoadStateTests : UpstreamPageTest
         await Page.WaitForLoadStateAsync();
     }
 
+    [UpstreamTest("WA-080 should throw for bad state")]
+    public async Task ShouldThrowForBadState()
+    {
+        await Page.GotoAsync(Server.Prefix + "/one-style.html");
+        // .NET: 'bad' upstream. A value outside of the enum is a number that it does not name.
+        var error = await Catch(() => Page.WaitForLoadStateAsync((LoadState)100));
+        Assert.That(error.Message, Does.Contain("state: expected one of (load|domcontentloaded|networkidle|commit)"));
+    }
+
     [UpstreamTest("WA-081 should resolve immediately if load state matches")]
     public async Task ShouldResolveImmediatelyIfLoadStateMatches()
     {

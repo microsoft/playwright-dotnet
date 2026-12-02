@@ -474,6 +474,15 @@ public class PageGotoTests : UpstreamPageTest
         await Catch(() => Page.GotoAsync(HttpsServer.EmptyPage));
     }
 
+    [UpstreamTest("NA-028 should throw if networkidle2 is passed as an option")]
+    public async Task ShouldThrowIfNetworkidle2IsPassedAsAnOption()
+    {
+        Exception error = null;
+        // .NET: waitUntil: 'networkidle2' upstream. A value outside of the enum is a number that it does not name.
+        error = await Catch(() => Page.GotoAsync(Server.EmptyPage, new() { WaitUntil = (WaitUntilState)100 }));
+        Assert.That(error.Message, Does.Contain("waitUntil: expected one of (load|domcontentloaded|networkidle|commit)"));
+    }
+
     [UpstreamTest("NA-029 should fail when main resources failed to load")]
     public async Task ShouldFailWhenMainResourcesFailedToLoad()
     {

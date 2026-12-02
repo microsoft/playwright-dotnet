@@ -596,6 +596,31 @@ public class TracingTests : UpstreamBrowserTest
         Assert.That(actions, Does.Contain("Click locator('button')"));
     }
 
+    [UpstreamTest("TR-019 should release the stack session when saving the trace fails")]
+    public async Task ShouldReleaseTheStackSessionWhenSavingTheTraceFails()
+    {
+        // Override the test runner's tracesDir, so that the stack session owns a temporary directory.
+        var browser = await BrowserType.LaunchAsync(new(LaunchOptions()) { TracesDir = null });
+        try
+        {
+            var context = await browser.NewContextAsync(ContextOptions());
+            await context.Tracing.StartAsync();
+            // .NET: (context.tracing as any)._stacksId upstream is a member of the class of the client.
+            var stacksDir = Path.GetDirectoryName(((Microsoft.Playwright.Impl.Tracing)context.Tracing)._stacksId);
+            Assert.That(Directory.Exists(stacksDir), Is.EqualTo(true));
+
+            var blocker = Info.OutputPath("blocker");
+            await File.WriteAllTextAsync(blocker, string.Empty);
+            var error = await ThrowsAsync<PlaywrightException>(() => context.Tracing.StopAsync(new() { Path = Path.Combine(blocker, "trace.zip") }));
+            Assert.That(error.Message, Does.Match("ENOTDIR|ENOENT|EEXIST"));
+            Assert.That(Directory.Exists(stacksDir), Is.EqualTo(false));
+        }
+        finally
+        {
+            await browser.CloseAsync();
+        }
+    }
+
     [UpstreamTest("TR-020 should not crash when browser closes mid-trace")]
     public async Task ShouldNotCrashWhenBrowserClosesMidTrace()
     {
@@ -605,6 +630,42 @@ public class TracingTests : UpstreamBrowserTest
         await page.GotoAsync(Server.EmptyPage);
         await browser.CloseAsync();
         await Task.Delay(1000);  // Give it some time to throw errors
+    }
+
+    [UpstreamTest("TR-021 should survive browser.close with auto-created traces dir")]
+    public async Task ShouldSurviveBrowserCloseWithAutoCreatedTracesDir()
+    {
+        // .NET: upstream sets (browserType as any)._playwright._defaultTracesDir to undefined for the launch
+        // and puts it back at the end: the traces dir that the test runner gives to every launch. The .NET
+        // client has no such default. The harness passes the traces dir in LaunchOptions(), and this launch
+        // takes it out.
+        var browser = await BrowserType.LaunchAsync(new(LaunchOptions()) { TracesDir = null });
+        var page = await browser.NewPageAsync(NewPageOptions());
+        await page.Context.Tracing.StartAsync();
+
+        var done = false;
+        async Task go()
+        {
+            while (!done)
+            {
+                // Produce a lot of operations to make sure tracing operations are enqueued.
+                for (var i = 0; i < 100; i++)
+                {
+                    IgnoreErrors(page.EvaluateAsync("1 + 1"));
+                }
+                await Task.Delay(250);
+            }
+        }
+
+        IgnoreErrors(go());
+        await Task.Delay(1000);
+
+        // Close the browser and give it some time to fail.
+        await PromiseAll(
+            browser.CloseAsync(),
+            Task.Delay(500));
+
+        done = true;
     }
 
     [UpstreamTest("TR-022 should not stall on dialogs")]

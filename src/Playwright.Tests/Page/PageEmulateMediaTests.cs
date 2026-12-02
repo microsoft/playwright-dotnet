@@ -61,6 +61,15 @@ public class PageEmulateMediaTests : UpstreamPageTest
         Assert.That(await Page.EvaluateAsync<bool>("() => matchMedia('print').matches"), Is.EqualTo(false));
     }
 
+    [UpstreamTest("EM-002 should throw in case of bad media argument")]
+    public async Task ShouldThrowInCaseOfBadMediaArgument()
+    {
+        Exception error = null;
+        // .NET: media: 'bad' upstream. A value outside of the enum is a number that it does not name.
+        error = await Catch(() => Page.EmulateMediaAsync(new() { Media = (Media)100 }));
+        Assert.That(error.Message, Does.Contain("media: expected one of (screen|print|no-override)"));
+    }
+
     [UpstreamTest("EM-003 should emulate colorScheme should work @smoke")]
     public async Task ShouldEmulateColorSchemeShouldWork()
     {
@@ -85,6 +94,15 @@ public class PageEmulateMediaTests : UpstreamPageTest
         await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Null });
         Assert.That(await Page.EvaluateAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches"), Is.EqualTo(false));
         Assert.That(await Page.EvaluateAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches"), Is.EqualTo(true));
+    }
+
+    [UpstreamTest("EM-005 should throw in case of bad colorScheme argument")]
+    public async Task ShouldThrowInCaseOfBadColorSchemeArgument()
+    {
+        Exception error = null;
+        // .NET: colorScheme: 'bad' upstream. A value outside of the enum is a number that it does not name.
+        error = await Catch(() => Page.EmulateMediaAsync(new() { ColorScheme = (ColorScheme)100 }));
+        Assert.That(error.Message, Does.Contain("colorScheme: expected one of (dark|light|no-preference|no-override)"));
     }
 
     [UpstreamTest("EM-006 should work during navigation")]

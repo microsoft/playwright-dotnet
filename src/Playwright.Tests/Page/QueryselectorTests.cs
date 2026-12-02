@@ -23,6 +23,15 @@ namespace Microsoft.Playwright.Tests.Page;
 /// <summary>Port of tests/page/queryselector.spec.ts.</summary>
 public class QueryselectorTests : UpstreamPageTest
 {
+    [UpstreamTest("QS-001 should throw for non-string selector")]
+    public async Task ShouldThrowForNonStringSelector()
+    {
+        var error = await Catch(() => Page.QuerySelectorAsync(null));
+        // .NET: 'got object' upstream, the typeof null of JavaScript. .NET has one null for undefined and
+        // null, and the client sends it as undefined.
+        Assert.That(error.Message, Does.Contain("selector: expected string, got undefined"));
+    }
+
     [UpstreamTest("QS-002 should query existing element with css selector @smoke")]
     public async Task ShouldQueryExistingElementWithCssSelector()
     {

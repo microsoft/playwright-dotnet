@@ -218,6 +218,21 @@ public class InterceptionTests : UpstreamPageTest
 
     }
 
+    [UpstreamTest("RO-154 should throw on unbalanced glob braces")]
+    public void ShouldThrowOnUnbalancedGlobBraces()
+    {
+        // .NET: globToRegexPattern() of the client is UrlMatch.GlobToRegexPattern(), which is internal.
+        Assert.That(Assert.Throws<PlaywrightException>(() => UrlMatch.GlobToRegexPattern("{foo")).Message, Does.Contain("Invalid glob pattern \"{foo\": unmatched '{'"));
+        Assert.That(Assert.Throws<PlaywrightException>(() => UrlMatch.GlobToRegexPattern("}foo")).Message, Does.Contain("Invalid glob pattern \"}foo\": unmatched '}'"));
+        Assert.That(Assert.Throws<PlaywrightException>(() => UrlMatch.GlobToRegexPattern("http://*/foo{")).Message, Does.Contain("unmatched '{'"));
+        Assert.That(Assert.Throws<PlaywrightException>(() => UrlMatch.GlobToRegexPattern("**/*.png?{")).Message, Does.Contain("unmatched '{'"));
+        Assert.That(Assert.Throws<PlaywrightException>(() => UrlMatch.GlobToRegexPattern("https://example.com/{a")).Message, Does.Contain("unmatched '{'"));
+        Assert.That(Assert.Throws<PlaywrightException>(() => UrlMatch.GlobToRegexPattern("{{foo}")).Message, Does.Contain("nested '{' is not supported"));
+        // Escaped braces remain literal and must not throw.
+        Assert.DoesNotThrow(() => UrlMatch.GlobToRegexPattern("\\{foo"));
+        Assert.DoesNotThrow(() => UrlMatch.GlobToRegexPattern("foo\\}"));
+    }
+
     [UpstreamTest("RO-155 should throw on page.route with invalid glob")]
     public async Task ShouldThrowOnPageRouteWithInvalidGlob()
     {

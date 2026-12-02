@@ -41,7 +41,7 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
     private readonly HashSet<string> _additionalSources = new();
     private bool _isLive;
     internal string? _tracesDir;
-    private string? _stacksId;
+    internal string? _stacksId;
     private bool _isTracing;
     private string? _harId;
     // .NET: no "resourcesDir" option, so a recorder is the path of its HAR.

@@ -507,6 +507,35 @@ public class DownloadTests : UpstreamBrowserTest
             Assert.That(new[] { "canceled", TargetClosedErrorMessage }.Any(m => saveError.Message.Contains(m, StringComparison.Ordinal)), Is.EqualTo(true));
         }
 
+        [UpstreamTest("DO-025 should throw if browser dies")]
+        public async Task ShouldThrowIfBrowserDies()
+        {
+            Info.Skip(BrowserName == "webkit" && (Platform == "linux" || Channel == "webkit-wsl"), "WebKit on linux does not convert to the download immediately upon receiving headers");
+            Server.SetRoute("/downloadStall", (req, res) =>
+            {
+                res.SetHeader("Content-Type", "application/octet-stream");
+                res.SetHeader("Content-Disposition", "attachment; filename=file.txt");
+                res.WriteHead(200);
+                res.FlushHeaders();
+                res.Write("Hello world");
+            });
+
+            var browser = await BrowserType.LaunchAsync(LaunchOptions());
+            var page = await browser.NewPageAsync(NewPageOptions());
+            await page.SetContentAsync($"<a href=\"{Server.Prefix}/downloadStall\">click me</a>");
+            var download = await PromiseAll(
+                page.WaitForDownloadAsync(),
+                page.ClickAsync("a"));
+            // .NET: (browser as any)._channel upstream. The channel is a member of the class of the client.
+            var (downloadError, saveError) = await PromiseAll(
+                Catch(() => download.PathAsync()),
+                Catch(() => download.SaveAsAsync(Info.OutputPath("download.txt"))),
+                ((Microsoft.Playwright.Impl.Browser)browser)._channel.KillForTestsAsync(new(), Microsoft.Playwright.Impl.TimeoutSettings.NoTimeout));
+            Assert.That(downloadError.Message, Does.Contain(TargetClosedErrorMessage));
+            Assert.That(saveError.Message, Does.Contain(TargetClosedErrorMessage));
+            await browser.CloseAsync();
+        }
+
         [UpstreamTest("DO-026 should download large binary.zip")]
         public async Task ShouldDownloadLargeBinaryZip()
         {

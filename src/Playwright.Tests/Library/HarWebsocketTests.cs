@@ -494,4 +494,45 @@ public class HarWebsocketTests : UpstreamBrowserTest
             new { type = "receive", data = "server-saw-modified-hello" },
         });
     }
+
+    [UpstreamTest("HA-112 should respect PLAYWRIGHT_HAR_NO_WEBSOCKET_FRAMES")]
+    public async Task ShouldRespectPLAYWRIGHTHARNOWEBSOCKETFRAMES()
+    {
+        Info.Skip(Mode != "default", "no env vars in non-default mode");
+
+        Environment.SetEnvironmentVariable("PLAYWRIGHT_HAR_NO_WEBSOCKET_FRAMES", "1");
+        // .NET: a failed test ends the worker process upstream, and the variable with it. The test host of .NET
+        // goes on, so the variable is deleted in a finally.
+        try
+        {
+            // .NET: the driver is another process, which reads its environment when it starts. So the contextFactory is
+            // of a driver that the test starts, not the one of the fixture.
+            using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+            await using var browser = await playwright[BrowserName].LaunchAsync(LaunchOptions());
+            Func<BrowserNewContextOptions, Task<IBrowserContext>> contextFactory = options => browser.NewContextAsync(MergeOptions(new BrowserNewContextOptions(options), ContextOptions()));
+            Server.OnceWebSocketConnection(ws =>
+            {
+                ws.OnMessage(_ => ws.Close());
+            });
+            var pageWithHar = await PageWithHar(contextFactory, Info);
+            var page = pageWithHar.Page;
+            await page.GotoAsync(Server.EmptyPage);
+            var wsUrl = $"ws://{Server.Host}/ws";
+            var closed = page.EvaluateAsync(@"url => new Promise(resolve => {
+        const ws = new WebSocket(url);
+        ws.addEventListener('open', () => ws.send('ping'));
+        ws.addEventListener('close', () => resolve());
+      })", wsUrl);
+            await closed;
+            var log = await pageWithHar.GetLog();
+            var wsEntry = log.GetProperty("entries").EnumerateArray().Where(e => e.GetProperty("request").GetProperty("url").GetString().EndsWith($"://{Server.Host}/ws", StringComparison.Ordinal)).ToArray()[0];
+            Assert.That(wsEntry.GetProperty("_resourceType").GetString(), Is.EqualTo("websocket"));
+            Assert.That(wsEntry.TryGetProperty("_webSocketMessages", out _), Is.False);
+            Assert.That(wsEntry.GetProperty("response").GetProperty("content").TryGetProperty("_file", out _), Is.False);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("PLAYWRIGHT_HAR_NO_WEBSOCKET_FRAMES", null);
+        }
+    }
 }

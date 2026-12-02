@@ -651,6 +651,88 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             await page.CloseAsync();
         }
 
+        [UpstreamTest("CC-023 should pass with matching certificates and when a http proxy is used from env")]
+        public async Task ShouldPassWithMatchingCertificatesAndWhenAHttpProxyIsUsedFromEnv()
+        {
+            Info.Skip(Mode != "default", "Out of process transport does not allow us to set env vars dynamically");
+            Environment.SetEnvironmentVariable("HTTPS_PROXY", $"http://localhost:{ProxyServer.Port}");
+            // .NET: a failed test ends the worker process upstream, and the variable with it. The test host of .NET
+            // goes on, so the variable is deleted in a finally.
+            try
+            {
+                // .NET: the driver is another process, which reads its environment when it starts. So the browser is
+                // of a driver that the test starts, not the one of the fixture.
+                using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+                await using var browser = await playwright[BrowserName].LaunchAsync(LaunchOptions());
+                var serverURL = await StartCCServer(new() { UseFakeLocalhost = BrowserName == "webkit" && IsMac });
+                ProxyServer.ForwardTo(new Uri(serverURL).Port, new() { AllowConnectRequests = true });
+                var page = await browser.NewPageAsync(new(NewPageOptions())
+                {
+                    IgnoreHTTPSErrors = true,
+                    ClientCertificates =
+                    [
+                        new()
+                        {
+                            Origin = new Uri(serverURL).GetLeftPart(UriPartial.Authority),
+                            CertPath = Asset("client-certificates/client/trusted/cert.pem"),
+                            KeyPath = Asset("client-certificates/client/trusted/key.pem"),
+                        }
+                    ],
+                });
+                Assert.That(ProxyServer.ConnectHosts, Is.EqualTo(Array.Empty<string>()));
+                await page.GotoAsync(serverURL);
+                var host = BrowserName == "webkit" && IsMac ? "localhost" : "127.0.0.1";
+                Assert.That(ProxyServer.ConnectHosts.Distinct(), Is.EqualTo(new[] { $"{host}:{new Uri(serverURL).Port}" }));
+                await Expect(page.GetByTestId("message")).ToHaveTextAsync("Hello Alice, your certificate was issued by localhost!");
+                await page.CloseAsync();
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("HTTPS_PROXY", null);
+            }
+        }
+
+        [UpstreamTest("CC-024 should pass with matching certificates and when a http proxy is used from config but env is there")]
+        public async Task ShouldPassWithMatchingCertificatesAndWhenAHttpProxyIsUsedFromConfigButEnvIsThere()
+        {
+            Environment.SetEnvironmentVariable("HTTPS_PROXY", "http://this-should-not-taken-into-account:4242");
+            // .NET: a failed test ends the worker process upstream, and the variable with it. The test host of .NET
+            // goes on, so the variable is deleted in a finally.
+            try
+            {
+                // .NET: the driver is another process, which reads its environment when it starts. So the browser is
+                // of a driver that the test starts, not the one of the fixture.
+                using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+                await using var browser = await playwright[BrowserName].LaunchAsync(LaunchOptions());
+                var serverURL = await StartCCServer(new() { UseFakeLocalhost = BrowserName == "webkit" && IsMac });
+                ProxyServer.ForwardTo(new Uri(serverURL).Port, new() { AllowConnectRequests = true });
+                var page = await browser.NewPageAsync(new(NewPageOptions())
+                {
+                    IgnoreHTTPSErrors = true,
+                    ClientCertificates =
+                    [
+                        new()
+                        {
+                            Origin = new Uri(serverURL).GetLeftPart(UriPartial.Authority),
+                            CertPath = Asset("client-certificates/client/trusted/cert.pem"),
+                            KeyPath = Asset("client-certificates/client/trusted/key.pem"),
+                        }
+                    ],
+                    Proxy = new() { Server = $"localhost:{ProxyServer.Port}" },
+                });
+                Assert.That(ProxyServer.ConnectHosts, Is.EqualTo(Array.Empty<string>()));
+                await page.GotoAsync(serverURL);
+                var host = BrowserName == "webkit" && IsMac ? "localhost" : "127.0.0.1";
+                Assert.That(ProxyServer.ConnectHosts.Distinct(), Is.EqualTo(new[] { $"{host}:{new Uri(serverURL).Port}" }));
+                await Expect(page.GetByTestId("message")).ToHaveTextAsync("Hello Alice, your certificate was issued by localhost!");
+                await page.CloseAsync();
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("HTTPS_PROXY", null);
+            }
+        }
+
         [UpstreamTest("CC-025 should respect launch proxy and proxy bypass")]
         public async Task ShouldRespectLaunchProxyAndProxyBypass()
         {
