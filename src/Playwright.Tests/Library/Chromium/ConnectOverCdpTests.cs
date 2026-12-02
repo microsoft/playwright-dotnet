@@ -37,11 +37,30 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         });
         try
         {
-            var port = (await File.ReadAllTextAsync(Path.Combine(userDataDir, "DevToolsActivePort"))).Split('\n')[0];
+            // The browser writes this file some time after the launch, and not atomically.
+            var activePort = "";
+            await Expect(async () =>
+            {
+                try
+                {
+                    activePort = await File.ReadAllTextAsync(Path.Combine(userDataDir, "DevToolsActivePort"));
+                }
+                catch (Exception)
+                {
+                    activePort = "";
+                }
+                Assert.That(activePort, Does.Match(@"^\d+\n/devtools/browser/.+"));
+            }).ToPassAsync();
+            var port = activePort.Split('\n')[0];
             var cdpBrowser = await BrowserType.ConnectOverCDPAsync($"http://127.0.0.1:{port}/");
             var contexts = cdpBrowser.Contexts;
             Assert.That(contexts.Count, Is.EqualTo(1));
             await cdpBrowser.CloseAsync();
+
+            // .NET: new URLSearchParams({ userDataDir }).
+            var urlBrowser = await BrowserType.ConnectOverCDPAsync($"remote-debugging://chromium?userDataDir={Uri.EscapeDataString(userDataDir)}");
+            Assert.That(urlBrowser.Contexts.Count, Is.EqualTo(1));
+            await urlBrowser.CloseAsync();
 
             // .NET: process.platform.
             if (Env.Platform == "linux")
@@ -180,7 +199,8 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
             await discards.GotoAsync("chrome://discards/");
             // Discarding replaces the tab's WebContents, but the url in the table survives.
             var row = discards.GetByRole(AriaRole.Row, new() { Name = victimUrl });
-            await row.GetByText("Urgent Discard").ClickAsync();
+            // This click hangs on the macOS bots sometimes. The timeout makes the error show the call log.
+            await row.GetByText("Urgent Discard").ClickAsync(new() { Timeout = 10000 });
             await Expect(row).ToContainTextAsync("discarded");
             // The renderer process is shut down asynchronously after the discard.
             await discards.WaitForTimeoutAsync(3000);
@@ -443,6 +463,60 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         }
         finally
         {
+            await browserServer.CloseAsync();
+        }
+    }
+
+    [UpstreamTest("CD-055 should work with registered selector engines")]
+    public async Task ShouldWorkWithRegisteredSelectorEngines()
+    {
+        var port = 9339 + Info.WorkerIndex;
+        var browserServer = await BrowserType.LaunchAsync(new(LaunchOptions())
+        {
+            Args = ["--remote-debugging-port=" + port],
+        });
+        try
+        {
+            await Playwright.Selectors.RegisterAsync("cdpTag", new()
+            {
+                Script = "(" + @"() => ({
+      query: (root, selector) => root.querySelector(selector),
+      queryAll: (root, selector) => Array.from(root.querySelectorAll(selector)),
+    })" + ")()",
+            });
+            var cdpBrowser = await BrowserType.ConnectOverCDPAsync($"http://127.0.0.1:{port}/");
+            var page = await cdpBrowser.Contexts[0].NewPageAsync();
+            await page.SetContentAsync("<div>hello</div>");
+            Assert.That(await page.Locator("cdpTag=div").TextContentAsync(), Is.EqualTo("hello"));
+            await cdpBrowser.CloseAsync();
+        }
+        finally
+        {
+            await browserServer.CloseAsync();
+        }
+    }
+
+    [UpstreamTest("CD-056 should respect the test id attribute in strict mode errors")]
+    public async Task ShouldRespectTheTestIdAttributeInStrictModeErrors()
+    {
+        var port = 9339 + Info.WorkerIndex;
+        var browserServer = await BrowserType.LaunchAsync(new(LaunchOptions())
+        {
+            Args = ["--remote-debugging-port=" + port],
+        });
+        try
+        {
+            Playwright.Selectors.SetTestIdAttribute("data-foo");
+            var cdpBrowser = await BrowserType.ConnectOverCDPAsync($"http://127.0.0.1:{port}/");
+            var page = await cdpBrowser.Contexts[0].NewPageAsync();
+            await page.SetContentAsync("<button data-foo=\"a\">x</button><button data-foo=\"b\">x</button>");
+            var error = await ThrowsAsync<PlaywrightException>(() => page.Locator("button").ClickAsync());
+            Assert.That(error.Message, Does.Contain("aka GetByTestId(\"a\")"));
+            await cdpBrowser.CloseAsync();
+        }
+        finally
+        {
+            Playwright.Selectors.SetTestIdAttribute("data-testid");
             await browserServer.CloseAsync();
         }
     }

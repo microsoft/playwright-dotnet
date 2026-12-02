@@ -86,7 +86,7 @@ public class Defaultbrowsercontext1Tests : UpstreamBrowserTest
                 expires = -1,
                 httpOnly = false,
                 secure = false,
-                sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+                sameSite = "Lax",
             },
         });
     }

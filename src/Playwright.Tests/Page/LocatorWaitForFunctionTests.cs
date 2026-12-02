@@ -56,8 +56,17 @@ public class LocatorWaitForFunctionTests : UpstreamPageTest
     [UpstreamTest("LO-187 should resolve a promise returned by the predicate")]
     public async Task ShouldResolveAPromiseReturnedByThePredicate()
     {
-        await Page.SetContentAsync("<div id=target>yes</div>");
-        await Page.Locator("#target").WaitForFunctionAsync("async element => element.textContent === 'yes'");
+        await Page.SetContentAsync("<div id=target>no</div>");
+        var target = Page.Locator("#target");
+        var error = await ThrowsAsync<TimeoutException>(() => target.WaitForFunctionAsync("async element => element.textContent === 'yes'", null, new() { Timeout = 250 }));
+        Assert.That(error.Message, Does.Contain("Timeout 250ms exceeded"));
+        await target.WaitForFunctionAsync(@"async element => {
+    await new Promise(resolve => window.builtins.setTimeout(resolve, 10));
+    const result = element.textContent === 'yes';
+    element.textContent = 'yes';
+    return result;
+  }");
+        Assert.That(await target.TextContentAsync(), Is.EqualTo("yes"));
     }
 
     [UpstreamTest("LO-188 should wait for element to appear and survive rerender")]
@@ -92,6 +101,16 @@ public class LocatorWaitForFunctionTests : UpstreamPageTest
     throw new Error('oh my');
   }"));
         Assert.That(error.Message, Does.Contain("oh my"));
+    }
+
+    [UpstreamTest("LO-200 should throw when predicate rejects")]
+    public async Task ShouldThrowWhenPredicateRejects()
+    {
+        await Page.SetContentAsync("<div id=target>no</div>");
+        var error = await ThrowsAsync<PlaywrightException>(() => Page.Locator("#target").WaitForFunctionAsync(@"async () => {
+    throw new Error('async oh my');
+  }"));
+        Assert.That(error.Message, Does.Contain("async oh my"));
     }
 
     [UpstreamTest("LO-190 should throw on strict mode violation")]

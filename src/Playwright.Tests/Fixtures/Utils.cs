@@ -186,6 +186,8 @@ public static partial class Utils
     {
         await Rafraf(page, 100).ConfigureAwait(false);
         await page.ScreenshotAsync().ConfigureAwait(false);
+        // The screenshot forces a screencast frame. Give it time to arrive before the caller stops recording.
+        await Rafraf(page).ConfigureAwait(false);
     }
 
     public static LocatorBoundingBoxResult RoundBox(LocatorBoundingBoxResult box) => new()

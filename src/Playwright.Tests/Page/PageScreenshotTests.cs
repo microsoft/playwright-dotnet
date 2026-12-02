@@ -675,6 +675,7 @@ public class PageScreenshotTests : UpstreamPageTest
         [UpstreamTest("SS-039 should take fullPage screenshots during navigation")]
         public async Task ShouldTakeFullPageScreenshotsDuringNavigation()
         {
+            Info.Skip(Trace == "on", "frequent timeouts on the tracing bots");
             Info.Slow();
 
             await Page.SetViewportSizeAsync(500, 500);
@@ -921,6 +922,9 @@ public class PageScreenshotTests : UpstreamPageTest
 
     public class PageScreenshotAnimations : UpstreamPageTest
     {
+        [SetUp]
+        public void Skip() => Info.Skip(BrowserName == "firefox" && !Headless, "Firefox headed produces a different image: https://github.com/microsoft/playwright-browsers/issues/2714");
+
         [UpstreamTest("SS-098 should preserve scroll animation progress during screenshots")]
         public async Task ShouldPreserveScrollAnimationProgressDuringScreenshots()
         {

@@ -24,6 +24,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using channels = Microsoft.Playwright.Protocol;
@@ -43,7 +44,7 @@ internal class HarRouter
 
     internal static async Task<HarRouter> CreateAsync(LocalUtils localUtils, string file, HarNotFound notFoundAction, HarRouterOptions options)
     {
-        var result = await localUtils.HarOpenAsync(new() { File = file }).ConfigureAwait(false);
+        var result = await localUtils.HarOpenAsync(new() { File = Path.GetFullPath(file) }).ConfigureAwait(false);
         if (!string.IsNullOrEmpty(result.Error))
         {
             throw new PlaywrightException(result.Error!);

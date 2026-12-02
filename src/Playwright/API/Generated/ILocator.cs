@@ -1012,7 +1012,7 @@ public partial interface ILocator
     /// <para>**Usage**</para>
     /// <para>Consider the following DOM structure.</para>
     /// <para>You can check the issues count after locating it by the title text:</para>
-    /// <code>await Expect(Page.GetByTitle("Issues count")).toHaveText("25 issues");</code>
+    /// <code>await Expect(Page.GetByTitle("Issues count")).ToHaveTextAsync("25 issues");</code>
     /// </summary>
     /// <param name="text">Text to locate the element for.</param>
     /// <param name="options">Call options</param>
@@ -1023,7 +1023,7 @@ public partial interface ILocator
     /// <para>**Usage**</para>
     /// <para>Consider the following DOM structure.</para>
     /// <para>You can check the issues count after locating it by the title text:</para>
-    /// <code>await Expect(Page.GetByTitle("Issues count")).toHaveText("25 issues");</code>
+    /// <code>await Expect(Page.GetByTitle("Issues count")).ToHaveTextAsync("25 issues");</code>
     /// </summary>
     /// <param name="text">Text to locate the element for.</param>
     /// <param name="options">Call options</param>
@@ -1311,7 +1311,7 @@ public partial interface ILocator
     /// the first element.
     /// </para>
     /// <para>**Usage**</para>
-    /// <code>var banana = await page.GetByRole(AriaRole.Listitem).Nth(2);</code>
+    /// <code>var banana = page.GetByRole(AriaRole.Listitem).Nth(2);</code>
     /// </summary>
     /// <param name="index">
     /// </param>
@@ -2078,7 +2078,7 @@ public partial interface ILocator
     /// <para>**Usage**</para>
     /// <code>
     /// var orderSent = page.Locator("#order-sent");<br/>
-    /// orderSent.WaitForAsync();
+    /// await orderSent.WaitForAsync();
     /// </code>
     /// </summary>
     /// <param name="options">Call options</param>

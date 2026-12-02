@@ -55,7 +55,45 @@ public class BrowserTypeConnectOverCDPOptions
     [JsonPropertyName("artifactsDir")]
     public string? ArtifactsDir { get; set; }
 
-    /// <summary><para>Additional HTTP headers to be sent with connect request. Optional.</para></summary>
+    /// <summary>
+    /// <para>Additional HTTP headers to be sent with connect request. Optional.</para>
+    /// <para>
+    /// When <see cref="IBrowserType.ConnectOverCDPAsync"/> is an extension URL such as
+    /// <c>extension://chrome</c>, the headers are not sent. They are the options of the
+    /// connection:
+    /// </para>
+    /// <list type="bullet">
+    /// <item><description>
+    /// <c>x-playwright-extension-token</c> - the token of the extension. With the token,
+    /// the user does not have to approve the connection. Without the token, the user must
+    /// approve the connection before <see cref="IBrowserType.ConnectOverCDPAsync"/> expires,
+    /// so set it to a value that gives the user enough time.
+    /// </description></item>
+    /// <item><description>
+    /// <c>x-playwright-extension-client-name</c> - the name of the client that the extension
+    /// shows to the user.
+    /// </description></item>
+    /// <item><description>
+    /// <c>x-playwright-extension-tab-group</c> - pass <c>false</c> to keep the tabs out
+    /// of a tab group.
+    /// </description></item>
+    /// <item><description><c>x-playwright-extension-tab-group-title</c> - the title of the tab group.</description></item>
+    /// <item><description>
+    /// <c>x-playwright-extension-tab-group-color</c> - the color of the tab group: <c>green</c>,
+    /// <c>blue</c>, <c>purple</c>, <c>orange</c>, <c>pink</c>, <c>cyan</c>, <c>yellow</c>
+    /// or <c>red</c>.
+    /// </description></item>
+    /// <item><description>
+    /// <c>x-playwright-extension-background</c> - pass <c>true</c> to keep the tabs from
+    /// becoming active.
+    /// </description></item>
+    /// <item><description>
+    /// <c>x-playwright-extension-close-tabs-on-disconnect</c> - pass <c>true</c> to close
+    /// the tabs of the connection when the client disconnects. This includes the tabs that
+    /// the user picked for the connection.
+    /// </description></item>
+    /// </list>
+    /// </summary>
     [JsonPropertyName("headers")]
     public IEnumerable<KeyValuePair<string, string>>? Headers { get; set; }
 

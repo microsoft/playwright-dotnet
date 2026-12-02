@@ -1077,10 +1077,12 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
             }
             : null;
         contextParams.StrictSelectors = options.StrictSelectors;
-        // .NET: ViewportSize.NoViewport, a size with a width of -1, stands for "viewport: null".
+        // .NET: ViewportSize.NoViewport, a size with a width of -1, stands for "viewport: null",
+        // and ViewportSize.Maximized, a size with a width of -2, for "viewport: 'maximized'".
         bool noViewport = options.ViewportSize?.Width == -1;
-        contextParams.Viewport = options.ViewportSize == null || noViewport ? null : new() { Width = options.ViewportSize.Width, Height = options.ViewportSize.Height };
-        contextParams.NoDefaultViewport = noViewport;
+        bool maximized = options.ViewportSize?.Width == -2;
+        contextParams.Viewport = options.ViewportSize == null || noViewport || maximized ? null : new() { Width = options.ViewportSize.Width, Height = options.ViewportSize.Height };
+        contextParams.ViewportMode = maximized ? "maximized" : noViewport ? "none" : "fixed";
         contextParams.ExtraHTTPHeaders = options.ExtraHTTPHeaders != null ? Headers.HeadersObjectToArray(options.ExtraHTTPHeaders) : null;
         // .NET: "proxy" and "storageState" are not context options of the protocol: only the
         // params of newContext() have them. A persistent context has the proxy of its launch options.

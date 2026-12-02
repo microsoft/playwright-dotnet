@@ -37,6 +37,12 @@ namespace Microsoft.Playwright;
 /// and <see cref="IKeyboard.InsertTextAsync"/> to manually fire events as if they were
 /// generated from a real keyboard.
 /// </para>
+/// <para>
+/// Caps Lock state emulation is not supported. Pressing <c>CapsLock</c> dispatches
+/// keyboard events, but does not make subsequent lowercase input uppercase. To type
+/// uppercase text, pass uppercase characters to <see cref="ILocator.PressSequentiallyAsync"/>
+/// or <see cref="IKeyboard.TypeAsync"/>.
+/// </para>
 /// <para>An example of holding down <c>Shift</c> in order to select and delete some text:</para>
 /// <code>
 /// await page.Keyboard.TypeAsync("Hello World!");<br/>
@@ -60,6 +66,14 @@ namespace Microsoft.Playwright;
 /// <para>An example to trigger select-all with the keyboard</para>
 /// <code>await page.Keyboard.PressAsync("ControlOrMeta+A");</code>
 /// </summary>
+/// <remarks>
+/// <para>
+/// Caps Lock state emulation is not supported. Pressing <c>CapsLock</c> dispatches
+/// keyboard events, but does not make subsequent lowercase input uppercase. To type
+/// uppercase text, pass uppercase characters to <see cref="ILocator.PressSequentiallyAsync"/>
+/// or <see cref="IKeyboard.TypeAsync"/>.
+/// </para>
+/// </remarks>
 public partial interface IKeyboard
 {
     /// <summary>

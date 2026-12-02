@@ -110,41 +110,45 @@ internal static partial class ValidatorPrimitives
 
     private static void AndroidWebViewScheme()
     {
-        Scheme["AndroidWebView"] = TObject(w => new AndroidWebView(w),
+        Scheme["AndroidWebView"] = TObject(w => new AndroidWebView(w), [
             ("pid", TInt),
             ("pkg", TString),
-            ("socketName", TString));
+            ("socketName", TString),
+        ]);
     }
 
     private static void AndroidSelectorScheme()
     {
-        Scheme["AndroidSelector"] = TObject(_ => new AndroidSelector(),
-            ("checkable", TOptional(TBoolean)),
-            ("checked", TOptional(TBoolean)),
-            ("clazz", TOptional(TString)),
-            ("clickable", TOptional(TBoolean)),
-            ("depth", TOptional(TInt)),
-            ("desc", TOptional(TString)),
-            ("enabled", TOptional(TBoolean)),
-            ("focusable", TOptional(TBoolean)),
-            ("focused", TOptional(TBoolean)),
-            ("hasChild", TOptional(TObject(w => new AndroidSelectorHasChild(w),
-                ("androidSelector", TType("AndroidSelector"))))),
-            ("hasDescendant", TOptional(TObject(w => new AndroidSelectorHasDescendant(w),
+        Scheme["AndroidSelector"] = TObject(_ => new AndroidSelector(), [], [
+            ("checkable", TBoolean),
+            ("checked", TBoolean),
+            ("clazz", TString),
+            ("clickable", TBoolean),
+            ("depth", TInt),
+            ("desc", TString),
+            ("enabled", TBoolean),
+            ("focusable", TBoolean),
+            ("focused", TBoolean),
+            ("hasChild", TObject(w => new AndroidSelectorHasChild(w), [
                 ("androidSelector", TType("AndroidSelector")),
-                ("maxDepth", TOptional(TInt))))),
-            ("longClickable", TOptional(TBoolean)),
-            ("pkg", TOptional(TString)),
-            ("res", TOptional(TString)),
-            ("scrollable", TOptional(TBoolean)),
-            ("selected", TOptional(TBoolean)),
-            ("text", TOptional(TString)));
+            ])),
+            ("hasDescendant", TObject(w => new AndroidSelectorHasDescendant(w), [
+                ("androidSelector", TType("AndroidSelector")),
+            ], [
+                ("maxDepth", TInt),
+            ])),
+            ("longClickable", TBoolean),
+            ("pkg", TString),
+            ("res", TString),
+            ("scrollable", TBoolean),
+            ("selected", TBoolean),
+            ("text", TString),
+        ]);
     }
 
     private static void AndroidElementInfoScheme()
     {
-        Scheme["AndroidElementInfo"] = TObject(w => new AndroidElementInfo(w),
-            ("children", TOptional(TArray<AndroidElementInfo>(TType("AndroidElementInfo")))),
+        Scheme["AndroidElementInfo"] = TObject(w => new AndroidElementInfo(w), [
             ("clazz", TString),
             ("desc", TString),
             ("res", TString),
@@ -159,40 +163,50 @@ internal static partial class ValidatorPrimitives
             ("focused", TBoolean),
             ("longClickable", TBoolean),
             ("scrollable", TBoolean),
-            ("selected", TBoolean));
+            ("selected", TBoolean),
+        ], [
+            ("children", TArray<AndroidElementInfo>(TType("AndroidElementInfo"))),
+        ]);
     }
 
     private static void APIResponseScheme()
     {
-        Scheme["APIResponse"] = TObject(w => new APIResponse(w),
+        Scheme["APIResponse"] = TObject(w => new APIResponse(w), [
             ("fetchUid", TString),
             ("url", TString),
             ("status", TInt),
             ("statusText", TString),
             ("headers", TArray<NameValue>(TType("NameValue"))),
-            ("securityDetails", TOptional(TType("SecurityDetails"))),
-            ("serverAddr", TOptional(TType("RemoteAddr"))),
-            ("timing", TOptional(TType("ResourceTiming"))),
-            ("responseEndTiming", TOptional(TFloat)));
+        ], [
+            ("securityDetails", TType("SecurityDetails")),
+            ("serverAddr", TType("RemoteAddr")),
+            ("timing", TType("ResourceTiming")),
+            ("responseEndTiming", TFloat),
+        ]);
     }
 
     private static void MetadataScheme()
     {
-        Scheme["Metadata"] = TObject(_ => new Metadata(),
-            ("location", TOptional(TObject(w => new MetadataLocation(w),
+        Scheme["Metadata"] = TObject(_ => new Metadata(), [], [
+            ("location", TObject(w => new MetadataLocation(w), [
                 ("file", TString),
-                ("line", TOptional(TInt)),
-                ("column", TOptional(TInt))))),
-            ("title", TOptional(TString)),
-            ("internal", TOptional(TBoolean)),
-            ("timeout", TOptional(TFloat)));
+            ], [
+                ("line", TInt),
+                ("column", TInt),
+            ])),
+            ("title", TString),
+            ("internal", TBoolean),
+            ("timeout", TFloat),
+        ]);
     }
 
     private static void ClientSideCallMetadataScheme()
     {
-        Scheme["ClientSideCallMetadata"] = TObject(w => new ClientSideCallMetadata(w),
+        Scheme["ClientSideCallMetadata"] = TObject(w => new ClientSideCallMetadata(w), [
             ("id", TString),
-            ("stack", TOptional(TArray<StackFrame>(TType("StackFrame")))));
+        ], [
+            ("stack", TArray<StackFrame>(TType("StackFrame"))),
+        ]);
     }
 
     private static void SDKLanguageScheme()
@@ -202,42 +216,48 @@ internal static partial class ValidatorPrimitives
 
     private static void WaitInfoScheme()
     {
-        Scheme["WaitInfo"] = TObject(w => new WaitInfo(w),
+        Scheme["WaitInfo"] = TObject(w => new WaitInfo(w), [
             ("waitId", TString),
             ("phase", TEnum(["before", "after", "log"])),
-            ("event", TOptional(TString)),
-            ("message", TOptional(TString)),
-            ("error", TOptional(TString)));
+        ], [
+            ("event", TString),
+            ("message", TString),
+            ("error", TString),
+        ]);
     }
 
     private static void HttpCredentialsScheme()
     {
-        Scheme["HttpCredentials"] = TObject(w => new HttpCredentials(w),
+        Scheme["HttpCredentials"] = TObject(w => new HttpCredentials(w), [
             ("username", TString),
             ("password", TString),
-            ("origin", TOptional(TString)),
-            ("send", TOptional(TEnum(["always", "unauthorized"]))));
+        ], [
+            ("origin", TString),
+            ("send", TEnum(["always", "unauthorized"])),
+        ]);
     }
 
     private static void SetNetworkCookieScheme()
     {
-        Scheme["SetNetworkCookie"] = TObject(w => new SetNetworkCookie(w),
+        Scheme["SetNetworkCookie"] = TObject(w => new SetNetworkCookie(w), [
             ("name", TString),
             ("value", TString),
-            ("url", TOptional(TString)),
-            ("domain", TOptional(TString)),
-            ("path", TOptional(TString)),
-            ("expires", TOptional(TFloat)),
-            ("httpOnly", TOptional(TBoolean)),
-            ("secure", TOptional(TBoolean)),
-            ("sameSite", TOptional(TEnum(["Strict", "Lax", "None"]))),
-            ("partitionKey", TOptional(TString)),
-            ("_crHasCrossSiteAncestor", TOptional(TBoolean)));
+        ], [
+            ("url", TString),
+            ("domain", TString),
+            ("path", TString),
+            ("expires", TFloat),
+            ("httpOnly", TBoolean),
+            ("secure", TBoolean),
+            ("sameSite", TEnum(["Strict", "Lax", "None"])),
+            ("partitionKey", TString),
+            ("_crHasCrossSiteAncestor", TBoolean),
+        ]);
     }
 
     private static void NetworkCookieScheme()
     {
-        Scheme["NetworkCookie"] = TObject(w => new NetworkCookie(w),
+        Scheme["NetworkCookie"] = TObject(w => new NetworkCookie(w), [
             ("name", TString),
             ("value", TString),
             ("domain", TString),
@@ -246,13 +266,15 @@ internal static partial class ValidatorPrimitives
             ("httpOnly", TBoolean),
             ("secure", TBoolean),
             ("sameSite", TEnum(["Strict", "Lax", "None"])),
-            ("partitionKey", TOptional(TString)),
-            ("_crHasCrossSiteAncestor", TOptional(TBoolean)));
+        ], [
+            ("partitionKey", TString),
+            ("_crHasCrossSiteAncestor", TBoolean),
+        ]);
     }
 
     private static void ResourceTimingScheme()
     {
-        Scheme["ResourceTiming"] = TObject(w => new ResourceTiming(w),
+        Scheme["ResourceTiming"] = TObject(w => new ResourceTiming(w), [
             ("startTime", TFloat),
             ("domainLookupStart", TFloat),
             ("domainLookupEnd", TFloat),
@@ -260,63 +282,74 @@ internal static partial class ValidatorPrimitives
             ("secureConnectionStart", TFloat),
             ("connectEnd", TFloat),
             ("requestStart", TFloat),
-            ("responseStart", TFloat));
+            ("responseStart", TFloat),
+        ]);
     }
 
     private static void SecurityDetailsScheme()
     {
-        Scheme["SecurityDetails"] = TObject(_ => new SecurityDetails(),
-            ("issuer", TOptional(TString)),
-            ("protocol", TOptional(TString)),
-            ("subjectName", TOptional(TString)),
-            ("validFrom", TOptional(TFloat)),
-            ("validTo", TOptional(TFloat)));
+        Scheme["SecurityDetails"] = TObject(_ => new SecurityDetails(), [], [
+            ("issuer", TString),
+            ("protocol", TString),
+            ("subjectName", TString),
+            ("validFrom", TFloat),
+            ("validTo", TFloat),
+        ]);
     }
 
     private static void RequestSizesScheme()
     {
-        Scheme["RequestSizes"] = TObject(w => new RequestSizes(w),
+        Scheme["RequestSizes"] = TObject(w => new RequestSizes(w), [
             ("requestBodySize", TInt),
             ("requestHeadersSize", TInt),
             ("responseBodySize", TInt),
-            ("responseHeadersSize", TInt));
+            ("responseHeadersSize", TInt),
+        ]);
     }
 
     private static void RemoteAddrScheme()
     {
-        Scheme["RemoteAddr"] = TObject(w => new RemoteAddr(w),
+        Scheme["RemoteAddr"] = TObject(w => new RemoteAddr(w), [
             ("ipAddress", TString),
-            ("port", TInt));
+            ("port", TInt),
+        ]);
     }
 
     private static void ExpectedTextValueScheme()
     {
-        Scheme["ExpectedTextValue"] = TObject(_ => new ExpectedTextValue(),
-            ("string", TOptional(TString)),
-            ("regexSource", TOptional(TString)),
-            ("regexFlags", TOptional(TString)),
-            ("matchSubstring", TOptional(TBoolean)),
-            ("ignoreCase", TOptional(TBoolean)),
-            ("normalizeWhiteSpace", TOptional(TBoolean)));
+        Scheme["ExpectedTextValue"] = TObject(_ => new ExpectedTextValue(), [], [
+            ("string", TString),
+            ("regexSource", TString),
+            ("regexFlags", TString),
+            ("matchSubstring", TBoolean),
+            ("ignoreCase", TBoolean),
+            ("normalizeWhiteSpace", TBoolean),
+        ]);
     }
 
     private static void SelectorEngineScheme()
     {
-        Scheme["SelectorEngine"] = TObject(w => new SelectorEngine(w),
+        Scheme["SelectorEngine"] = TObject(w => new SelectorEngine(w), [
             ("name", TString),
             ("source", TString),
-            ("contentScript", TOptional(TBoolean)));
+        ], [
+            ("contentScript", TBoolean),
+        ]);
     }
 
     private static void FormFieldScheme()
     {
-        Scheme["FormField"] = TObject(w => new FormField(w),
+        Scheme["FormField"] = TObject(w => new FormField(w), [
             ("name", TString),
-            ("value", TOptional(TString)),
-            ("file", TOptional(TObject(w => new FormFieldFile(w),
+        ], [
+            ("value", TString),
+            ("file", TObject(w => new FormFieldFile(w), [
                 ("name", TString),
-                ("mimeType", TOptional(TString)),
-                ("buffer", TBinary)))));
+                ("buffer", TBinary),
+            ], [
+                ("mimeType", TString),
+            ])),
+        ]);
     }
 
     private static void LifecycleEventScheme()
@@ -331,178 +364,210 @@ internal static partial class ValidatorPrimitives
 
     private static void RecorderSourceScheme()
     {
-        Scheme["RecorderSource"] = TObject(w => new RecorderSource(w),
+        Scheme["RecorderSource"] = TObject(w => new RecorderSource(w), [
             ("isRecorded", TBoolean),
             ("id", TString),
             ("label", TString),
             ("text", TString),
             ("language", TString),
-            ("highlight", TArray<RecorderSourceHighlight>(TObject(w => new RecorderSourceHighlight(w),
+            ("highlight", TArray<RecorderSourceHighlight>(TObject(w => new RecorderSourceHighlight(w), [
                 ("line", TInt),
-                ("type", TString)))),
-            ("revealLine", TOptional(TInt)),
-            ("group", TOptional(TString)));
+                ("type", TString),
+            ]))),
+        ], [
+            ("revealLine", TInt),
+            ("group", TString),
+        ]);
     }
 
     private static void IndexedDBDatabaseScheme()
     {
-        Scheme["IndexedDBDatabase"] = TObject(w => new IndexedDBDatabase(w),
+        Scheme["IndexedDBDatabase"] = TObject(w => new IndexedDBDatabase(w), [
             ("name", TString),
             ("version", TInt),
-            ("stores", TArray<IndexedDBDatabaseStores>(TObject(w => new IndexedDBDatabaseStores(w),
+            ("stores", TArray<IndexedDBDatabaseStores>(TObject(w => new IndexedDBDatabaseStores(w), [
                 ("name", TString),
                 ("autoIncrement", TBoolean),
-                ("keyPath", TOptional(TString)),
-                ("keyPathArray", TOptional(TArray<string>(TString))),
-                ("records", TArray<IndexedDBDatabaseStoresRecords>(TObject(_ => new IndexedDBDatabaseStoresRecords(),
-                    ("key", TOptional(TAny)),
-                    ("keyEncoded", TOptional(TAny)),
-                    ("value", TOptional(TAny)),
-                    ("valueEncoded", TOptional(TAny))))),
-                ("indexes", TArray<IndexedDBDatabaseStoresIndexes>(TObject(w => new IndexedDBDatabaseStoresIndexes(w),
+                ("records", TArray<IndexedDBDatabaseStoresRecords>(TObject(_ => new IndexedDBDatabaseStoresRecords(), [], [
+                    ("key", TAny),
+                    ("keyEncoded", TAny),
+                    ("value", TAny),
+                    ("valueEncoded", TAny),
+                ]))),
+                ("indexes", TArray<IndexedDBDatabaseStoresIndexes>(TObject(w => new IndexedDBDatabaseStoresIndexes(w), [
                     ("name", TString),
-                    ("keyPath", TOptional(TString)),
-                    ("keyPathArray", TOptional(TArray<string>(TString))),
                     ("multiEntry", TBoolean),
-                    ("unique", TBoolean))))))));
+                    ("unique", TBoolean),
+                ], [
+                    ("keyPath", TString),
+                    ("keyPathArray", TArray<string>(TString)),
+                ]))),
+            ], [
+                ("keyPath", TString),
+                ("keyPathArray", TArray<string>(TString)),
+            ]))),
+        ]);
     }
 
     private static void OPFSEntryScheme()
     {
-        Scheme["OPFSEntry"] = TObject(w => new OPFSEntry(w),
+        Scheme["OPFSEntry"] = TObject(w => new OPFSEntry(w), [
             ("path", TString),
             ("type", TEnum(["file", "directory"])),
-            ("base64", TOptional(TString)));
+        ], [
+            ("base64", TString),
+        ]);
     }
 
     private static void SetOriginStorageScheme()
     {
-        Scheme["SetOriginStorage"] = TObject(w => new SetOriginStorage(w),
+        Scheme["SetOriginStorage"] = TObject(w => new SetOriginStorage(w), [
             ("origin", TString),
             ("localStorage", TArray<NameValue>(TType("NameValue"))),
-            ("indexedDB", TOptional(TArray<IndexedDBDatabase>(TType("IndexedDBDatabase")))),
-            ("opfs", TOptional(TArray<OPFSEntry>(TType("OPFSEntry")))));
+        ], [
+            ("indexedDB", TArray<IndexedDBDatabase>(TType("IndexedDBDatabase"))),
+            ("opfs", TArray<OPFSEntry>(TType("OPFSEntry"))),
+        ]);
     }
 
     private static void OriginStorageScheme()
     {
-        Scheme["OriginStorage"] = TObject(w => new OriginStorage(w),
+        Scheme["OriginStorage"] = TObject(w => new OriginStorage(w), [
             ("origin", TString),
             ("localStorage", TArray<NameValue>(TType("NameValue"))),
-            ("indexedDB", TOptional(TArray<IndexedDBDatabase>(TType("IndexedDBDatabase")))),
-            ("opfs", TOptional(TArray<OPFSEntry>(TType("OPFSEntry")))));
+        ], [
+            ("indexedDB", TArray<IndexedDBDatabase>(TType("IndexedDBDatabase"))),
+            ("opfs", TArray<OPFSEntry>(TType("OPFSEntry"))),
+        ]);
     }
 
     private static void RecordHarOptionsScheme()
     {
-        Scheme["RecordHarOptions"] = TObject(_ => new RecordHarOptions(),
-            ("content", TOptional(TEnum(["embed", "attach", "omit"]))),
-            ("mode", TOptional(TEnum(["full", "minimal"]))),
-            ("urlGlob", TOptional(TString)),
-            ("urlRegexSource", TOptional(TString)),
-            ("urlRegexFlags", TOptional(TString)),
-            ("harPath", TOptional(TString)),
-            ("resourcesDir", TOptional(TString)));
+        Scheme["RecordHarOptions"] = TObject(_ => new RecordHarOptions(), [], [
+            ("content", TEnum(["embed", "attach", "omit"])),
+            ("mode", TEnum(["full", "minimal"])),
+            ("urlGlob", TString),
+            ("urlRegexSource", TString),
+            ("urlRegexFlags", TString),
+            ("harPath", TString),
+            ("resourcesDir", TString),
+        ]);
     }
 
     private static void SerializedValueScheme()
     {
-        Scheme["SerializedValue"] = TObject(_ => new SerializedValue(),
-            ("n", TOptional(TFloat)),
-            ("b", TOptional(TBoolean)),
-            ("s", TOptional(TString)),
-            ("v", TOptional(TEnum(["null", "undefined", "NaN", "Infinity", "-Infinity", "-0"]))),
-            ("d", TOptional(TString)),
-            ("u", TOptional(TString)),
-            ("bi", TOptional(TString)),
-            ("ta", TOptional(TObject(w => new SerializedValueTa(w),
+        Scheme["SerializedValue"] = TObject(_ => new SerializedValue(), [], [
+            ("n", TFloat),
+            ("b", TBoolean),
+            ("s", TString),
+            ("v", TEnum(["null", "undefined", "NaN", "Infinity", "-Infinity", "-0"])),
+            ("d", TString),
+            ("u", TString),
+            ("bi", TString),
+            ("ta", TObject(w => new SerializedValueTa(w), [
                 ("b", TBinary),
-                ("k", TEnum(["i8", "ui8", "ui8c", "i16", "ui16", "i32", "ui32", "f32", "f64", "bi64", "bui64"]))))),
-            ("e", TOptional(TObject(w => new SerializedValueE(w),
+                ("k", TEnum(["i8", "ui8", "ui8c", "i16", "ui16", "i32", "ui32", "f32", "f64", "bi64", "bui64"])),
+            ])),
+            ("e", TObject(w => new SerializedValueE(w), [
                 ("m", TString),
                 ("n", TString),
-                ("s", TString)))),
-            ("r", TOptional(TObject(w => new SerializedValueR(w),
+                ("s", TString),
+            ])),
+            ("r", TObject(w => new SerializedValueR(w), [
                 ("p", TString),
-                ("f", TString)))),
-            ("a", TOptional(TArray<SerializedValue>(TType("SerializedValue")))),
-            ("o", TOptional(TArray<SerializedValueO>(TObject(w => new SerializedValueO(w),
+                ("f", TString),
+            ])),
+            ("a", TArray<SerializedValue>(TType("SerializedValue"))),
+            ("o", TArray<SerializedValueO>(TObject(w => new SerializedValueO(w), [
                 ("k", TString),
-                ("v", TType("SerializedValue")))))),
-            ("h", TOptional(TInt)),
-            ("fn", TOptional(TString)),
-            ("id", TOptional(TInt)),
-            ("ref", TOptional(TInt)));
+                ("v", TType("SerializedValue")),
+            ]))),
+            ("h", TInt),
+            ("fn", TString),
+            ("id", TInt),
+            ("ref", TInt),
+        ]);
     }
 
     private static void SerializedArgumentScheme()
     {
-        Scheme["SerializedArgument"] = TObject(w => new SerializedArgument(w),
+        Scheme["SerializedArgument"] = TObject(w => new SerializedArgument(w), [
             ("value", TType("SerializedValue")),
-            ("handles", TArray<Channel>(TChannel("*"))));
+            ("handles", TArray<Channel>(TChannel("*"))),
+        ]);
     }
 
     private static void SerializedErrorScheme()
     {
-        Scheme["SerializedError"] = TObject(_ => new SerializedError(),
-            ("error", TOptional(TObject(w => new SerializedErrorError(w),
+        Scheme["SerializedError"] = TObject(_ => new SerializedError(), [], [
+            ("error", TObject(w => new SerializedErrorError(w), [
                 ("message", TString),
                 ("name", TString),
-                ("stack", TOptional(TString)),
-                ("code", TOptional(TString))))),
-            ("value", TOptional(TType("SerializedValue"))));
+            ], [
+                ("stack", TString),
+                ("code", TString),
+            ])),
+            ("value", TType("SerializedValue")),
+        ]);
     }
 
     private static void StackFrameScheme()
     {
-        Scheme["StackFrame"] = TObject(w => new StackFrame(w),
+        Scheme["StackFrame"] = TObject(w => new StackFrame(w), [
             ("file", TString),
             ("line", TInt),
             ("column", TInt),
-            ("function", TOptional(TString)));
+        ], [
+            ("function", TString),
+        ]);
     }
 
     private static void VirtualCredentialScheme()
     {
-        Scheme["VirtualCredential"] = TObject(w => new VirtualCredential(w),
+        Scheme["VirtualCredential"] = TObject(w => new VirtualCredential(w), [
             ("id", TString),
             ("rpId", TString),
             ("userHandle", TString),
             ("privateKey", TString),
             ("publicKey", TString),
-            ("signCount", TInt));
+            ("signCount", TInt),
+        ]);
     }
 
     private static void SetVirtualCredentialScheme()
     {
-        Scheme["SetVirtualCredential"] = TObject(w => new SetVirtualCredential(w),
+        Scheme["SetVirtualCredential"] = TObject(w => new SetVirtualCredential(w), [
             ("id", TString),
             ("rpId", TString),
             ("userHandle", TString),
             ("privateKey", TString),
             ("publicKey", TString),
-            ("signCount", TOptional(TInt)));
+        ], [
+            ("signCount", TInt),
+        ]);
     }
 
     private static void PointScheme()
     {
-        Scheme["Point"] = TObject(w => new Point(w),
+        Scheme["Point"] = TObject(w => new Point(w), [
             ("x", TFloat),
-            ("y", TFloat));
+            ("y", TFloat),
+        ]);
     }
 
     private static void RectScheme()
     {
-        Scheme["Rect"] = TObject(w => new Rect(w),
+        Scheme["Rect"] = TObject(w => new Rect(w), [
             ("x", TFloat),
             ("y", TFloat),
             ("width", TFloat),
-            ("height", TFloat));
+            ("height", TFloat),
+        ]);
     }
 
     private static void URLPatternScheme()
     {
-        Scheme["URLPattern"] = TObject(w => new URLPattern(w),
+        Scheme["URLPattern"] = TObject(w => new URLPattern(w), [
             ("hash", TString),
             ("hostname", TString),
             ("password", TString),
@@ -510,2485 +575,3201 @@ internal static partial class ValidatorPrimitives
             ("port", TString),
             ("protocol", TString),
             ("search", TString),
-            ("username", TString));
+            ("username", TString),
+        ]);
     }
 
     private static void NameValueScheme()
     {
-        Scheme["NameValue"] = TObject(w => new NameValue(w),
+        Scheme["NameValue"] = TObject(w => new NameValue(w), [
             ("name", TString),
-            ("value", TString));
+            ("value", TString),
+        ]);
     }
 
     private static void AndroidScheme()
     {
-        Scheme["AndroidInitializer"] = TOptional(TObject(_ => new AndroidInitializer()));
-        Scheme["AndroidDevicesParams"] = TObject(_ => new AndroidDevicesParams(),
-            ("host", TOptional(TString)),
-            ("port", TOptional(TInt)),
-            ("omitDriverInstall", TOptional(TBoolean)));
-        Scheme["AndroidDevicesResult"] = TObject(w => new AndroidDevicesResult(w),
-            ("devices", TArray<AndroidDeviceChannel>(TChannel(["AndroidDevice"]))));
+        Scheme["AndroidInitializer"] = TOptional(TObject(_ => new AndroidInitializer(), []));
+        Scheme["AndroidDevicesParams"] = TObject(_ => new AndroidDevicesParams(), [], [
+            ("host", TString),
+            ("port", TInt),
+            ("omitDriverInstall", TBoolean),
+        ]);
+        Scheme["AndroidDevicesResult"] = TObject(w => new AndroidDevicesResult(w), [
+            ("devices", TArray<AndroidDeviceChannel>(TChannel(["AndroidDevice"]))),
+        ]);
     }
 
     private static void AndroidSocketScheme()
     {
-        Scheme["AndroidSocketInitializer"] = TOptional(TObject(_ => new AndroidSocketInitializer()));
-        Scheme["AndroidSocketDataEvent"] = TObject(w => new AndroidSocketDataEvent(w),
-            ("data", TBinary));
-        Scheme["AndroidSocketCloseEvent"] = TOptional(TObject(_ => new AndroidSocketCloseEvent()));
-        Scheme["AndroidSocketWriteParams"] = TObject(w => new AndroidSocketWriteParams(w),
-            ("data", TBinary));
-        Scheme["AndroidSocketWriteResult"] = TOptional(TObject());
-        Scheme["AndroidSocketCloseParams"] = TOptional(TObject(_ => new AndroidSocketCloseParams()));
-        Scheme["AndroidSocketCloseResult"] = TOptional(TObject());
+        Scheme["AndroidSocketInitializer"] = TOptional(TObject(_ => new AndroidSocketInitializer(), []));
+        Scheme["AndroidSocketDataEvent"] = TObject(w => new AndroidSocketDataEvent(w), [
+            ("data", TBinary),
+        ]);
+        Scheme["AndroidSocketCloseEvent"] = TOptional(TObject(_ => new AndroidSocketCloseEvent(), []));
+        Scheme["AndroidSocketWriteParams"] = TObject(w => new AndroidSocketWriteParams(w), [
+            ("data", TBinary),
+        ]);
+        Scheme["AndroidSocketWriteResult"] = TOptional(TObject([]));
+        Scheme["AndroidSocketCloseParams"] = TOptional(TObject(_ => new AndroidSocketCloseParams(), []));
+        Scheme["AndroidSocketCloseResult"] = TOptional(TObject([]));
     }
 
     private static void AndroidDeviceScheme()
     {
-        Scheme["AndroidDeviceInitializer"] = TObject(w => new AndroidDeviceInitializer(w),
+        Scheme["AndroidDeviceInitializer"] = TObject(w => new AndroidDeviceInitializer(w), [
             ("model", TString),
-            ("serial", TString));
-        Scheme["AndroidDeviceCloseEvent"] = TOptional(TObject(_ => new AndroidDeviceCloseEvent()));
-        Scheme["AndroidDeviceWebViewAddedEvent"] = TObject(w => new AndroidDeviceWebViewAddedEvent(w),
-            ("webView", TType("AndroidWebView")));
-        Scheme["AndroidDeviceWebViewRemovedEvent"] = TObject(w => new AndroidDeviceWebViewRemovedEvent(w),
-            ("socketName", TString));
-        Scheme["AndroidDeviceWaitParams"] = TObject(w => new AndroidDeviceWaitParams(w),
+            ("serial", TString),
+        ]);
+        Scheme["AndroidDeviceCloseEvent"] = TOptional(TObject(_ => new AndroidDeviceCloseEvent(), []));
+        Scheme["AndroidDeviceWebViewAddedEvent"] = TObject(w => new AndroidDeviceWebViewAddedEvent(w), [
+            ("webView", TType("AndroidWebView")),
+        ]);
+        Scheme["AndroidDeviceWebViewRemovedEvent"] = TObject(w => new AndroidDeviceWebViewRemovedEvent(w), [
+            ("socketName", TString),
+        ]);
+        Scheme["AndroidDeviceWaitParams"] = TObject(w => new AndroidDeviceWaitParams(w), [
             ("androidSelector", TType("AndroidSelector")),
-            ("state", TOptional(TEnum(["gone"]))));
-        Scheme["AndroidDeviceWaitResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceFillParams"] = TObject(w => new AndroidDeviceFillParams(w),
+        ], [
+            ("state", TEnum(["gone"])),
+        ]);
+        Scheme["AndroidDeviceWaitResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceFillParams"] = TObject(w => new AndroidDeviceFillParams(w), [
             ("androidSelector", TType("AndroidSelector")),
-            ("text", TString));
-        Scheme["AndroidDeviceFillResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceTapParams"] = TObject(w => new AndroidDeviceTapParams(w),
+            ("text", TString),
+        ]);
+        Scheme["AndroidDeviceFillResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceTapParams"] = TObject(w => new AndroidDeviceTapParams(w), [
             ("androidSelector", TType("AndroidSelector")),
-            ("duration", TOptional(TFloat)));
-        Scheme["AndroidDeviceTapResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceDragParams"] = TObject(w => new AndroidDeviceDragParams(w),
+        ], [
+            ("duration", TFloat),
+        ]);
+        Scheme["AndroidDeviceTapResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceDragParams"] = TObject(w => new AndroidDeviceDragParams(w), [
             ("androidSelector", TType("AndroidSelector")),
             ("dest", TType("Point")),
-            ("speed", TOptional(TFloat)));
-        Scheme["AndroidDeviceDragResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceFlingParams"] = TObject(w => new AndroidDeviceFlingParams(w),
+        ], [
+            ("speed", TFloat),
+        ]);
+        Scheme["AndroidDeviceDragResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceFlingParams"] = TObject(w => new AndroidDeviceFlingParams(w), [
             ("androidSelector", TType("AndroidSelector")),
             ("direction", TEnum(["up", "down", "left", "right"])),
-            ("speed", TOptional(TFloat)));
-        Scheme["AndroidDeviceFlingResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceLongTapParams"] = TObject(w => new AndroidDeviceLongTapParams(w),
-            ("androidSelector", TType("AndroidSelector")));
-        Scheme["AndroidDeviceLongTapResult"] = TOptional(TObject());
-        Scheme["AndroidDevicePinchCloseParams"] = TObject(w => new AndroidDevicePinchCloseParams(w),
+        ], [
+            ("speed", TFloat),
+        ]);
+        Scheme["AndroidDeviceFlingResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceLongTapParams"] = TObject(w => new AndroidDeviceLongTapParams(w), [
+            ("androidSelector", TType("AndroidSelector")),
+        ]);
+        Scheme["AndroidDeviceLongTapResult"] = TOptional(TObject([]));
+        Scheme["AndroidDevicePinchCloseParams"] = TObject(w => new AndroidDevicePinchCloseParams(w), [
             ("androidSelector", TType("AndroidSelector")),
             ("percent", TFloat),
-            ("speed", TOptional(TFloat)));
-        Scheme["AndroidDevicePinchCloseResult"] = TOptional(TObject());
-        Scheme["AndroidDevicePinchOpenParams"] = TObject(w => new AndroidDevicePinchOpenParams(w),
+        ], [
+            ("speed", TFloat),
+        ]);
+        Scheme["AndroidDevicePinchCloseResult"] = TOptional(TObject([]));
+        Scheme["AndroidDevicePinchOpenParams"] = TObject(w => new AndroidDevicePinchOpenParams(w), [
             ("androidSelector", TType("AndroidSelector")),
             ("percent", TFloat),
-            ("speed", TOptional(TFloat)));
-        Scheme["AndroidDevicePinchOpenResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceScrollParams"] = TObject(w => new AndroidDeviceScrollParams(w),
+        ], [
+            ("speed", TFloat),
+        ]);
+        Scheme["AndroidDevicePinchOpenResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceScrollParams"] = TObject(w => new AndroidDeviceScrollParams(w), [
             ("androidSelector", TType("AndroidSelector")),
             ("direction", TEnum(["up", "down", "left", "right"])),
             ("percent", TFloat),
-            ("speed", TOptional(TFloat)));
-        Scheme["AndroidDeviceScrollResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceSwipeParams"] = TObject(w => new AndroidDeviceSwipeParams(w),
+        ], [
+            ("speed", TFloat),
+        ]);
+        Scheme["AndroidDeviceScrollResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceSwipeParams"] = TObject(w => new AndroidDeviceSwipeParams(w), [
             ("androidSelector", TType("AndroidSelector")),
             ("direction", TEnum(["up", "down", "left", "right"])),
             ("percent", TFloat),
-            ("speed", TOptional(TFloat)));
-        Scheme["AndroidDeviceSwipeResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceInfoParams"] = TObject(w => new AndroidDeviceInfoParams(w),
-            ("androidSelector", TType("AndroidSelector")));
-        Scheme["AndroidDeviceInfoResult"] = TObject(w => new AndroidDeviceInfoResult(w),
-            ("info", TType("AndroidElementInfo")));
-        Scheme["AndroidDeviceScreenshotParams"] = TOptional(TObject(_ => new AndroidDeviceScreenshotParams()));
-        Scheme["AndroidDeviceScreenshotResult"] = TObject(w => new AndroidDeviceScreenshotResult(w),
-            ("binary", TBinary));
-        Scheme["AndroidDeviceInputTypeParams"] = TObject(w => new AndroidDeviceInputTypeParams(w),
-            ("text", TString));
-        Scheme["AndroidDeviceInputTypeResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceInputPressParams"] = TObject(w => new AndroidDeviceInputPressParams(w),
-            ("key", TString));
-        Scheme["AndroidDeviceInputPressResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceInputTapParams"] = TObject(w => new AndroidDeviceInputTapParams(w),
-            ("point", TType("Point")));
-        Scheme["AndroidDeviceInputTapResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceInputSwipeParams"] = TObject(w => new AndroidDeviceInputSwipeParams(w),
+        ], [
+            ("speed", TFloat),
+        ]);
+        Scheme["AndroidDeviceSwipeResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceInfoParams"] = TObject(w => new AndroidDeviceInfoParams(w), [
+            ("androidSelector", TType("AndroidSelector")),
+        ]);
+        Scheme["AndroidDeviceInfoResult"] = TObject(w => new AndroidDeviceInfoResult(w), [
+            ("info", TType("AndroidElementInfo")),
+        ]);
+        Scheme["AndroidDeviceScreenshotParams"] = TOptional(TObject(_ => new AndroidDeviceScreenshotParams(), []));
+        Scheme["AndroidDeviceScreenshotResult"] = TObject(w => new AndroidDeviceScreenshotResult(w), [
+            ("binary", TBinary),
+        ]);
+        Scheme["AndroidDeviceInputTypeParams"] = TObject(w => new AndroidDeviceInputTypeParams(w), [
+            ("text", TString),
+        ]);
+        Scheme["AndroidDeviceInputTypeResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceInputPressParams"] = TObject(w => new AndroidDeviceInputPressParams(w), [
+            ("key", TString),
+        ]);
+        Scheme["AndroidDeviceInputPressResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceInputTapParams"] = TObject(w => new AndroidDeviceInputTapParams(w), [
+            ("point", TType("Point")),
+        ]);
+        Scheme["AndroidDeviceInputTapResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceInputSwipeParams"] = TObject(w => new AndroidDeviceInputSwipeParams(w), [
             ("segments", TArray<Point>(TType("Point"))),
-            ("steps", TInt));
-        Scheme["AndroidDeviceInputSwipeResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceInputDragParams"] = TObject(w => new AndroidDeviceInputDragParams(w),
+            ("steps", TInt),
+        ]);
+        Scheme["AndroidDeviceInputSwipeResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceInputDragParams"] = TObject(w => new AndroidDeviceInputDragParams(w), [
             ("from", TType("Point")),
             ("to", TType("Point")),
-            ("steps", TInt));
-        Scheme["AndroidDeviceInputDragResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceLaunchBrowserParams"] = TObject(_ => new AndroidDeviceLaunchBrowserParams(),
-            ("noDefaultViewport", TOptional(TBoolean)),
-            ("viewport", TOptional(TObject(w => new ContextOptionsViewport(w),
+            ("steps", TInt),
+        ]);
+        Scheme["AndroidDeviceInputDragResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceLaunchBrowserParams"] = TObject(_ => new AndroidDeviceLaunchBrowserParams(), [], [
+            ("viewport", TObject(w => new ContextOptionsViewport(w), [
                 ("width", TInt),
-                ("height", TInt)))),
-            ("screen", TOptional(TObject(w => new ContextOptionsScreen(w),
+                ("height", TInt),
+            ])),
+            ("viewportMode", TEnum(["none", "maximized", "fixed"])),
+            ("screen", TObject(w => new ContextOptionsScreen(w), [
                 ("width", TInt),
-                ("height", TInt)))),
-            ("ignoreHTTPSErrors", TOptional(TBoolean)),
-            ("clientCertificates", TOptional(TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w),
+                ("height", TInt),
+            ])),
+            ("ignoreHTTPSErrors", TBoolean),
+            ("clientCertificates", TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w), [
                 ("origin", TString),
-                ("cert", TOptional(TBinary)),
-                ("key", TOptional(TBinary)),
-                ("passphrase", TOptional(TString)),
-                ("pfx", TOptional(TBinary)))))),
-            ("javaScriptEnabled", TOptional(TBoolean)),
-            ("bypassCSP", TOptional(TBoolean)),
-            ("userAgent", TOptional(TString)),
-            ("locale", TOptional(TString)),
-            ("timezoneId", TOptional(TString)),
-            ("geolocation", TOptional(TObject(w => new ContextOptionsGeolocation(w),
+            ], [
+                ("cert", TBinary),
+                ("key", TBinary),
+                ("passphrase", TString),
+                ("pfx", TBinary),
+            ]))),
+            ("javaScriptEnabled", TBoolean),
+            ("bypassCSP", TBoolean),
+            ("userAgent", TString),
+            ("locale", TString),
+            ("timezoneId", TString),
+            ("geolocation", TObject(w => new ContextOptionsGeolocation(w), [
                 ("longitude", TFloat),
                 ("latitude", TFloat),
-                ("accuracy", TOptional(TFloat))))),
-            ("permissions", TOptional(TArray<string>(TString))),
-            ("extraHTTPHeaders", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("offline", TOptional(TBoolean)),
-            ("httpCredentials", TOptional(TArray<HttpCredentials>(TType("HttpCredentials")))),
-            ("deviceScaleFactor", TOptional(TFloat)),
-            ("isMobile", TOptional(TBoolean)),
-            ("hasTouch", TOptional(TBoolean)),
-            ("colorScheme", TOptional(TEnum(["dark", "light", "no-preference", "no-override"]))),
-            ("reducedMotion", TOptional(TEnum(["reduce", "no-preference", "no-override"]))),
-            ("forcedColors", TOptional(TEnum(["active", "none", "no-override"]))),
-            ("acceptDownloads", TOptional(TEnum(["accept", "deny", "internal-browser-default"]))),
-            ("contrast", TOptional(TEnum(["no-preference", "more", "no-override"]))),
-            ("baseURL", TOptional(TString)),
-            ("recordVideo", TOptional(TObject(_ => new ContextOptionsRecordVideo(),
-                ("dir", TOptional(TString)),
-                ("size", TOptional(TObject(w => new ContextOptionsRecordVideoSize(w),
+            ], [
+                ("accuracy", TFloat),
+            ])),
+            ("permissions", TArray<string>(TString)),
+            ("extraHTTPHeaders", TArray<NameValue>(TType("NameValue"))),
+            ("offline", TBoolean),
+            ("httpCredentials", TArray<HttpCredentials>(TType("HttpCredentials"))),
+            ("deviceScaleFactor", TFloat),
+            ("isMobile", TBoolean),
+            ("hasTouch", TBoolean),
+            ("colorScheme", TEnum(["dark", "light", "no-preference", "no-override"])),
+            ("reducedMotion", TEnum(["reduce", "no-preference", "no-override"])),
+            ("forcedColors", TEnum(["active", "none", "no-override"])),
+            ("acceptDownloads", TEnum(["accept", "deny", "internal-browser-default"])),
+            ("contrast", TEnum(["no-preference", "more", "no-override"])),
+            ("baseURL", TString),
+            ("recordVideo", TObject(_ => new ContextOptionsRecordVideo(), [], [
+                ("dir", TString),
+                ("size", TObject(w => new ContextOptionsRecordVideoSize(w), [
                     ("width", TInt),
-                    ("height", TInt)))),
-                ("fps", TOptional(TInt)),
-                ("showActions", TOptional(TObject(_ => new ContextOptionsRecordVideoShowActions(),
-                    ("duration", TOptional(TFloat)),
-                    ("position", TOptional(TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"]))),
-                    ("fontSize", TOptional(TInt)),
-                    ("cursor", TOptional(TEnum(["none", "pointer"]))),
-                    ("style", TOptional(TObject(_ => new ShowActionsOptionsStyle(),
-                        ("point", TOptional(TString)),
-                        ("highlight", TOptional(TString)),
-                        ("title", TOptional(TString))))))))))),
-            ("strictSelectors", TOptional(TBoolean)),
-            ("locateOnlyVisible", TOptional(TBoolean)),
-            ("serviceWorkers", TOptional(TEnum(["allow", "block"]))),
-            ("selectorEngines", TOptional(TArray<SelectorEngine>(TType("SelectorEngine")))),
-            ("testIdAttributeName", TOptional(TString)),
-            ("pkg", TOptional(TString)),
-            ("args", TOptional(TArray<string>(TString))),
-            ("proxy", TOptional(TObject(w => new AndroidDeviceLaunchBrowserParamsProxy(w),
+                    ("height", TInt),
+                ])),
+                ("fps", TInt),
+                ("showActions", TObject(_ => new ContextOptionsRecordVideoShowActions(), [], [
+                    ("duration", TFloat),
+                    ("position", TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"])),
+                    ("fontSize", TInt),
+                    ("cursor", TEnum(["none", "pointer"])),
+                    ("style", TObject(_ => new ShowActionsOptionsStyle(), [], [
+                        ("point", TString),
+                        ("highlight", TString),
+                        ("title", TString),
+                    ])),
+                ])),
+            ])),
+            ("strictSelectors", TBoolean),
+            ("locateOnlyVisible", TBoolean),
+            ("serviceWorkers", TEnum(["allow", "block"])),
+            ("selectorEngines", TArray<SelectorEngine>(TType("SelectorEngine"))),
+            ("testIdAttributeName", TString),
+            ("pkg", TString),
+            ("args", TArray<string>(TString)),
+            ("proxy", TObject(w => new AndroidDeviceLaunchBrowserParamsProxy(w), [
                 ("server", TString),
-                ("bypass", TOptional(TString)),
-                ("username", TOptional(TString)),
-                ("password", TOptional(TString))))));
-        Scheme["AndroidDeviceLaunchBrowserResult"] = TObject(w => new AndroidDeviceLaunchBrowserResult(w),
-            ("context", TChannel(["BrowserContext"])));
-        Scheme["AndroidDeviceOpenParams"] = TObject(w => new AndroidDeviceOpenParams(w),
-            ("command", TString));
-        Scheme["AndroidDeviceOpenResult"] = TObject(w => new AndroidDeviceOpenResult(w),
-            ("socket", TChannel(["AndroidSocket"])));
-        Scheme["AndroidDeviceShellParams"] = TObject(w => new AndroidDeviceShellParams(w),
-            ("command", TString));
-        Scheme["AndroidDeviceShellResult"] = TObject(w => new AndroidDeviceShellResult(w),
-            ("result", TBinary));
-        Scheme["AndroidDeviceInstallApkParams"] = TObject(w => new AndroidDeviceInstallApkParams(w),
+            ], [
+                ("bypass", TString),
+                ("username", TString),
+                ("password", TString),
+            ])),
+        ]);
+        Scheme["AndroidDeviceLaunchBrowserResult"] = TObject(w => new AndroidDeviceLaunchBrowserResult(w), [
+            ("context", TChannel(["BrowserContext"])),
+        ]);
+        Scheme["AndroidDeviceOpenParams"] = TObject(w => new AndroidDeviceOpenParams(w), [
+            ("command", TString),
+        ]);
+        Scheme["AndroidDeviceOpenResult"] = TObject(w => new AndroidDeviceOpenResult(w), [
+            ("socket", TChannel(["AndroidSocket"])),
+        ]);
+        Scheme["AndroidDeviceShellParams"] = TObject(w => new AndroidDeviceShellParams(w), [
+            ("command", TString),
+        ]);
+        Scheme["AndroidDeviceShellResult"] = TObject(w => new AndroidDeviceShellResult(w), [
+            ("result", TBinary),
+        ]);
+        Scheme["AndroidDeviceInstallApkParams"] = TObject(w => new AndroidDeviceInstallApkParams(w), [
             ("file", TBinary),
-            ("args", TOptional(TArray<string>(TString))));
-        Scheme["AndroidDeviceInstallApkResult"] = TOptional(TObject());
-        Scheme["AndroidDevicePushParams"] = TObject(w => new AndroidDevicePushParams(w),
+        ], [
+            ("args", TArray<string>(TString)),
+        ]);
+        Scheme["AndroidDeviceInstallApkResult"] = TOptional(TObject([]));
+        Scheme["AndroidDevicePushParams"] = TObject(w => new AndroidDevicePushParams(w), [
             ("file", TBinary),
             ("path", TString),
-            ("mode", TOptional(TInt)));
-        Scheme["AndroidDevicePushResult"] = TOptional(TObject());
-        Scheme["AndroidDeviceConnectToWebViewParams"] = TObject(w => new AndroidDeviceConnectToWebViewParams(w),
-            ("socketName", TString));
-        Scheme["AndroidDeviceConnectToWebViewResult"] = TObject(w => new AndroidDeviceConnectToWebViewResult(w),
-            ("context", TChannel(["BrowserContext"])));
-        Scheme["AndroidDeviceCloseParams"] = TOptional(TObject(_ => new AndroidDeviceCloseParams()));
-        Scheme["AndroidDeviceCloseResult"] = TOptional(TObject());
+        ], [
+            ("mode", TInt),
+        ]);
+        Scheme["AndroidDevicePushResult"] = TOptional(TObject([]));
+        Scheme["AndroidDeviceConnectToWebViewParams"] = TObject(w => new AndroidDeviceConnectToWebViewParams(w), [
+            ("socketName", TString),
+        ]);
+        Scheme["AndroidDeviceConnectToWebViewResult"] = TObject(w => new AndroidDeviceConnectToWebViewResult(w), [
+            ("context", TChannel(["BrowserContext"])),
+        ]);
+        Scheme["AndroidDeviceCloseParams"] = TOptional(TObject(_ => new AndroidDeviceCloseParams(), []));
+        Scheme["AndroidDeviceCloseResult"] = TOptional(TObject([]));
     }
 
     private static void APIRequestContextScheme()
     {
-        Scheme["APIRequestContextInitializer"] = TObject(w => new APIRequestContextInitializer(w),
-            ("tracing", TChannel(["Tracing"])));
-        Scheme["APIRequestContextFetchParams"] = TObject(w => new APIRequestContextFetchParams(w),
+        Scheme["APIRequestContextInitializer"] = TObject(w => new APIRequestContextInitializer(w), [
+            ("tracing", TChannel(["Tracing"])),
+        ]);
+        Scheme["APIRequestContextFetchParams"] = TObject(w => new APIRequestContextFetchParams(w), [
             ("url", TString),
-            ("encodedParams", TOptional(TString)),
-            ("params", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("method", TOptional(TString)),
-            ("headers", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("postData", TOptional(TBinary)),
-            ("jsonData", TOptional(TString)),
-            ("formData", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("multipartData", TOptional(TArray<FormField>(TType("FormField")))),
-            ("failOnStatusCode", TOptional(TBoolean)),
-            ("ignoreHTTPSErrors", TOptional(TBoolean)),
-            ("maxRedirects", TOptional(TInt)),
-            ("maxRetries", TOptional(TInt)));
-        Scheme["APIRequestContextFetchResult"] = TObject(w => new APIRequestContextFetchResult(w),
-            ("response", TType("APIResponse")));
-        Scheme["APIRequestContextFetchResponseBodyParams"] = TObject(w => new APIRequestContextFetchResponseBodyParams(w),
-            ("fetchUid", TString));
-        Scheme["APIRequestContextFetchResponseBodyResult"] = TObject(_ => new APIRequestContextFetchResponseBodyResult(),
-            ("binary", TOptional(TBinary)));
-        Scheme["APIRequestContextFetchLogParams"] = TObject(w => new APIRequestContextFetchLogParams(w),
-            ("fetchUid", TString));
-        Scheme["APIRequestContextFetchLogResult"] = TObject(w => new APIRequestContextFetchLogResult(w),
-            ("log", TArray<string>(TString)));
-        Scheme["APIRequestContextAddCookiesParams"] = TObject(w => new APIRequestContextAddCookiesParams(w),
-            ("cookies", TArray<SetNetworkCookie>(TType("SetNetworkCookie"))));
-        Scheme["APIRequestContextAddCookiesResult"] = TOptional(TObject());
-        Scheme["APIRequestContextClearCookiesParams"] = TObject(_ => new APIRequestContextClearCookiesParams(),
-            ("name", TOptional(TString)),
-            ("nameRegexSource", TOptional(TString)),
-            ("nameRegexFlags", TOptional(TString)),
-            ("domain", TOptional(TString)),
-            ("domainRegexSource", TOptional(TString)),
-            ("domainRegexFlags", TOptional(TString)),
-            ("path", TOptional(TString)),
-            ("pathRegexSource", TOptional(TString)),
-            ("pathRegexFlags", TOptional(TString)));
-        Scheme["APIRequestContextClearCookiesResult"] = TOptional(TObject());
-        Scheme["APIRequestContextCookiesParams"] = TObject(w => new APIRequestContextCookiesParams(w),
-            ("urls", TArray<string>(TString)));
-        Scheme["APIRequestContextCookiesResult"] = TObject(w => new APIRequestContextCookiesResult(w),
-            ("cookies", TArray<NetworkCookie>(TType("NetworkCookie"))));
-        Scheme["APIRequestContextStorageStateParams"] = TObject(_ => new APIRequestContextStorageStateParams(),
-            ("indexedDB", TOptional(TBoolean)),
-            ("opfs", TOptional(TBoolean)));
-        Scheme["APIRequestContextStorageStateResult"] = TObject(w => new APIRequestContextStorageStateResult(w),
+        ], [
+            ("encodedParams", TString),
+            ("params", TArray<NameValue>(TType("NameValue"))),
+            ("method", TString),
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+            ("postData", TBinary),
+            ("jsonData", TString),
+            ("formData", TArray<NameValue>(TType("NameValue"))),
+            ("multipartData", TArray<FormField>(TType("FormField"))),
+            ("failOnStatusCode", TBoolean),
+            ("ignoreHTTPSErrors", TBoolean),
+            ("maxRedirects", TInt),
+            ("maxRetries", TInt),
+        ]);
+        Scheme["APIRequestContextFetchResult"] = TObject(w => new APIRequestContextFetchResult(w), [
+            ("response", TType("APIResponse")),
+        ]);
+        Scheme["APIRequestContextFetchResponseBodyParams"] = TObject(w => new APIRequestContextFetchResponseBodyParams(w), [
+            ("fetchUid", TString),
+        ]);
+        Scheme["APIRequestContextFetchResponseBodyResult"] = TObject(_ => new APIRequestContextFetchResponseBodyResult(), [], [
+            ("binary", TBinary),
+        ]);
+        Scheme["APIRequestContextFetchLogParams"] = TObject(w => new APIRequestContextFetchLogParams(w), [
+            ("fetchUid", TString),
+        ]);
+        Scheme["APIRequestContextFetchLogResult"] = TObject(w => new APIRequestContextFetchLogResult(w), [
+            ("log", TArray<string>(TString)),
+        ]);
+        Scheme["APIRequestContextAddCookiesParams"] = TObject(w => new APIRequestContextAddCookiesParams(w), [
+            ("cookies", TArray<SetNetworkCookie>(TType("SetNetworkCookie"))),
+        ]);
+        Scheme["APIRequestContextAddCookiesResult"] = TOptional(TObject([]));
+        Scheme["APIRequestContextClearCookiesParams"] = TObject(_ => new APIRequestContextClearCookiesParams(), [], [
+            ("name", TString),
+            ("nameRegexSource", TString),
+            ("nameRegexFlags", TString),
+            ("domain", TString),
+            ("domainRegexSource", TString),
+            ("domainRegexFlags", TString),
+            ("path", TString),
+            ("pathRegexSource", TString),
+            ("pathRegexFlags", TString),
+        ]);
+        Scheme["APIRequestContextClearCookiesResult"] = TOptional(TObject([]));
+        Scheme["APIRequestContextCookiesParams"] = TObject(w => new APIRequestContextCookiesParams(w), [
+            ("urls", TArray<string>(TString)),
+        ]);
+        Scheme["APIRequestContextCookiesResult"] = TObject(w => new APIRequestContextCookiesResult(w), [
             ("cookies", TArray<NetworkCookie>(TType("NetworkCookie"))),
-            ("origins", TArray<OriginStorage>(TType("OriginStorage"))));
-        Scheme["APIRequestContextDisposeAPIResponseParams"] = TObject(w => new APIRequestContextDisposeAPIResponseParams(w),
-            ("fetchUid", TString));
-        Scheme["APIRequestContextDisposeAPIResponseResult"] = TOptional(TObject());
-        Scheme["APIRequestContextDisposeParams"] = TObject(_ => new APIRequestContextDisposeParams(),
-            ("reason", TOptional(TString)));
-        Scheme["APIRequestContextDisposeResult"] = TOptional(TObject());
+        ]);
+        Scheme["APIRequestContextStorageStateParams"] = TObject(_ => new APIRequestContextStorageStateParams(), [], [
+            ("indexedDB", TBoolean),
+            ("opfs", TBoolean),
+        ]);
+        Scheme["APIRequestContextStorageStateResult"] = TObject(w => new APIRequestContextStorageStateResult(w), [
+            ("cookies", TArray<NetworkCookie>(TType("NetworkCookie"))),
+            ("origins", TArray<OriginStorage>(TType("OriginStorage"))),
+        ]);
+        Scheme["APIRequestContextDisposeAPIResponseParams"] = TObject(w => new APIRequestContextDisposeAPIResponseParams(w), [
+            ("fetchUid", TString),
+        ]);
+        Scheme["APIRequestContextDisposeAPIResponseResult"] = TOptional(TObject([]));
+        Scheme["APIRequestContextDisposeParams"] = TObject(_ => new APIRequestContextDisposeParams(), [], [
+            ("reason", TString),
+        ]);
+        Scheme["APIRequestContextDisposeResult"] = TOptional(TObject([]));
     }
 
     private static void ArtifactScheme()
     {
-        Scheme["ArtifactInitializer"] = TObject(w => new ArtifactInitializer(w),
-            ("absolutePath", TString));
-        Scheme["ArtifactPathAfterFinishedParams"] = TOptional(TObject(_ => new ArtifactPathAfterFinishedParams()));
-        Scheme["ArtifactPathAfterFinishedResult"] = TObject(w => new ArtifactPathAfterFinishedResult(w),
-            ("value", TString));
-        Scheme["ArtifactSaveAsParams"] = TObject(w => new ArtifactSaveAsParams(w),
-            ("path", TString));
-        Scheme["ArtifactSaveAsResult"] = TOptional(TObject());
-        Scheme["ArtifactSaveAsStreamParams"] = TOptional(TObject(_ => new ArtifactSaveAsStreamParams()));
-        Scheme["ArtifactSaveAsStreamResult"] = TObject(w => new ArtifactSaveAsStreamResult(w),
-            ("stream", TChannel(["Stream"])));
-        Scheme["ArtifactFailureParams"] = TOptional(TObject(_ => new ArtifactFailureParams()));
-        Scheme["ArtifactFailureResult"] = TObject(_ => new ArtifactFailureResult(),
-            ("error", TOptional(TString)));
-        Scheme["ArtifactStreamParams"] = TOptional(TObject(_ => new ArtifactStreamParams()));
-        Scheme["ArtifactStreamResult"] = TObject(w => new ArtifactStreamResult(w),
-            ("stream", TChannel(["Stream"])));
-        Scheme["ArtifactCancelParams"] = TOptional(TObject(_ => new ArtifactCancelParams()));
-        Scheme["ArtifactCancelResult"] = TOptional(TObject());
-        Scheme["ArtifactDeleteParams"] = TOptional(TObject(_ => new ArtifactDeleteParams()));
-        Scheme["ArtifactDeleteResult"] = TOptional(TObject());
+        Scheme["ArtifactInitializer"] = TObject(w => new ArtifactInitializer(w), [
+            ("absolutePath", TString),
+        ]);
+        Scheme["ArtifactPathAfterFinishedParams"] = TOptional(TObject(_ => new ArtifactPathAfterFinishedParams(), []));
+        Scheme["ArtifactPathAfterFinishedResult"] = TObject(w => new ArtifactPathAfterFinishedResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["ArtifactSaveAsParams"] = TObject(w => new ArtifactSaveAsParams(w), [
+            ("path", TString),
+        ]);
+        Scheme["ArtifactSaveAsResult"] = TOptional(TObject([]));
+        Scheme["ArtifactSaveAsStreamParams"] = TOptional(TObject(_ => new ArtifactSaveAsStreamParams(), []));
+        Scheme["ArtifactSaveAsStreamResult"] = TObject(w => new ArtifactSaveAsStreamResult(w), [
+            ("stream", TChannel(["Stream"])),
+        ]);
+        Scheme["ArtifactFailureParams"] = TOptional(TObject(_ => new ArtifactFailureParams(), []));
+        Scheme["ArtifactFailureResult"] = TObject(_ => new ArtifactFailureResult(), [], [
+            ("error", TString),
+        ]);
+        Scheme["ArtifactStreamParams"] = TOptional(TObject(_ => new ArtifactStreamParams(), []));
+        Scheme["ArtifactStreamResult"] = TObject(w => new ArtifactStreamResult(w), [
+            ("stream", TChannel(["Stream"])),
+        ]);
+        Scheme["ArtifactCancelParams"] = TOptional(TObject(_ => new ArtifactCancelParams(), []));
+        Scheme["ArtifactCancelResult"] = TOptional(TObject([]));
+        Scheme["ArtifactDeleteParams"] = TOptional(TObject(_ => new ArtifactDeleteParams(), []));
+        Scheme["ArtifactDeleteResult"] = TOptional(TObject([]));
     }
 
     private static void StreamScheme()
     {
-        Scheme["StreamInitializer"] = TOptional(TObject(_ => new StreamInitializer()));
-        Scheme["StreamReadParams"] = TObject(_ => new StreamReadParams(),
-            ("size", TOptional(TInt)));
-        Scheme["StreamReadResult"] = TObject(w => new StreamReadResult(w),
-            ("binary", TBinary));
-        Scheme["StreamCloseParams"] = TOptional(TObject(_ => new StreamCloseParams()));
-        Scheme["StreamCloseResult"] = TOptional(TObject());
+        Scheme["StreamInitializer"] = TOptional(TObject(_ => new StreamInitializer(), []));
+        Scheme["StreamReadParams"] = TObject(_ => new StreamReadParams(), [], [
+            ("size", TInt),
+        ]);
+        Scheme["StreamReadResult"] = TObject(w => new StreamReadResult(w), [
+            ("binary", TBinary),
+        ]);
+        Scheme["StreamCloseParams"] = TOptional(TObject(_ => new StreamCloseParams(), []));
+        Scheme["StreamCloseResult"] = TOptional(TObject([]));
     }
 
     private static void WritableStreamScheme()
     {
-        Scheme["WritableStreamInitializer"] = TOptional(TObject(_ => new WritableStreamInitializer()));
-        Scheme["WritableStreamWriteParams"] = TObject(w => new WritableStreamWriteParams(w),
-            ("binary", TBinary));
-        Scheme["WritableStreamWriteResult"] = TOptional(TObject());
-        Scheme["WritableStreamCloseParams"] = TOptional(TObject(_ => new WritableStreamCloseParams()));
-        Scheme["WritableStreamCloseResult"] = TOptional(TObject());
+        Scheme["WritableStreamInitializer"] = TOptional(TObject(_ => new WritableStreamInitializer(), []));
+        Scheme["WritableStreamWriteParams"] = TObject(w => new WritableStreamWriteParams(w), [
+            ("binary", TBinary),
+        ]);
+        Scheme["WritableStreamWriteResult"] = TOptional(TObject([]));
+        Scheme["WritableStreamCloseParams"] = TOptional(TObject(_ => new WritableStreamCloseParams(), []));
+        Scheme["WritableStreamCloseResult"] = TOptional(TObject([]));
     }
 
     private static void BrowserScheme()
     {
-        Scheme["BrowserInitializer"] = TObject(w => new BrowserInitializer(w),
+        Scheme["BrowserInitializer"] = TObject(w => new BrowserInitializer(w), [
             ("version", TString),
             ("name", TString),
-            ("browserName", TEnum(["chromium", "firefox", "webkit"])));
-        Scheme["BrowserContextEvent"] = TObject(w => new BrowserContextEvent(w),
-            ("context", TChannel(["BrowserContext"])));
-        Scheme["BrowserCloseEvent"] = TOptional(TObject(_ => new BrowserCloseEvent()));
-        Scheme["BrowserStartServerParams"] = TObject(w => new BrowserStartServerParams(w),
+            ("browserName", TEnum(["chromium", "firefox", "webkit"])),
+        ]);
+        Scheme["BrowserContextEvent"] = TObject(w => new BrowserContextEvent(w), [
+            ("context", TChannel(["BrowserContext"])),
+        ]);
+        Scheme["BrowserCloseEvent"] = TOptional(TObject(_ => new BrowserCloseEvent(), []));
+        Scheme["BrowserStartServerParams"] = TObject(w => new BrowserStartServerParams(w), [
             ("title", TString),
-            ("workspaceDir", TOptional(TString)),
-            ("metadata", TOptional(TAny)),
-            ("host", TOptional(TString)),
-            ("port", TOptional(TInt)));
-        Scheme["BrowserStartServerResult"] = TObject(w => new BrowserStartServerResult(w),
-            ("endpoint", TString));
-        Scheme["BrowserStopServerParams"] = TOptional(TObject(_ => new BrowserStopServerParams()));
-        Scheme["BrowserStopServerResult"] = TOptional(TObject());
-        Scheme["BrowserCloseParams"] = TObject(_ => new BrowserCloseParams(),
-            ("reason", TOptional(TString)));
-        Scheme["BrowserCloseResult"] = TOptional(TObject());
-        Scheme["BrowserKillForTestsParams"] = TOptional(TObject(_ => new BrowserKillForTestsParams()));
-        Scheme["BrowserKillForTestsResult"] = TOptional(TObject());
-        Scheme["BrowserDefaultUserAgentForTestParams"] = TOptional(TObject(_ => new BrowserDefaultUserAgentForTestParams()));
-        Scheme["BrowserDefaultUserAgentForTestResult"] = TObject(w => new BrowserDefaultUserAgentForTestResult(w),
-            ("userAgent", TString));
-        Scheme["BrowserNewContextParams"] = TObject(_ => new BrowserNewContextParams(),
-            ("noDefaultViewport", TOptional(TBoolean)),
-            ("viewport", TOptional(TObject(w => new ContextOptionsViewport(w),
+        ], [
+            ("workspaceDir", TString),
+            ("metadata", TAny),
+            ("host", TString),
+            ("port", TInt),
+        ]);
+        Scheme["BrowserStartServerResult"] = TObject(w => new BrowserStartServerResult(w), [
+            ("endpoint", TString),
+        ]);
+        Scheme["BrowserStopServerParams"] = TOptional(TObject(_ => new BrowserStopServerParams(), []));
+        Scheme["BrowserStopServerResult"] = TOptional(TObject([]));
+        Scheme["BrowserCloseParams"] = TObject(_ => new BrowserCloseParams(), [], [
+            ("reason", TString),
+        ]);
+        Scheme["BrowserCloseResult"] = TOptional(TObject([]));
+        Scheme["BrowserKillForTestsParams"] = TOptional(TObject(_ => new BrowserKillForTestsParams(), []));
+        Scheme["BrowserKillForTestsResult"] = TOptional(TObject([]));
+        Scheme["BrowserDefaultUserAgentForTestParams"] = TOptional(TObject(_ => new BrowserDefaultUserAgentForTestParams(), []));
+        Scheme["BrowserDefaultUserAgentForTestResult"] = TObject(w => new BrowserDefaultUserAgentForTestResult(w), [
+            ("userAgent", TString),
+        ]);
+        Scheme["BrowserNewContextParams"] = TObject(_ => new BrowserNewContextParams(), [], [
+            ("viewport", TObject(w => new ContextOptionsViewport(w), [
                 ("width", TInt),
-                ("height", TInt)))),
-            ("screen", TOptional(TObject(w => new ContextOptionsScreen(w),
+                ("height", TInt),
+            ])),
+            ("viewportMode", TEnum(["none", "maximized", "fixed"])),
+            ("screen", TObject(w => new ContextOptionsScreen(w), [
                 ("width", TInt),
-                ("height", TInt)))),
-            ("ignoreHTTPSErrors", TOptional(TBoolean)),
-            ("clientCertificates", TOptional(TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w),
+                ("height", TInt),
+            ])),
+            ("ignoreHTTPSErrors", TBoolean),
+            ("clientCertificates", TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w), [
                 ("origin", TString),
-                ("cert", TOptional(TBinary)),
-                ("key", TOptional(TBinary)),
-                ("passphrase", TOptional(TString)),
-                ("pfx", TOptional(TBinary)))))),
-            ("javaScriptEnabled", TOptional(TBoolean)),
-            ("bypassCSP", TOptional(TBoolean)),
-            ("userAgent", TOptional(TString)),
-            ("locale", TOptional(TString)),
-            ("timezoneId", TOptional(TString)),
-            ("geolocation", TOptional(TObject(w => new ContextOptionsGeolocation(w),
+            ], [
+                ("cert", TBinary),
+                ("key", TBinary),
+                ("passphrase", TString),
+                ("pfx", TBinary),
+            ]))),
+            ("javaScriptEnabled", TBoolean),
+            ("bypassCSP", TBoolean),
+            ("userAgent", TString),
+            ("locale", TString),
+            ("timezoneId", TString),
+            ("geolocation", TObject(w => new ContextOptionsGeolocation(w), [
                 ("longitude", TFloat),
                 ("latitude", TFloat),
-                ("accuracy", TOptional(TFloat))))),
-            ("permissions", TOptional(TArray<string>(TString))),
-            ("extraHTTPHeaders", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("offline", TOptional(TBoolean)),
-            ("httpCredentials", TOptional(TArray<HttpCredentials>(TType("HttpCredentials")))),
-            ("deviceScaleFactor", TOptional(TFloat)),
-            ("isMobile", TOptional(TBoolean)),
-            ("hasTouch", TOptional(TBoolean)),
-            ("colorScheme", TOptional(TEnum(["dark", "light", "no-preference", "no-override"]))),
-            ("reducedMotion", TOptional(TEnum(["reduce", "no-preference", "no-override"]))),
-            ("forcedColors", TOptional(TEnum(["active", "none", "no-override"]))),
-            ("acceptDownloads", TOptional(TEnum(["accept", "deny", "internal-browser-default"]))),
-            ("contrast", TOptional(TEnum(["no-preference", "more", "no-override"]))),
-            ("baseURL", TOptional(TString)),
-            ("recordVideo", TOptional(TObject(_ => new ContextOptionsRecordVideo(),
-                ("dir", TOptional(TString)),
-                ("size", TOptional(TObject(w => new ContextOptionsRecordVideoSize(w),
+            ], [
+                ("accuracy", TFloat),
+            ])),
+            ("permissions", TArray<string>(TString)),
+            ("extraHTTPHeaders", TArray<NameValue>(TType("NameValue"))),
+            ("offline", TBoolean),
+            ("httpCredentials", TArray<HttpCredentials>(TType("HttpCredentials"))),
+            ("deviceScaleFactor", TFloat),
+            ("isMobile", TBoolean),
+            ("hasTouch", TBoolean),
+            ("colorScheme", TEnum(["dark", "light", "no-preference", "no-override"])),
+            ("reducedMotion", TEnum(["reduce", "no-preference", "no-override"])),
+            ("forcedColors", TEnum(["active", "none", "no-override"])),
+            ("acceptDownloads", TEnum(["accept", "deny", "internal-browser-default"])),
+            ("contrast", TEnum(["no-preference", "more", "no-override"])),
+            ("baseURL", TString),
+            ("recordVideo", TObject(_ => new ContextOptionsRecordVideo(), [], [
+                ("dir", TString),
+                ("size", TObject(w => new ContextOptionsRecordVideoSize(w), [
                     ("width", TInt),
-                    ("height", TInt)))),
-                ("fps", TOptional(TInt)),
-                ("showActions", TOptional(TObject(_ => new ContextOptionsRecordVideoShowActions(),
-                    ("duration", TOptional(TFloat)),
-                    ("position", TOptional(TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"]))),
-                    ("fontSize", TOptional(TInt)),
-                    ("cursor", TOptional(TEnum(["none", "pointer"]))),
-                    ("style", TOptional(TObject(_ => new ShowActionsOptionsStyle(),
-                        ("point", TOptional(TString)),
-                        ("highlight", TOptional(TString)),
-                        ("title", TOptional(TString))))))))))),
-            ("strictSelectors", TOptional(TBoolean)),
-            ("locateOnlyVisible", TOptional(TBoolean)),
-            ("serviceWorkers", TOptional(TEnum(["allow", "block"]))),
-            ("selectorEngines", TOptional(TArray<SelectorEngine>(TType("SelectorEngine")))),
-            ("testIdAttributeName", TOptional(TString)),
-            ("proxy", TOptional(TObject(w => new BrowserNewContextParamsProxy(w),
+                    ("height", TInt),
+                ])),
+                ("fps", TInt),
+                ("showActions", TObject(_ => new ContextOptionsRecordVideoShowActions(), [], [
+                    ("duration", TFloat),
+                    ("position", TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"])),
+                    ("fontSize", TInt),
+                    ("cursor", TEnum(["none", "pointer"])),
+                    ("style", TObject(_ => new ShowActionsOptionsStyle(), [], [
+                        ("point", TString),
+                        ("highlight", TString),
+                        ("title", TString),
+                    ])),
+                ])),
+            ])),
+            ("strictSelectors", TBoolean),
+            ("locateOnlyVisible", TBoolean),
+            ("serviceWorkers", TEnum(["allow", "block"])),
+            ("selectorEngines", TArray<SelectorEngine>(TType("SelectorEngine"))),
+            ("testIdAttributeName", TString),
+            ("proxy", TObject(w => new BrowserNewContextParamsProxy(w), [
                 ("server", TString),
-                ("bypass", TOptional(TString)),
-                ("username", TOptional(TString)),
-                ("password", TOptional(TString))))),
-            ("storageState", TOptional(TObject(_ => new BrowserNewContextParamsStorageState(),
-                ("cookies", TOptional(TArray<SetNetworkCookie>(TType("SetNetworkCookie")))),
-                ("origins", TOptional(TArray<SetOriginStorage>(TType("SetOriginStorage")))),
-                ("credentials", TOptional(TArray<SetVirtualCredential>(TType("SetVirtualCredential"))))))));
-        Scheme["BrowserNewContextResult"] = TObject(w => new BrowserNewContextResult(w),
-            ("context", TChannel(["BrowserContext"])));
-        Scheme["BrowserNewContextForReuseParams"] = TObject(_ => new BrowserNewContextForReuseParams(),
-            ("noDefaultViewport", TOptional(TBoolean)),
-            ("viewport", TOptional(TObject(w => new ContextOptionsViewport(w),
+            ], [
+                ("bypass", TString),
+                ("username", TString),
+                ("password", TString),
+            ])),
+            ("storageState", TObject(_ => new BrowserNewContextParamsStorageState(), [], [
+                ("cookies", TArray<SetNetworkCookie>(TType("SetNetworkCookie"))),
+                ("origins", TArray<SetOriginStorage>(TType("SetOriginStorage"))),
+                ("credentials", TArray<SetVirtualCredential>(TType("SetVirtualCredential"))),
+            ])),
+        ]);
+        Scheme["BrowserNewContextResult"] = TObject(w => new BrowserNewContextResult(w), [
+            ("context", TChannel(["BrowserContext"])),
+        ]);
+        Scheme["BrowserNewContextForReuseParams"] = TObject(_ => new BrowserNewContextForReuseParams(), [], [
+            ("viewport", TObject(w => new ContextOptionsViewport(w), [
                 ("width", TInt),
-                ("height", TInt)))),
-            ("screen", TOptional(TObject(w => new ContextOptionsScreen(w),
+                ("height", TInt),
+            ])),
+            ("viewportMode", TEnum(["none", "maximized", "fixed"])),
+            ("screen", TObject(w => new ContextOptionsScreen(w), [
                 ("width", TInt),
-                ("height", TInt)))),
-            ("ignoreHTTPSErrors", TOptional(TBoolean)),
-            ("clientCertificates", TOptional(TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w),
+                ("height", TInt),
+            ])),
+            ("ignoreHTTPSErrors", TBoolean),
+            ("clientCertificates", TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w), [
                 ("origin", TString),
-                ("cert", TOptional(TBinary)),
-                ("key", TOptional(TBinary)),
-                ("passphrase", TOptional(TString)),
-                ("pfx", TOptional(TBinary)))))),
-            ("javaScriptEnabled", TOptional(TBoolean)),
-            ("bypassCSP", TOptional(TBoolean)),
-            ("userAgent", TOptional(TString)),
-            ("locale", TOptional(TString)),
-            ("timezoneId", TOptional(TString)),
-            ("geolocation", TOptional(TObject(w => new ContextOptionsGeolocation(w),
+            ], [
+                ("cert", TBinary),
+                ("key", TBinary),
+                ("passphrase", TString),
+                ("pfx", TBinary),
+            ]))),
+            ("javaScriptEnabled", TBoolean),
+            ("bypassCSP", TBoolean),
+            ("userAgent", TString),
+            ("locale", TString),
+            ("timezoneId", TString),
+            ("geolocation", TObject(w => new ContextOptionsGeolocation(w), [
                 ("longitude", TFloat),
                 ("latitude", TFloat),
-                ("accuracy", TOptional(TFloat))))),
-            ("permissions", TOptional(TArray<string>(TString))),
-            ("extraHTTPHeaders", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("offline", TOptional(TBoolean)),
-            ("httpCredentials", TOptional(TArray<HttpCredentials>(TType("HttpCredentials")))),
-            ("deviceScaleFactor", TOptional(TFloat)),
-            ("isMobile", TOptional(TBoolean)),
-            ("hasTouch", TOptional(TBoolean)),
-            ("colorScheme", TOptional(TEnum(["dark", "light", "no-preference", "no-override"]))),
-            ("reducedMotion", TOptional(TEnum(["reduce", "no-preference", "no-override"]))),
-            ("forcedColors", TOptional(TEnum(["active", "none", "no-override"]))),
-            ("acceptDownloads", TOptional(TEnum(["accept", "deny", "internal-browser-default"]))),
-            ("contrast", TOptional(TEnum(["no-preference", "more", "no-override"]))),
-            ("baseURL", TOptional(TString)),
-            ("recordVideo", TOptional(TObject(_ => new ContextOptionsRecordVideo(),
-                ("dir", TOptional(TString)),
-                ("size", TOptional(TObject(w => new ContextOptionsRecordVideoSize(w),
+            ], [
+                ("accuracy", TFloat),
+            ])),
+            ("permissions", TArray<string>(TString)),
+            ("extraHTTPHeaders", TArray<NameValue>(TType("NameValue"))),
+            ("offline", TBoolean),
+            ("httpCredentials", TArray<HttpCredentials>(TType("HttpCredentials"))),
+            ("deviceScaleFactor", TFloat),
+            ("isMobile", TBoolean),
+            ("hasTouch", TBoolean),
+            ("colorScheme", TEnum(["dark", "light", "no-preference", "no-override"])),
+            ("reducedMotion", TEnum(["reduce", "no-preference", "no-override"])),
+            ("forcedColors", TEnum(["active", "none", "no-override"])),
+            ("acceptDownloads", TEnum(["accept", "deny", "internal-browser-default"])),
+            ("contrast", TEnum(["no-preference", "more", "no-override"])),
+            ("baseURL", TString),
+            ("recordVideo", TObject(_ => new ContextOptionsRecordVideo(), [], [
+                ("dir", TString),
+                ("size", TObject(w => new ContextOptionsRecordVideoSize(w), [
                     ("width", TInt),
-                    ("height", TInt)))),
-                ("fps", TOptional(TInt)),
-                ("showActions", TOptional(TObject(_ => new ContextOptionsRecordVideoShowActions(),
-                    ("duration", TOptional(TFloat)),
-                    ("position", TOptional(TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"]))),
-                    ("fontSize", TOptional(TInt)),
-                    ("cursor", TOptional(TEnum(["none", "pointer"]))),
-                    ("style", TOptional(TObject(_ => new ShowActionsOptionsStyle(),
-                        ("point", TOptional(TString)),
-                        ("highlight", TOptional(TString)),
-                        ("title", TOptional(TString))))))))))),
-            ("strictSelectors", TOptional(TBoolean)),
-            ("locateOnlyVisible", TOptional(TBoolean)),
-            ("serviceWorkers", TOptional(TEnum(["allow", "block"]))),
-            ("selectorEngines", TOptional(TArray<SelectorEngine>(TType("SelectorEngine")))),
-            ("testIdAttributeName", TOptional(TString)),
-            ("proxy", TOptional(TObject(w => new BrowserNewContextForReuseParamsProxy(w),
+                    ("height", TInt),
+                ])),
+                ("fps", TInt),
+                ("showActions", TObject(_ => new ContextOptionsRecordVideoShowActions(), [], [
+                    ("duration", TFloat),
+                    ("position", TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"])),
+                    ("fontSize", TInt),
+                    ("cursor", TEnum(["none", "pointer"])),
+                    ("style", TObject(_ => new ShowActionsOptionsStyle(), [], [
+                        ("point", TString),
+                        ("highlight", TString),
+                        ("title", TString),
+                    ])),
+                ])),
+            ])),
+            ("strictSelectors", TBoolean),
+            ("locateOnlyVisible", TBoolean),
+            ("serviceWorkers", TEnum(["allow", "block"])),
+            ("selectorEngines", TArray<SelectorEngine>(TType("SelectorEngine"))),
+            ("testIdAttributeName", TString),
+            ("proxy", TObject(w => new BrowserNewContextForReuseParamsProxy(w), [
                 ("server", TString),
-                ("bypass", TOptional(TString)),
-                ("username", TOptional(TString)),
-                ("password", TOptional(TString))))),
-            ("storageState", TOptional(TObject(_ => new BrowserNewContextForReuseParamsStorageState(),
-                ("cookies", TOptional(TArray<SetNetworkCookie>(TType("SetNetworkCookie")))),
-                ("origins", TOptional(TArray<SetOriginStorage>(TType("SetOriginStorage")))),
-                ("credentials", TOptional(TArray<SetVirtualCredential>(TType("SetVirtualCredential"))))))));
-        Scheme["BrowserNewContextForReuseResult"] = TObject(w => new BrowserNewContextForReuseResult(w),
-            ("context", TChannel(["BrowserContext"])));
-        Scheme["BrowserDisconnectFromReusedContextParams"] = TObject(w => new BrowserDisconnectFromReusedContextParams(w),
-            ("reason", TString));
-        Scheme["BrowserDisconnectFromReusedContextResult"] = TOptional(TObject());
-        Scheme["BrowserNewBrowserCDPSessionParams"] = TOptional(TObject(_ => new BrowserNewBrowserCDPSessionParams()));
-        Scheme["BrowserNewBrowserCDPSessionResult"] = TObject(w => new BrowserNewBrowserCDPSessionResult(w),
-            ("session", TChannel(["CDPSession"])));
-        Scheme["BrowserStartTracingParams"] = TObject(_ => new BrowserStartTracingParams(),
-            ("page", TOptional(TChannel(["Page"]))),
-            ("screenshots", TOptional(TBoolean)),
-            ("categories", TOptional(TArray<string>(TString))));
-        Scheme["BrowserStartTracingResult"] = TOptional(TObject());
-        Scheme["BrowserStopTracingParams"] = TOptional(TObject(_ => new BrowserStopTracingParams()));
-        Scheme["BrowserStopTracingResult"] = TObject(w => new BrowserStopTracingResult(w),
-            ("artifact", TChannel(["Artifact"])));
+            ], [
+                ("bypass", TString),
+                ("username", TString),
+                ("password", TString),
+            ])),
+            ("storageState", TObject(_ => new BrowserNewContextForReuseParamsStorageState(), [], [
+                ("cookies", TArray<SetNetworkCookie>(TType("SetNetworkCookie"))),
+                ("origins", TArray<SetOriginStorage>(TType("SetOriginStorage"))),
+                ("credentials", TArray<SetVirtualCredential>(TType("SetVirtualCredential"))),
+            ])),
+        ]);
+        Scheme["BrowserNewContextForReuseResult"] = TObject(w => new BrowserNewContextForReuseResult(w), [
+            ("context", TChannel(["BrowserContext"])),
+        ]);
+        Scheme["BrowserDisconnectFromReusedContextParams"] = TObject(w => new BrowserDisconnectFromReusedContextParams(w), [
+            ("reason", TString),
+        ]);
+        Scheme["BrowserDisconnectFromReusedContextResult"] = TOptional(TObject([]));
+        Scheme["BrowserNewBrowserCDPSessionParams"] = TOptional(TObject(_ => new BrowserNewBrowserCDPSessionParams(), []));
+        Scheme["BrowserNewBrowserCDPSessionResult"] = TObject(w => new BrowserNewBrowserCDPSessionResult(w), [
+            ("session", TChannel(["CDPSession"])),
+        ]);
+        Scheme["BrowserStartTracingParams"] = TObject(_ => new BrowserStartTracingParams(), [], [
+            ("page", TChannel(["Page"])),
+            ("screenshots", TBoolean),
+            ("categories", TArray<string>(TString)),
+        ]);
+        Scheme["BrowserStartTracingResult"] = TOptional(TObject([]));
+        Scheme["BrowserStopTracingParams"] = TOptional(TObject(_ => new BrowserStopTracingParams(), []));
+        Scheme["BrowserStopTracingResult"] = TObject(w => new BrowserStopTracingResult(w), [
+            ("artifact", TChannel(["Artifact"])),
+        ]);
     }
 
     private static void BrowserContextScheme()
     {
-        Scheme["BrowserContextInitializer"] = TObject(w => new BrowserContextInitializer(w),
+        Scheme["BrowserContextInitializer"] = TObject(w => new BrowserContextInitializer(w), [
             ("debugger", TChannel(["Debugger"])),
             ("requestContext", TChannel(["APIRequestContext"])),
             ("tracing", TChannel(["Tracing"])),
-            ("options", TObject(_ => new BrowserContextInitializerOptions(),
-                ("noDefaultViewport", TOptional(TBoolean)),
-                ("viewport", TOptional(TObject(w => new ContextOptionsViewport(w),
+            ("options", TObject(_ => new BrowserContextInitializerOptions(), [], [
+                ("viewport", TObject(w => new ContextOptionsViewport(w), [
                     ("width", TInt),
-                    ("height", TInt)))),
-                ("screen", TOptional(TObject(w => new ContextOptionsScreen(w),
+                    ("height", TInt),
+                ])),
+                ("viewportMode", TEnum(["none", "maximized", "fixed"])),
+                ("screen", TObject(w => new ContextOptionsScreen(w), [
                     ("width", TInt),
-                    ("height", TInt)))),
-                ("ignoreHTTPSErrors", TOptional(TBoolean)),
-                ("clientCertificates", TOptional(TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w),
+                    ("height", TInt),
+                ])),
+                ("ignoreHTTPSErrors", TBoolean),
+                ("clientCertificates", TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w), [
                     ("origin", TString),
-                    ("cert", TOptional(TBinary)),
-                    ("key", TOptional(TBinary)),
-                    ("passphrase", TOptional(TString)),
-                    ("pfx", TOptional(TBinary)))))),
-                ("javaScriptEnabled", TOptional(TBoolean)),
-                ("bypassCSP", TOptional(TBoolean)),
-                ("userAgent", TOptional(TString)),
-                ("locale", TOptional(TString)),
-                ("timezoneId", TOptional(TString)),
-                ("geolocation", TOptional(TObject(w => new ContextOptionsGeolocation(w),
+                ], [
+                    ("cert", TBinary),
+                    ("key", TBinary),
+                    ("passphrase", TString),
+                    ("pfx", TBinary),
+                ]))),
+                ("javaScriptEnabled", TBoolean),
+                ("bypassCSP", TBoolean),
+                ("userAgent", TString),
+                ("locale", TString),
+                ("timezoneId", TString),
+                ("geolocation", TObject(w => new ContextOptionsGeolocation(w), [
                     ("longitude", TFloat),
                     ("latitude", TFloat),
-                    ("accuracy", TOptional(TFloat))))),
-                ("permissions", TOptional(TArray<string>(TString))),
-                ("extraHTTPHeaders", TOptional(TArray<NameValue>(TType("NameValue")))),
-                ("offline", TOptional(TBoolean)),
-                ("httpCredentials", TOptional(TArray<HttpCredentials>(TType("HttpCredentials")))),
-                ("deviceScaleFactor", TOptional(TFloat)),
-                ("isMobile", TOptional(TBoolean)),
-                ("hasTouch", TOptional(TBoolean)),
-                ("colorScheme", TOptional(TEnum(["dark", "light", "no-preference", "no-override"]))),
-                ("reducedMotion", TOptional(TEnum(["reduce", "no-preference", "no-override"]))),
-                ("forcedColors", TOptional(TEnum(["active", "none", "no-override"]))),
-                ("acceptDownloads", TOptional(TEnum(["accept", "deny", "internal-browser-default"]))),
-                ("contrast", TOptional(TEnum(["no-preference", "more", "no-override"]))),
-                ("baseURL", TOptional(TString)),
-                ("recordVideo", TOptional(TObject(_ => new ContextOptionsRecordVideo(),
-                    ("dir", TOptional(TString)),
-                    ("size", TOptional(TObject(w => new ContextOptionsRecordVideoSize(w),
+                ], [
+                    ("accuracy", TFloat),
+                ])),
+                ("permissions", TArray<string>(TString)),
+                ("extraHTTPHeaders", TArray<NameValue>(TType("NameValue"))),
+                ("offline", TBoolean),
+                ("httpCredentials", TArray<HttpCredentials>(TType("HttpCredentials"))),
+                ("deviceScaleFactor", TFloat),
+                ("isMobile", TBoolean),
+                ("hasTouch", TBoolean),
+                ("colorScheme", TEnum(["dark", "light", "no-preference", "no-override"])),
+                ("reducedMotion", TEnum(["reduce", "no-preference", "no-override"])),
+                ("forcedColors", TEnum(["active", "none", "no-override"])),
+                ("acceptDownloads", TEnum(["accept", "deny", "internal-browser-default"])),
+                ("contrast", TEnum(["no-preference", "more", "no-override"])),
+                ("baseURL", TString),
+                ("recordVideo", TObject(_ => new ContextOptionsRecordVideo(), [], [
+                    ("dir", TString),
+                    ("size", TObject(w => new ContextOptionsRecordVideoSize(w), [
                         ("width", TInt),
-                        ("height", TInt)))),
-                    ("fps", TOptional(TInt)),
-                    ("showActions", TOptional(TObject(_ => new ContextOptionsRecordVideoShowActions(),
-                        ("duration", TOptional(TFloat)),
-                        ("position", TOptional(TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"]))),
-                        ("fontSize", TOptional(TInt)),
-                        ("cursor", TOptional(TEnum(["none", "pointer"]))),
-                        ("style", TOptional(TObject(_ => new ShowActionsOptionsStyle(),
-                            ("point", TOptional(TString)),
-                            ("highlight", TOptional(TString)),
-                            ("title", TOptional(TString))))))))))),
-                ("strictSelectors", TOptional(TBoolean)),
-                ("locateOnlyVisible", TOptional(TBoolean)),
-                ("serviceWorkers", TOptional(TEnum(["allow", "block"]))),
-                ("selectorEngines", TOptional(TArray<SelectorEngine>(TType("SelectorEngine")))),
-                ("testIdAttributeName", TOptional(TString)))));
-        Scheme["BrowserContextBindingCallEvent"] = TObject(w => new BrowserContextBindingCallEvent(w),
-            ("binding", TChannel(["BindingCall"])));
-        Scheme["BrowserContextConsoleEvent"] = TObject(w => new BrowserContextConsoleEvent(w),
+                        ("height", TInt),
+                    ])),
+                    ("fps", TInt),
+                    ("showActions", TObject(_ => new ContextOptionsRecordVideoShowActions(), [], [
+                        ("duration", TFloat),
+                        ("position", TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"])),
+                        ("fontSize", TInt),
+                        ("cursor", TEnum(["none", "pointer"])),
+                        ("style", TObject(_ => new ShowActionsOptionsStyle(), [], [
+                            ("point", TString),
+                            ("highlight", TString),
+                            ("title", TString),
+                        ])),
+                    ])),
+                ])),
+                ("strictSelectors", TBoolean),
+                ("locateOnlyVisible", TBoolean),
+                ("serviceWorkers", TEnum(["allow", "block"])),
+                ("selectorEngines", TArray<SelectorEngine>(TType("SelectorEngine"))),
+                ("testIdAttributeName", TString),
+            ])),
+        ]);
+        Scheme["BrowserContextBindingCallEvent"] = TObject(w => new BrowserContextBindingCallEvent(w), [
+            ("binding", TChannel(["BindingCall"])),
+        ]);
+        Scheme["BrowserContextConsoleEvent"] = TObject(w => new BrowserContextConsoleEvent(w), [
             ("type", TString),
             ("text", TString),
             ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
-            ("location", TObject(w => new ConsoleMessageLocation(w),
+            ("location", TObject(w => new ConsoleMessageLocation(w), [
                 ("url", TString),
                 ("lineNumber", TInt),
-                ("columnNumber", TInt))),
+                ("columnNumber", TInt),
+            ])),
             ("timestamp", TFloat),
-            ("page", TOptional(TChannel(["Page"]))),
-            ("worker", TOptional(TChannel(["Worker"]))));
-        Scheme["BrowserContextCloseEvent"] = TOptional(TObject(_ => new BrowserContextCloseEvent()));
-        Scheme["BrowserContextDialogEvent"] = TObject(w => new BrowserContextDialogEvent(w),
-            ("dialog", TChannel(["Dialog"])));
-        Scheme["BrowserContextDialogClosedEvent"] = TObject(w => new BrowserContextDialogClosedEvent(w),
-            ("dialog", TChannel(["Dialog"])));
-        Scheme["BrowserContextPageEvent"] = TObject(w => new BrowserContextPageEvent(w),
-            ("page", TChannel(["Page"])));
-        Scheme["BrowserContextPageErrorEvent"] = TObject(w => new BrowserContextPageErrorEvent(w),
+        ], [
+            ("page", TChannel(["Page"])),
+            ("worker", TChannel(["Worker"])),
+        ]);
+        Scheme["BrowserContextCloseEvent"] = TOptional(TObject(_ => new BrowserContextCloseEvent(), []));
+        Scheme["BrowserContextDialogEvent"] = TObject(w => new BrowserContextDialogEvent(w), [
+            ("dialog", TChannel(["Dialog"])),
+        ]);
+        Scheme["BrowserContextDialogClosedEvent"] = TObject(w => new BrowserContextDialogClosedEvent(w), [
+            ("dialog", TChannel(["Dialog"])),
+        ]);
+        Scheme["BrowserContextPageEvent"] = TObject(w => new BrowserContextPageEvent(w), [
+            ("page", TChannel(["Page"])),
+        ]);
+        Scheme["BrowserContextPageErrorEvent"] = TObject(w => new BrowserContextPageErrorEvent(w), [
             ("error", TType("SerializedError")),
             ("page", TChannel(["Page"])),
-            ("location", TObject(w => new BrowserContextPageErrorEventLocation(w),
+            ("location", TObject(w => new BrowserContextPageErrorEventLocation(w), [
                 ("url", TString),
                 ("line", TInt),
-                ("column", TInt))));
-        Scheme["BrowserContextRouteEvent"] = TObject(w => new BrowserContextRouteEvent(w),
-            ("route", TChannel(["Route"])));
-        Scheme["BrowserContextWebSocketRouteEvent"] = TObject(w => new BrowserContextWebSocketRouteEvent(w),
-            ("webSocketRoute", TChannel(["WebSocketRoute"])));
-        Scheme["BrowserContextServiceWorkerEvent"] = TObject(w => new BrowserContextServiceWorkerEvent(w),
-            ("worker", TChannel(["Worker"])));
-        Scheme["BrowserContextRequestEvent"] = TObject(w => new BrowserContextRequestEvent(w),
+                ("column", TInt),
+            ])),
+        ]);
+        Scheme["BrowserContextRouteEvent"] = TObject(w => new BrowserContextRouteEvent(w), [
+            ("route", TChannel(["Route"])),
+        ]);
+        Scheme["BrowserContextWebSocketRouteEvent"] = TObject(w => new BrowserContextWebSocketRouteEvent(w), [
+            ("webSocketRoute", TChannel(["WebSocketRoute"])),
+        ]);
+        Scheme["BrowserContextServiceWorkerEvent"] = TObject(w => new BrowserContextServiceWorkerEvent(w), [
+            ("worker", TChannel(["Worker"])),
+        ]);
+        Scheme["BrowserContextRequestEvent"] = TObject(w => new BrowserContextRequestEvent(w), [
             ("request", TChannel(["Request"])),
-            ("page", TOptional(TChannel(["Page"]))));
-        Scheme["BrowserContextRequestFailedEvent"] = TObject(w => new BrowserContextRequestFailedEvent(w),
+        ], [
+            ("page", TChannel(["Page"])),
+        ]);
+        Scheme["BrowserContextRequestFailedEvent"] = TObject(w => new BrowserContextRequestFailedEvent(w), [
             ("request", TChannel(["Request"])),
-            ("failureText", TOptional(TString)),
             ("responseEndTiming", TFloat),
-            ("page", TOptional(TChannel(["Page"]))));
-        Scheme["BrowserContextRequestFinishedEvent"] = TObject(w => new BrowserContextRequestFinishedEvent(w),
+        ], [
+            ("failureText", TString),
+            ("page", TChannel(["Page"])),
+        ]);
+        Scheme["BrowserContextRequestFinishedEvent"] = TObject(w => new BrowserContextRequestFinishedEvent(w), [
             ("request", TChannel(["Request"])),
-            ("response", TOptional(TChannel(["Response"]))),
             ("responseEndTiming", TFloat),
-            ("page", TOptional(TChannel(["Page"]))));
-        Scheme["BrowserContextResponseEvent"] = TObject(w => new BrowserContextResponseEvent(w),
+        ], [
             ("response", TChannel(["Response"])),
-            ("page", TOptional(TChannel(["Page"]))));
-        Scheme["BrowserContextRecorderEventEvent"] = TObject(w => new BrowserContextRecorderEventEvent(w),
+            ("page", TChannel(["Page"])),
+        ]);
+        Scheme["BrowserContextResponseEvent"] = TObject(w => new BrowserContextResponseEvent(w), [
+            ("response", TChannel(["Response"])),
+        ], [
+            ("page", TChannel(["Page"])),
+        ]);
+        Scheme["BrowserContextRecorderEventEvent"] = TObject(w => new BrowserContextRecorderEventEvent(w), [
             ("event", TEnum(["actionAdded", "actionUpdated", "signalAdded"])),
             ("data", TAny),
             ("page", TChannel(["Page"])),
-            ("code", TString));
-        Scheme["BrowserContextAddCookiesParams"] = TObject(w => new BrowserContextAddCookiesParams(w),
-            ("cookies", TArray<SetNetworkCookie>(TType("SetNetworkCookie"))));
-        Scheme["BrowserContextAddCookiesResult"] = TOptional(TObject());
-        Scheme["BrowserContextAddInitScriptParams"] = TObject(w => new BrowserContextAddInitScriptParams(w),
-            ("source", TString));
-        Scheme["BrowserContextAddInitScriptResult"] = TObject(w => new BrowserContextAddInitScriptResult(w),
-            ("disposable", TChannel(["Disposable"])));
-        Scheme["BrowserContextClearCookiesParams"] = TObject(_ => new BrowserContextClearCookiesParams(),
-            ("name", TOptional(TString)),
-            ("nameRegexSource", TOptional(TString)),
-            ("nameRegexFlags", TOptional(TString)),
-            ("domain", TOptional(TString)),
-            ("domainRegexSource", TOptional(TString)),
-            ("domainRegexFlags", TOptional(TString)),
-            ("path", TOptional(TString)),
-            ("pathRegexSource", TOptional(TString)),
-            ("pathRegexFlags", TOptional(TString)));
-        Scheme["BrowserContextClearCookiesResult"] = TOptional(TObject());
-        Scheme["BrowserContextClearPermissionsParams"] = TOptional(TObject(_ => new BrowserContextClearPermissionsParams()));
-        Scheme["BrowserContextClearPermissionsResult"] = TOptional(TObject());
-        Scheme["BrowserContextCloseParams"] = TObject(_ => new BrowserContextCloseParams(),
-            ("reason", TOptional(TString)));
-        Scheme["BrowserContextCloseResult"] = TOptional(TObject());
-        Scheme["BrowserContextCookiesParams"] = TObject(w => new BrowserContextCookiesParams(w),
-            ("urls", TArray<string>(TString)));
-        Scheme["BrowserContextCookiesResult"] = TObject(w => new BrowserContextCookiesResult(w),
-            ("cookies", TArray<NetworkCookie>(TType("NetworkCookie"))));
-        Scheme["BrowserContextExposeBindingParams"] = TObject(w => new BrowserContextExposeBindingParams(w),
+            ("code", TString),
+        ]);
+        Scheme["BrowserContextAddCookiesParams"] = TObject(w => new BrowserContextAddCookiesParams(w), [
+            ("cookies", TArray<SetNetworkCookie>(TType("SetNetworkCookie"))),
+        ]);
+        Scheme["BrowserContextAddCookiesResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextAddInitScriptParams"] = TObject(w => new BrowserContextAddInitScriptParams(w), [
+            ("source", TString),
+        ]);
+        Scheme["BrowserContextAddInitScriptResult"] = TObject(w => new BrowserContextAddInitScriptResult(w), [
+            ("disposable", TChannel(["Disposable"])),
+        ]);
+        Scheme["BrowserContextClearCookiesParams"] = TObject(_ => new BrowserContextClearCookiesParams(), [], [
             ("name", TString),
-            ("noGlobal", TOptional(TBoolean)));
-        Scheme["BrowserContextExposeBindingResult"] = TObject(w => new BrowserContextExposeBindingResult(w),
-            ("disposable", TChannel(["Disposable"])));
-        Scheme["BrowserContextGrantPermissionsParams"] = TObject(w => new BrowserContextGrantPermissionsParams(w),
+            ("nameRegexSource", TString),
+            ("nameRegexFlags", TString),
+            ("domain", TString),
+            ("domainRegexSource", TString),
+            ("domainRegexFlags", TString),
+            ("path", TString),
+            ("pathRegexSource", TString),
+            ("pathRegexFlags", TString),
+        ]);
+        Scheme["BrowserContextClearCookiesResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextClearPermissionsParams"] = TOptional(TObject(_ => new BrowserContextClearPermissionsParams(), []));
+        Scheme["BrowserContextClearPermissionsResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextCloseParams"] = TObject(_ => new BrowserContextCloseParams(), [], [
+            ("reason", TString),
+        ]);
+        Scheme["BrowserContextCloseResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextCookiesParams"] = TObject(w => new BrowserContextCookiesParams(w), [
+            ("urls", TArray<string>(TString)),
+        ]);
+        Scheme["BrowserContextCookiesResult"] = TObject(w => new BrowserContextCookiesResult(w), [
+            ("cookies", TArray<NetworkCookie>(TType("NetworkCookie"))),
+        ]);
+        Scheme["BrowserContextExposeBindingParams"] = TObject(w => new BrowserContextExposeBindingParams(w), [
+            ("name", TString),
+        ], [
+            ("noGlobal", TBoolean),
+        ]);
+        Scheme["BrowserContextExposeBindingResult"] = TObject(w => new BrowserContextExposeBindingResult(w), [
+            ("disposable", TChannel(["Disposable"])),
+        ]);
+        Scheme["BrowserContextGrantPermissionsParams"] = TObject(w => new BrowserContextGrantPermissionsParams(w), [
             ("permissions", TArray<string>(TString)),
-            ("origin", TOptional(TString)));
-        Scheme["BrowserContextGrantPermissionsResult"] = TOptional(TObject());
-        Scheme["BrowserContextNewPageParams"] = TOptional(TObject(_ => new BrowserContextNewPageParams()));
-        Scheme["BrowserContextNewPageResult"] = TObject(w => new BrowserContextNewPageResult(w),
-            ("page", TChannel(["Page"])));
-        Scheme["BrowserContextRegisterSelectorEngineParams"] = TObject(w => new BrowserContextRegisterSelectorEngineParams(w),
-            ("selectorEngine", TType("SelectorEngine")));
-        Scheme["BrowserContextRegisterSelectorEngineResult"] = TOptional(TObject());
-        Scheme["BrowserContextSetTestIdAttributeNameParams"] = TObject(w => new BrowserContextSetTestIdAttributeNameParams(w),
-            ("testIdAttributeName", TString));
-        Scheme["BrowserContextSetTestIdAttributeNameResult"] = TOptional(TObject());
-        Scheme["BrowserContextSetExtraHTTPHeadersParams"] = TObject(w => new BrowserContextSetExtraHTTPHeadersParams(w),
-            ("headers", TArray<NameValue>(TType("NameValue"))));
-        Scheme["BrowserContextSetExtraHTTPHeadersResult"] = TOptional(TObject());
-        Scheme["BrowserContextSetGeolocationParams"] = TObject(_ => new BrowserContextSetGeolocationParams(),
-            ("geolocation", TOptional(TObject(w => new BrowserContextSetGeolocationParamsGeolocation(w),
+        ], [
+            ("origin", TString),
+        ]);
+        Scheme["BrowserContextGrantPermissionsResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextNewPageParams"] = TOptional(TObject(_ => new BrowserContextNewPageParams(), []));
+        Scheme["BrowserContextNewPageResult"] = TObject(w => new BrowserContextNewPageResult(w), [
+            ("page", TChannel(["Page"])),
+        ]);
+        Scheme["BrowserContextRegisterSelectorEngineParams"] = TObject(w => new BrowserContextRegisterSelectorEngineParams(w), [
+            ("selectorEngine", TType("SelectorEngine")),
+        ]);
+        Scheme["BrowserContextRegisterSelectorEngineResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextSetTestIdAttributeNameParams"] = TObject(w => new BrowserContextSetTestIdAttributeNameParams(w), [
+            ("testIdAttributeName", TString),
+        ]);
+        Scheme["BrowserContextSetTestIdAttributeNameResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextSetExtraHTTPHeadersParams"] = TObject(w => new BrowserContextSetExtraHTTPHeadersParams(w), [
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+        ]);
+        Scheme["BrowserContextSetExtraHTTPHeadersResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextSetGeolocationParams"] = TObject(_ => new BrowserContextSetGeolocationParams(), [], [
+            ("geolocation", TObject(w => new BrowserContextSetGeolocationParamsGeolocation(w), [
                 ("longitude", TFloat),
                 ("latitude", TFloat),
-                ("accuracy", TOptional(TFloat))))));
-        Scheme["BrowserContextSetGeolocationResult"] = TOptional(TObject());
-        Scheme["BrowserContextSetHTTPCredentialsParams"] = TObject(_ => new BrowserContextSetHTTPCredentialsParams(),
-            ("httpCredentials", TOptional(TArray<HttpCredentials>(TType("HttpCredentials")))));
-        Scheme["BrowserContextSetHTTPCredentialsResult"] = TOptional(TObject());
-        Scheme["BrowserContextSetNetworkInterceptionPatternsParams"] = TObject(w => new BrowserContextSetNetworkInterceptionPatternsParams(w),
-            ("patterns", TArray<BrowserContextSetNetworkInterceptionPatternsParamsPatterns>(TObject(_ => new BrowserContextSetNetworkInterceptionPatternsParamsPatterns(),
-                ("glob", TOptional(TString)),
-                ("regexSource", TOptional(TString)),
-                ("regexFlags", TOptional(TString)),
-                ("urlPattern", TOptional(TType("URLPattern")))))));
-        Scheme["BrowserContextSetNetworkInterceptionPatternsResult"] = TOptional(TObject());
-        Scheme["BrowserContextSetWebSocketInterceptionPatternsParams"] = TObject(w => new BrowserContextSetWebSocketInterceptionPatternsParams(w),
-            ("patterns", TArray<BrowserContextSetWebSocketInterceptionPatternsParamsPatterns>(TObject(_ => new BrowserContextSetWebSocketInterceptionPatternsParamsPatterns(),
-                ("glob", TOptional(TString)),
-                ("regexSource", TOptional(TString)),
-                ("regexFlags", TOptional(TString)),
-                ("urlPattern", TOptional(TType("URLPattern")))))));
-        Scheme["BrowserContextSetWebSocketInterceptionPatternsResult"] = TOptional(TObject());
-        Scheme["BrowserContextSetOfflineParams"] = TObject(w => new BrowserContextSetOfflineParams(w),
-            ("offline", TBoolean));
-        Scheme["BrowserContextSetOfflineResult"] = TOptional(TObject());
-        Scheme["BrowserContextStorageStateParams"] = TObject(_ => new BrowserContextStorageStateParams(),
-            ("indexedDB", TOptional(TBoolean)),
-            ("opfs", TOptional(TBoolean)),
-            ("credentials", TOptional(TBoolean)));
-        Scheme["BrowserContextStorageStateResult"] = TObject(w => new BrowserContextStorageStateResult(w),
+            ], [
+                ("accuracy", TFloat),
+            ])),
+        ]);
+        Scheme["BrowserContextSetGeolocationResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextSetHTTPCredentialsParams"] = TObject(_ => new BrowserContextSetHTTPCredentialsParams(), [], [
+            ("httpCredentials", TArray<HttpCredentials>(TType("HttpCredentials"))),
+        ]);
+        Scheme["BrowserContextSetHTTPCredentialsResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextSetNetworkInterceptionPatternsParams"] = TObject(w => new BrowserContextSetNetworkInterceptionPatternsParams(w), [
+            ("patterns", TArray<BrowserContextSetNetworkInterceptionPatternsParamsPatterns>(TObject(_ => new BrowserContextSetNetworkInterceptionPatternsParamsPatterns(), [], [
+                ("glob", TString),
+                ("regexSource", TString),
+                ("regexFlags", TString),
+                ("urlPattern", TType("URLPattern")),
+            ]))),
+        ]);
+        Scheme["BrowserContextSetNetworkInterceptionPatternsResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextSetWebSocketInterceptionPatternsParams"] = TObject(w => new BrowserContextSetWebSocketInterceptionPatternsParams(w), [
+            ("patterns", TArray<BrowserContextSetWebSocketInterceptionPatternsParamsPatterns>(TObject(_ => new BrowserContextSetWebSocketInterceptionPatternsParamsPatterns(), [], [
+                ("glob", TString),
+                ("regexSource", TString),
+                ("regexFlags", TString),
+                ("urlPattern", TType("URLPattern")),
+            ]))),
+        ]);
+        Scheme["BrowserContextSetWebSocketInterceptionPatternsResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextSetOfflineParams"] = TObject(w => new BrowserContextSetOfflineParams(w), [
+            ("offline", TBoolean),
+        ]);
+        Scheme["BrowserContextSetOfflineResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextStorageStateParams"] = TObject(_ => new BrowserContextStorageStateParams(), [], [
+            ("indexedDB", TBoolean),
+            ("opfs", TBoolean),
+            ("credentials", TBoolean),
+        ]);
+        Scheme["BrowserContextStorageStateResult"] = TObject(w => new BrowserContextStorageStateResult(w), [
             ("cookies", TArray<NetworkCookie>(TType("NetworkCookie"))),
             ("origins", TArray<OriginStorage>(TType("OriginStorage"))),
-            ("credentials", TOptional(TArray<VirtualCredential>(TType("VirtualCredential")))));
-        Scheme["BrowserContextSetStorageStateParams"] = TObject(_ => new BrowserContextSetStorageStateParams(),
-            ("storageState", TOptional(TObject(_ => new BrowserContextSetStorageStateParamsStorageState(),
-                ("cookies", TOptional(TArray<SetNetworkCookie>(TType("SetNetworkCookie")))),
-                ("origins", TOptional(TArray<SetOriginStorage>(TType("SetOriginStorage")))),
-                ("credentials", TOptional(TArray<SetVirtualCredential>(TType("SetVirtualCredential"))))))));
-        Scheme["BrowserContextSetStorageStateResult"] = TOptional(TObject());
-        Scheme["BrowserContextPauseParams"] = TOptional(TObject(_ => new BrowserContextPauseParams()));
-        Scheme["BrowserContextPauseResult"] = TOptional(TObject());
-        Scheme["BrowserContextShowRecorderParams"] = TObject(_ => new BrowserContextShowRecorderParams(),
-            ("language", TOptional(TString)),
-            ("mode", TOptional(TEnum(["inspecting", "recording"]))),
-            ("pauseOnNextStatement", TOptional(TBoolean)),
-            ("testIdAttributeName", TOptional(TString)),
-            ("launchOptions", TOptional(TAny)),
-            ("contextOptions", TOptional(TAny)),
-            ("device", TOptional(TString)),
-            ("saveStorage", TOptional(TString)),
-            ("outputFile", TOptional(TString)),
-            ("handleSIGINT", TOptional(TBoolean)),
-            ("omitCallTracking", TOptional(TBoolean)));
-        Scheme["BrowserContextShowRecorderResult"] = TOptional(TObject());
-        Scheme["BrowserContextStartRecordingParams"] = TObject(_ => new BrowserContextStartRecordingParams(),
-            ("language", TOptional(TString)));
-        Scheme["BrowserContextStartRecordingResult"] = TOptional(TObject());
-        Scheme["BrowserContextStopRecordingParams"] = TOptional(TObject(_ => new BrowserContextStopRecordingParams()));
-        Scheme["BrowserContextStopRecordingResult"] = TOptional(TObject());
-        Scheme["BrowserContextExposeConsoleApiParams"] = TOptional(TObject(_ => new BrowserContextExposeConsoleApiParams()));
-        Scheme["BrowserContextExposeConsoleApiResult"] = TOptional(TObject());
-        Scheme["BrowserContextNewCDPSessionParams"] = TObject(_ => new BrowserContextNewCDPSessionParams(),
-            ("page", TOptional(TChannel(["Page"]))),
-            ("frame", TOptional(TChannel(["Frame"]))));
-        Scheme["BrowserContextNewCDPSessionResult"] = TObject(w => new BrowserContextNewCDPSessionResult(w),
-            ("session", TChannel(["CDPSession"])));
-        Scheme["BrowserContextCreateTempFilesParams"] = TObject(w => new BrowserContextCreateTempFilesParams(w),
-            ("rootDirName", TOptional(TString)),
-            ("items", TArray<BrowserContextCreateTempFilesParamsItems>(TObject(w => new BrowserContextCreateTempFilesParamsItems(w),
+        ], [
+            ("credentials", TArray<VirtualCredential>(TType("VirtualCredential"))),
+        ]);
+        Scheme["BrowserContextSetStorageStateParams"] = TObject(_ => new BrowserContextSetStorageStateParams(), [], [
+            ("storageState", TObject(_ => new BrowserContextSetStorageStateParamsStorageState(), [], [
+                ("cookies", TArray<SetNetworkCookie>(TType("SetNetworkCookie"))),
+                ("origins", TArray<SetOriginStorage>(TType("SetOriginStorage"))),
+                ("credentials", TArray<SetVirtualCredential>(TType("SetVirtualCredential"))),
+            ])),
+        ]);
+        Scheme["BrowserContextSetStorageStateResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextPauseParams"] = TOptional(TObject(_ => new BrowserContextPauseParams(), []));
+        Scheme["BrowserContextPauseResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextShowRecorderParams"] = TObject(_ => new BrowserContextShowRecorderParams(), [], [
+            ("language", TString),
+            ("mode", TEnum(["inspecting", "recording"])),
+            ("pauseOnNextStatement", TBoolean),
+            ("testIdAttributeName", TString),
+            ("launchOptions", TAny),
+            ("contextOptions", TAny),
+            ("device", TString),
+            ("saveStorage", TString),
+            ("outputFile", TString),
+            ("handleSIGINT", TBoolean),
+            ("omitCallTracking", TBoolean),
+        ]);
+        Scheme["BrowserContextShowRecorderResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextStartRecordingParams"] = TObject(_ => new BrowserContextStartRecordingParams(), [], [
+            ("language", TString),
+        ]);
+        Scheme["BrowserContextStartRecordingResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextStopRecordingParams"] = TOptional(TObject(_ => new BrowserContextStopRecordingParams(), []));
+        Scheme["BrowserContextStopRecordingResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextExposeConsoleApiParams"] = TOptional(TObject(_ => new BrowserContextExposeConsoleApiParams(), []));
+        Scheme["BrowserContextExposeConsoleApiResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextNewCDPSessionParams"] = TObject(_ => new BrowserContextNewCDPSessionParams(), [], [
+            ("page", TChannel(["Page"])),
+            ("frame", TChannel(["Frame"])),
+        ]);
+        Scheme["BrowserContextNewCDPSessionResult"] = TObject(w => new BrowserContextNewCDPSessionResult(w), [
+            ("session", TChannel(["CDPSession"])),
+        ]);
+        Scheme["BrowserContextCreateTempFilesParams"] = TObject(w => new BrowserContextCreateTempFilesParams(w), [
+            ("items", TArray<BrowserContextCreateTempFilesParamsItems>(TObject(w => new BrowserContextCreateTempFilesParamsItems(w), [
                 ("name", TString),
-                ("lastModifiedMs", TOptional(TFloat))))));
-        Scheme["BrowserContextCreateTempFilesResult"] = TObject(w => new BrowserContextCreateTempFilesResult(w),
-            ("rootDir", TOptional(TChannel(["WritableStream"]))),
-            ("writableStreams", TArray<WritableStreamChannel>(TChannel(["WritableStream"]))));
-        Scheme["BrowserContextUpdateSubscriptionParams"] = TObject(w => new BrowserContextUpdateSubscriptionParams(w),
+            ], [
+                ("lastModifiedMs", TFloat),
+            ]))),
+        ], [
+            ("rootDirName", TString),
+        ]);
+        Scheme["BrowserContextCreateTempFilesResult"] = TObject(w => new BrowserContextCreateTempFilesResult(w), [
+            ("writableStreams", TArray<WritableStreamChannel>(TChannel(["WritableStream"]))),
+        ], [
+            ("rootDir", TChannel(["WritableStream"])),
+        ]);
+        Scheme["BrowserContextUpdateSubscriptionParams"] = TObject(w => new BrowserContextUpdateSubscriptionParams(w), [
             ("event", TEnum(["console", "dialog", "dialogClosed", "request", "response", "requestFinished", "requestFailed"])),
-            ("enabled", TBoolean));
-        Scheme["BrowserContextUpdateSubscriptionResult"] = TOptional(TObject());
-        Scheme["BrowserContextClockFastForwardParams"] = TObject(_ => new BrowserContextClockFastForwardParams(),
-            ("ticksNumber", TOptional(TFloat)),
-            ("ticksString", TOptional(TString)));
-        Scheme["BrowserContextClockFastForwardResult"] = TOptional(TObject());
-        Scheme["BrowserContextClockInstallParams"] = TObject(_ => new BrowserContextClockInstallParams(),
-            ("timeNumber", TOptional(TFloat)),
-            ("timeString", TOptional(TString)));
-        Scheme["BrowserContextClockInstallResult"] = TOptional(TObject());
-        Scheme["BrowserContextClockPauseAtParams"] = TObject(_ => new BrowserContextClockPauseAtParams(),
-            ("timeNumber", TOptional(TFloat)),
-            ("timeString", TOptional(TString)));
-        Scheme["BrowserContextClockPauseAtResult"] = TOptional(TObject());
-        Scheme["BrowserContextClockResumeParams"] = TOptional(TObject(_ => new BrowserContextClockResumeParams()));
-        Scheme["BrowserContextClockResumeResult"] = TOptional(TObject());
-        Scheme["BrowserContextClockRunForParams"] = TObject(_ => new BrowserContextClockRunForParams(),
-            ("ticksNumber", TOptional(TFloat)),
-            ("ticksString", TOptional(TString)));
-        Scheme["BrowserContextClockRunForResult"] = TOptional(TObject());
-        Scheme["BrowserContextClockSetFixedTimeParams"] = TObject(_ => new BrowserContextClockSetFixedTimeParams(),
-            ("timeNumber", TOptional(TFloat)),
-            ("timeString", TOptional(TString)));
-        Scheme["BrowserContextClockSetFixedTimeResult"] = TOptional(TObject());
-        Scheme["BrowserContextClockSetSystemTimeParams"] = TObject(_ => new BrowserContextClockSetSystemTimeParams(),
-            ("timeNumber", TOptional(TFloat)),
-            ("timeString", TOptional(TString)));
-        Scheme["BrowserContextClockSetSystemTimeResult"] = TOptional(TObject());
-        Scheme["BrowserContextCredentialsInstallParams"] = TOptional(TObject(_ => new BrowserContextCredentialsInstallParams()));
-        Scheme["BrowserContextCredentialsInstallResult"] = TOptional(TObject());
-        Scheme["BrowserContextCredentialsCreateParams"] = TObject(w => new BrowserContextCredentialsCreateParams(w),
+            ("enabled", TBoolean),
+        ]);
+        Scheme["BrowserContextUpdateSubscriptionResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextClockFastForwardParams"] = TObject(_ => new BrowserContextClockFastForwardParams(), [], [
+            ("ticksNumber", TFloat),
+            ("ticksString", TString),
+        ]);
+        Scheme["BrowserContextClockFastForwardResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextClockInstallParams"] = TObject(_ => new BrowserContextClockInstallParams(), [], [
+            ("timeNumber", TFloat),
+            ("timeString", TString),
+        ]);
+        Scheme["BrowserContextClockInstallResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextClockPauseAtParams"] = TObject(_ => new BrowserContextClockPauseAtParams(), [], [
+            ("timeNumber", TFloat),
+            ("timeString", TString),
+        ]);
+        Scheme["BrowserContextClockPauseAtResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextClockResumeParams"] = TOptional(TObject(_ => new BrowserContextClockResumeParams(), []));
+        Scheme["BrowserContextClockResumeResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextClockRunForParams"] = TObject(_ => new BrowserContextClockRunForParams(), [], [
+            ("ticksNumber", TFloat),
+            ("ticksString", TString),
+        ]);
+        Scheme["BrowserContextClockRunForResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextClockSetFixedTimeParams"] = TObject(_ => new BrowserContextClockSetFixedTimeParams(), [], [
+            ("timeNumber", TFloat),
+            ("timeString", TString),
+        ]);
+        Scheme["BrowserContextClockSetFixedTimeResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextClockSetSystemTimeParams"] = TObject(_ => new BrowserContextClockSetSystemTimeParams(), [], [
+            ("timeNumber", TFloat),
+            ("timeString", TString),
+        ]);
+        Scheme["BrowserContextClockSetSystemTimeResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextCredentialsInstallParams"] = TOptional(TObject(_ => new BrowserContextCredentialsInstallParams(), []));
+        Scheme["BrowserContextCredentialsInstallResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextCredentialsCreateParams"] = TObject(w => new BrowserContextCredentialsCreateParams(w), [
             ("rpId", TString),
-            ("id", TOptional(TString)),
-            ("userHandle", TOptional(TString)),
-            ("privateKey", TOptional(TString)),
-            ("publicKey", TOptional(TString)),
-            ("signCount", TOptional(TInt)));
-        Scheme["BrowserContextCredentialsCreateResult"] = TObject(w => new BrowserContextCredentialsCreateResult(w),
-            ("credential", TType("VirtualCredential")));
-        Scheme["BrowserContextCredentialsGetParams"] = TObject(_ => new BrowserContextCredentialsGetParams(),
-            ("rpId", TOptional(TString)),
-            ("id", TOptional(TString)));
-        Scheme["BrowserContextCredentialsGetResult"] = TObject(w => new BrowserContextCredentialsGetResult(w),
-            ("credentials", TArray<VirtualCredential>(TType("VirtualCredential"))));
-        Scheme["BrowserContextCredentialsDeleteParams"] = TObject(w => new BrowserContextCredentialsDeleteParams(w),
-            ("id", TString));
-        Scheme["BrowserContextCredentialsDeleteResult"] = TOptional(TObject());
+        ], [
+            ("id", TString),
+            ("userHandle", TString),
+            ("privateKey", TString),
+            ("publicKey", TString),
+            ("signCount", TInt),
+        ]);
+        Scheme["BrowserContextCredentialsCreateResult"] = TObject(w => new BrowserContextCredentialsCreateResult(w), [
+            ("credential", TType("VirtualCredential")),
+        ]);
+        Scheme["BrowserContextCredentialsGetParams"] = TObject(_ => new BrowserContextCredentialsGetParams(), [], [
+            ("rpId", TString),
+            ("id", TString),
+        ]);
+        Scheme["BrowserContextCredentialsGetResult"] = TObject(w => new BrowserContextCredentialsGetResult(w), [
+            ("credentials", TArray<VirtualCredential>(TType("VirtualCredential"))),
+        ]);
+        Scheme["BrowserContextCredentialsDeleteParams"] = TObject(w => new BrowserContextCredentialsDeleteParams(w), [
+            ("id", TString),
+        ]);
+        Scheme["BrowserContextCredentialsDeleteResult"] = TOptional(TObject([]));
     }
 
     private static void BrowserTypeScheme()
     {
-        Scheme["BrowserTypeInitializer"] = TObject(w => new BrowserTypeInitializer(w),
+        Scheme["BrowserTypeInitializer"] = TObject(w => new BrowserTypeInitializer(w), [
             ("executablePath", TString),
-            ("name", TString));
-        Scheme["BrowserTypeLaunchParams"] = TObject(_ => new BrowserTypeLaunchParams(),
-            ("channel", TOptional(TString)),
-            ("executablePath", TOptional(TString)),
-            ("args", TOptional(TArray<string>(TString))),
-            ("ignoreAllDefaultArgs", TOptional(TBoolean)),
-            ("ignoreDefaultArgs", TOptional(TArray<string>(TString))),
-            ("handleSIGINT", TOptional(TBoolean)),
-            ("handleSIGTERM", TOptional(TBoolean)),
-            ("handleSIGHUP", TOptional(TBoolean)),
-            ("env", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("headless", TOptional(TBoolean)),
-            ("proxy", TOptional(TObject(w => new LaunchOptionsProxy(w),
+            ("name", TString),
+        ]);
+        Scheme["BrowserTypeLaunchParams"] = TObject(_ => new BrowserTypeLaunchParams(), [], [
+            ("channel", TString),
+            ("executablePath", TString),
+            ("args", TArray<string>(TString)),
+            ("ignoreAllDefaultArgs", TBoolean),
+            ("ignoreDefaultArgs", TArray<string>(TString)),
+            ("handleSIGINT", TBoolean),
+            ("handleSIGTERM", TBoolean),
+            ("handleSIGHUP", TBoolean),
+            ("env", TArray<NameValue>(TType("NameValue"))),
+            ("headless", TBoolean),
+            ("proxy", TObject(w => new LaunchOptionsProxy(w), [
                 ("server", TString),
-                ("bypass", TOptional(TString)),
-                ("username", TOptional(TString)),
-                ("password", TOptional(TString))))),
-            ("downloadsPath", TOptional(TString)),
-            ("tracesDir", TOptional(TString)),
-            ("artifactsDir", TOptional(TString)),
-            ("chromiumSandbox", TOptional(TBoolean)),
-            ("firefoxUserPrefs", TOptional(TAny)),
-            ("cdpPort", TOptional(TInt)),
-            ("slowMo", TOptional(TFloat)));
-        Scheme["BrowserTypeLaunchResult"] = TObject(w => new BrowserTypeLaunchResult(w),
-            ("browser", TChannel(["Browser"])));
-        Scheme["BrowserTypeLaunchPersistentContextParams"] = TObject(w => new BrowserTypeLaunchPersistentContextParams(w),
-            ("channel", TOptional(TString)),
-            ("executablePath", TOptional(TString)),
-            ("args", TOptional(TArray<string>(TString))),
-            ("ignoreAllDefaultArgs", TOptional(TBoolean)),
-            ("ignoreDefaultArgs", TOptional(TArray<string>(TString))),
-            ("handleSIGINT", TOptional(TBoolean)),
-            ("handleSIGTERM", TOptional(TBoolean)),
-            ("handleSIGHUP", TOptional(TBoolean)),
-            ("env", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("headless", TOptional(TBoolean)),
-            ("proxy", TOptional(TObject(w => new LaunchOptionsProxy(w),
+            ], [
+                ("bypass", TString),
+                ("username", TString),
+                ("password", TString),
+            ])),
+            ("downloadsPath", TString),
+            ("tracesDir", TString),
+            ("artifactsDir", TString),
+            ("chromiumSandbox", TBoolean),
+            ("firefoxUserPrefs", TAny),
+            ("cdpPort", TInt),
+            ("slowMo", TFloat),
+        ]);
+        Scheme["BrowserTypeLaunchResult"] = TObject(w => new BrowserTypeLaunchResult(w), [
+            ("browser", TChannel(["Browser"])),
+        ]);
+        Scheme["BrowserTypeLaunchPersistentContextParams"] = TObject(w => new BrowserTypeLaunchPersistentContextParams(w), [
+            ("userDataDir", TString),
+        ], [
+            ("channel", TString),
+            ("executablePath", TString),
+            ("args", TArray<string>(TString)),
+            ("ignoreAllDefaultArgs", TBoolean),
+            ("ignoreDefaultArgs", TArray<string>(TString)),
+            ("handleSIGINT", TBoolean),
+            ("handleSIGTERM", TBoolean),
+            ("handleSIGHUP", TBoolean),
+            ("env", TArray<NameValue>(TType("NameValue"))),
+            ("headless", TBoolean),
+            ("proxy", TObject(w => new LaunchOptionsProxy(w), [
                 ("server", TString),
-                ("bypass", TOptional(TString)),
-                ("username", TOptional(TString)),
-                ("password", TOptional(TString))))),
-            ("downloadsPath", TOptional(TString)),
-            ("tracesDir", TOptional(TString)),
-            ("artifactsDir", TOptional(TString)),
-            ("chromiumSandbox", TOptional(TBoolean)),
-            ("firefoxUserPrefs", TOptional(TAny)),
-            ("cdpPort", TOptional(TInt)),
-            ("noDefaultViewport", TOptional(TBoolean)),
-            ("viewport", TOptional(TObject(w => new ContextOptionsViewport(w),
+            ], [
+                ("bypass", TString),
+                ("username", TString),
+                ("password", TString),
+            ])),
+            ("downloadsPath", TString),
+            ("tracesDir", TString),
+            ("artifactsDir", TString),
+            ("chromiumSandbox", TBoolean),
+            ("firefoxUserPrefs", TAny),
+            ("cdpPort", TInt),
+            ("viewport", TObject(w => new ContextOptionsViewport(w), [
                 ("width", TInt),
-                ("height", TInt)))),
-            ("screen", TOptional(TObject(w => new ContextOptionsScreen(w),
+                ("height", TInt),
+            ])),
+            ("viewportMode", TEnum(["none", "maximized", "fixed"])),
+            ("screen", TObject(w => new ContextOptionsScreen(w), [
                 ("width", TInt),
-                ("height", TInt)))),
-            ("ignoreHTTPSErrors", TOptional(TBoolean)),
-            ("clientCertificates", TOptional(TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w),
+                ("height", TInt),
+            ])),
+            ("ignoreHTTPSErrors", TBoolean),
+            ("clientCertificates", TArray<ContextOptionsClientCertificates>(TObject(w => new ContextOptionsClientCertificates(w), [
                 ("origin", TString),
-                ("cert", TOptional(TBinary)),
-                ("key", TOptional(TBinary)),
-                ("passphrase", TOptional(TString)),
-                ("pfx", TOptional(TBinary)))))),
-            ("javaScriptEnabled", TOptional(TBoolean)),
-            ("bypassCSP", TOptional(TBoolean)),
-            ("userAgent", TOptional(TString)),
-            ("locale", TOptional(TString)),
-            ("timezoneId", TOptional(TString)),
-            ("geolocation", TOptional(TObject(w => new ContextOptionsGeolocation(w),
+            ], [
+                ("cert", TBinary),
+                ("key", TBinary),
+                ("passphrase", TString),
+                ("pfx", TBinary),
+            ]))),
+            ("javaScriptEnabled", TBoolean),
+            ("bypassCSP", TBoolean),
+            ("userAgent", TString),
+            ("locale", TString),
+            ("timezoneId", TString),
+            ("geolocation", TObject(w => new ContextOptionsGeolocation(w), [
                 ("longitude", TFloat),
                 ("latitude", TFloat),
-                ("accuracy", TOptional(TFloat))))),
-            ("permissions", TOptional(TArray<string>(TString))),
-            ("extraHTTPHeaders", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("offline", TOptional(TBoolean)),
-            ("httpCredentials", TOptional(TArray<HttpCredentials>(TType("HttpCredentials")))),
-            ("deviceScaleFactor", TOptional(TFloat)),
-            ("isMobile", TOptional(TBoolean)),
-            ("hasTouch", TOptional(TBoolean)),
-            ("colorScheme", TOptional(TEnum(["dark", "light", "no-preference", "no-override"]))),
-            ("reducedMotion", TOptional(TEnum(["reduce", "no-preference", "no-override"]))),
-            ("forcedColors", TOptional(TEnum(["active", "none", "no-override"]))),
-            ("acceptDownloads", TOptional(TEnum(["accept", "deny", "internal-browser-default"]))),
-            ("contrast", TOptional(TEnum(["no-preference", "more", "no-override"]))),
-            ("baseURL", TOptional(TString)),
-            ("recordVideo", TOptional(TObject(_ => new ContextOptionsRecordVideo(),
-                ("dir", TOptional(TString)),
-                ("size", TOptional(TObject(w => new ContextOptionsRecordVideoSize(w),
+            ], [
+                ("accuracy", TFloat),
+            ])),
+            ("permissions", TArray<string>(TString)),
+            ("extraHTTPHeaders", TArray<NameValue>(TType("NameValue"))),
+            ("offline", TBoolean),
+            ("httpCredentials", TArray<HttpCredentials>(TType("HttpCredentials"))),
+            ("deviceScaleFactor", TFloat),
+            ("isMobile", TBoolean),
+            ("hasTouch", TBoolean),
+            ("colorScheme", TEnum(["dark", "light", "no-preference", "no-override"])),
+            ("reducedMotion", TEnum(["reduce", "no-preference", "no-override"])),
+            ("forcedColors", TEnum(["active", "none", "no-override"])),
+            ("acceptDownloads", TEnum(["accept", "deny", "internal-browser-default"])),
+            ("contrast", TEnum(["no-preference", "more", "no-override"])),
+            ("baseURL", TString),
+            ("recordVideo", TObject(_ => new ContextOptionsRecordVideo(), [], [
+                ("dir", TString),
+                ("size", TObject(w => new ContextOptionsRecordVideoSize(w), [
                     ("width", TInt),
-                    ("height", TInt)))),
-                ("fps", TOptional(TInt)),
-                ("showActions", TOptional(TObject(_ => new ContextOptionsRecordVideoShowActions(),
-                    ("duration", TOptional(TFloat)),
-                    ("position", TOptional(TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"]))),
-                    ("fontSize", TOptional(TInt)),
-                    ("cursor", TOptional(TEnum(["none", "pointer"]))),
-                    ("style", TOptional(TObject(_ => new ShowActionsOptionsStyle(),
-                        ("point", TOptional(TString)),
-                        ("highlight", TOptional(TString)),
-                        ("title", TOptional(TString))))))))))),
-            ("strictSelectors", TOptional(TBoolean)),
-            ("locateOnlyVisible", TOptional(TBoolean)),
-            ("serviceWorkers", TOptional(TEnum(["allow", "block"]))),
-            ("selectorEngines", TOptional(TArray<SelectorEngine>(TType("SelectorEngine")))),
-            ("testIdAttributeName", TOptional(TString)),
-            ("userDataDir", TString),
-            ("slowMo", TOptional(TFloat)));
-        Scheme["BrowserTypeLaunchPersistentContextResult"] = TObject(w => new BrowserTypeLaunchPersistentContextResult(w),
+                    ("height", TInt),
+                ])),
+                ("fps", TInt),
+                ("showActions", TObject(_ => new ContextOptionsRecordVideoShowActions(), [], [
+                    ("duration", TFloat),
+                    ("position", TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"])),
+                    ("fontSize", TInt),
+                    ("cursor", TEnum(["none", "pointer"])),
+                    ("style", TObject(_ => new ShowActionsOptionsStyle(), [], [
+                        ("point", TString),
+                        ("highlight", TString),
+                        ("title", TString),
+                    ])),
+                ])),
+            ])),
+            ("strictSelectors", TBoolean),
+            ("locateOnlyVisible", TBoolean),
+            ("serviceWorkers", TEnum(["allow", "block"])),
+            ("selectorEngines", TArray<SelectorEngine>(TType("SelectorEngine"))),
+            ("testIdAttributeName", TString),
+            ("slowMo", TFloat),
+        ]);
+        Scheme["BrowserTypeLaunchPersistentContextResult"] = TObject(w => new BrowserTypeLaunchPersistentContextResult(w), [
             ("browser", TChannel(["Browser"])),
-            ("context", TChannel(["BrowserContext"])));
-        Scheme["BrowserTypeConnectOverCDPParams"] = TObject(_ => new BrowserTypeConnectOverCDPParams(),
-            ("endpointURL", TOptional(TString)),
-            ("headers", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("slowMo", TOptional(TFloat)),
-            ("isLocal", TOptional(TBoolean)),
-            ("noDefaults", TOptional(TBoolean)),
-            ("isWebView", TOptional(TBoolean)),
-            ("maxPageAttachTime", TOptional(TFloat)),
-            ("artifactsDir", TOptional(TString)),
-            ("transport", TOptional(TBinary)));
-        Scheme["BrowserTypeConnectOverCDPResult"] = TObject(w => new BrowserTypeConnectOverCDPResult(w),
+            ("context", TChannel(["BrowserContext"])),
+        ]);
+        Scheme["BrowserTypeConnectOverCDPParams"] = TObject(_ => new BrowserTypeConnectOverCDPParams(), [], [
+            ("endpointURL", TString),
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+            ("slowMo", TFloat),
+            ("isLocal", TBoolean),
+            ("noDefaults", TBoolean),
+            ("isWebView", TBoolean),
+            ("maxPageAttachTime", TFloat),
+            ("artifactsDir", TString),
+            ("transport", TBinary),
+        ]);
+        Scheme["BrowserTypeConnectOverCDPResult"] = TObject(w => new BrowserTypeConnectOverCDPResult(w), [
             ("browser", TChannel(["Browser"])),
-            ("defaultContext", TOptional(TChannel(["BrowserContext"]))));
+        ], [
+            ("defaultContext", TChannel(["BrowserContext"])),
+        ]);
     }
 
     private static void DisposableScheme()
     {
-        Scheme["DisposableInitializer"] = TOptional(TObject(_ => new DisposableInitializer()));
-        Scheme["DisposableDisposeParams"] = TOptional(TObject(_ => new DisposableDisposeParams()));
-        Scheme["DisposableDisposeResult"] = TOptional(TObject());
+        Scheme["DisposableInitializer"] = TOptional(TObject(_ => new DisposableInitializer(), []));
+        Scheme["DisposableDisposeParams"] = TOptional(TObject(_ => new DisposableDisposeParams(), []));
+        Scheme["DisposableDisposeResult"] = TOptional(TObject([]));
     }
 
     private static void ElectronScheme()
     {
-        Scheme["ElectronInitializer"] = TOptional(TObject(_ => new ElectronInitializer()));
-        Scheme["ElectronLaunchParams"] = TObject(_ => new ElectronLaunchParams(),
-            ("executablePath", TOptional(TString)),
-            ("args", TOptional(TArray<string>(TString))),
-            ("chromiumSandbox", TOptional(TBoolean)),
-            ("cwd", TOptional(TString)),
-            ("env", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("acceptDownloads", TOptional(TEnum(["accept", "deny", "internal-browser-default"]))),
-            ("bypassCSP", TOptional(TBoolean)),
-            ("colorScheme", TOptional(TEnum(["dark", "light", "no-preference", "no-override"]))),
-            ("extraHTTPHeaders", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("geolocation", TOptional(TObject(w => new ElectronLaunchParamsGeolocation(w),
+        Scheme["ElectronInitializer"] = TOptional(TObject(_ => new ElectronInitializer(), []));
+        Scheme["ElectronLaunchParams"] = TObject(_ => new ElectronLaunchParams(), [], [
+            ("executablePath", TString),
+            ("args", TArray<string>(TString)),
+            ("chromiumSandbox", TBoolean),
+            ("cwd", TString),
+            ("env", TArray<NameValue>(TType("NameValue"))),
+            ("acceptDownloads", TEnum(["accept", "deny", "internal-browser-default"])),
+            ("bypassCSP", TBoolean),
+            ("colorScheme", TEnum(["dark", "light", "no-preference", "no-override"])),
+            ("extraHTTPHeaders", TArray<NameValue>(TType("NameValue"))),
+            ("geolocation", TObject(w => new ElectronLaunchParamsGeolocation(w), [
                 ("longitude", TFloat),
                 ("latitude", TFloat),
-                ("accuracy", TOptional(TFloat))))),
-            ("httpCredentials", TOptional(TArray<HttpCredentials>(TType("HttpCredentials")))),
-            ("ignoreHTTPSErrors", TOptional(TBoolean)),
-            ("locale", TOptional(TString)),
-            ("offline", TOptional(TBoolean)),
-            ("recordVideo", TOptional(TObject(_ => new ElectronLaunchParamsRecordVideo(),
-                ("dir", TOptional(TString)),
-                ("size", TOptional(TObject(w => new ElectronLaunchParamsRecordVideoSize(w),
+            ], [
+                ("accuracy", TFloat),
+            ])),
+            ("httpCredentials", TArray<HttpCredentials>(TType("HttpCredentials"))),
+            ("ignoreHTTPSErrors", TBoolean),
+            ("locale", TString),
+            ("offline", TBoolean),
+            ("recordVideo", TObject(_ => new ElectronLaunchParamsRecordVideo(), [], [
+                ("dir", TString),
+                ("size", TObject(w => new ElectronLaunchParamsRecordVideoSize(w), [
                     ("width", TInt),
-                    ("height", TInt)))),
-                ("fps", TOptional(TInt)),
-                ("showActions", TOptional(TObject(_ => new ElectronLaunchParamsRecordVideoShowActions(),
-                    ("duration", TOptional(TFloat)),
-                    ("position", TOptional(TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"]))),
-                    ("fontSize", TOptional(TInt)),
-                    ("cursor", TOptional(TEnum(["none", "pointer"]))),
-                    ("style", TOptional(TObject(_ => new ShowActionsOptionsStyle(),
-                        ("point", TOptional(TString)),
-                        ("highlight", TOptional(TString)),
-                        ("title", TOptional(TString))))))))))),
-            ("strictSelectors", TOptional(TBoolean)),
-            ("locateOnlyVisible", TOptional(TBoolean)),
-            ("timezoneId", TOptional(TString)),
-            ("tracesDir", TOptional(TString)),
-            ("artifactsDir", TOptional(TString)),
-            ("selectorEngines", TOptional(TArray<SelectorEngine>(TType("SelectorEngine")))),
-            ("testIdAttributeName", TOptional(TString)));
-        Scheme["ElectronLaunchResult"] = TObject(w => new ElectronLaunchResult(w),
-            ("electronApplication", TChannel(["ElectronApplication"])));
+                    ("height", TInt),
+                ])),
+                ("fps", TInt),
+                ("showActions", TObject(_ => new ElectronLaunchParamsRecordVideoShowActions(), [], [
+                    ("duration", TFloat),
+                    ("position", TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"])),
+                    ("fontSize", TInt),
+                    ("cursor", TEnum(["none", "pointer"])),
+                    ("style", TObject(_ => new ShowActionsOptionsStyle(), [], [
+                        ("point", TString),
+                        ("highlight", TString),
+                        ("title", TString),
+                    ])),
+                ])),
+            ])),
+            ("strictSelectors", TBoolean),
+            ("locateOnlyVisible", TBoolean),
+            ("timezoneId", TString),
+            ("tracesDir", TString),
+            ("artifactsDir", TString),
+            ("selectorEngines", TArray<SelectorEngine>(TType("SelectorEngine"))),
+            ("testIdAttributeName", TString),
+        ]);
+        Scheme["ElectronLaunchResult"] = TObject(w => new ElectronLaunchResult(w), [
+            ("electronApplication", TChannel(["ElectronApplication"])),
+        ]);
     }
 
     private static void ElectronApplicationScheme()
     {
-        Scheme["ElectronApplicationInitializer"] = TObject(w => new ElectronApplicationInitializer(w),
-            ("context", TChannel(["BrowserContext"])));
-        Scheme["ElectronApplicationCloseEvent"] = TOptional(TObject(_ => new ElectronApplicationCloseEvent()));
-        Scheme["ElectronApplicationConsoleEvent"] = TObject(w => new ElectronApplicationConsoleEvent(w),
+        Scheme["ElectronApplicationInitializer"] = TObject(w => new ElectronApplicationInitializer(w), [
+            ("context", TChannel(["BrowserContext"])),
+        ]);
+        Scheme["ElectronApplicationCloseEvent"] = TOptional(TObject(_ => new ElectronApplicationCloseEvent(), []));
+        Scheme["ElectronApplicationConsoleEvent"] = TObject(w => new ElectronApplicationConsoleEvent(w), [
             ("type", TString),
             ("text", TString),
             ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
-            ("location", TObject(w => new ConsoleMessageLocation(w),
+            ("location", TObject(w => new ConsoleMessageLocation(w), [
                 ("url", TString),
                 ("lineNumber", TInt),
-                ("columnNumber", TInt))),
-            ("timestamp", TFloat));
-        Scheme["ElectronApplicationBrowserWindowParams"] = TObject(w => new ElectronApplicationBrowserWindowParams(w),
-            ("page", TChannel(["Page"])));
-        Scheme["ElectronApplicationBrowserWindowResult"] = TObject(w => new ElectronApplicationBrowserWindowResult(w),
-            ("handle", TChannel(["ElementHandle", "JSHandle"])));
-        Scheme["ElectronApplicationEvaluateExpressionParams"] = TObject(w => new ElectronApplicationEvaluateExpressionParams(w),
+                ("columnNumber", TInt),
+            ])),
+            ("timestamp", TFloat),
+        ]);
+        Scheme["ElectronApplicationBrowserWindowParams"] = TObject(w => new ElectronApplicationBrowserWindowParams(w), [
+            ("page", TChannel(["Page"])),
+        ]);
+        Scheme["ElectronApplicationBrowserWindowResult"] = TObject(w => new ElectronApplicationBrowserWindowResult(w), [
+            ("handle", TChannel(["ElementHandle", "JSHandle"])),
+        ]);
+        Scheme["ElectronApplicationEvaluateExpressionParams"] = TObject(w => new ElectronApplicationEvaluateExpressionParams(w), [
             ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["ElectronApplicationEvaluateExpressionResult"] = TObject(w => new ElectronApplicationEvaluateExpressionResult(w),
-            ("value", TType("SerializedValue")));
-        Scheme["ElectronApplicationEvaluateExpressionHandleParams"] = TObject(w => new ElectronApplicationEvaluateExpressionHandleParams(w),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["ElectronApplicationEvaluateExpressionResult"] = TObject(w => new ElectronApplicationEvaluateExpressionResult(w), [
+            ("value", TType("SerializedValue")),
+        ]);
+        Scheme["ElectronApplicationEvaluateExpressionHandleParams"] = TObject(w => new ElectronApplicationEvaluateExpressionHandleParams(w), [
             ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["ElectronApplicationEvaluateExpressionHandleResult"] = TObject(w => new ElectronApplicationEvaluateExpressionHandleResult(w),
-            ("handle", TChannel(["ElementHandle", "JSHandle"])));
-        Scheme["ElectronApplicationUpdateSubscriptionParams"] = TObject(w => new ElectronApplicationUpdateSubscriptionParams(w),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["ElectronApplicationEvaluateExpressionHandleResult"] = TObject(w => new ElectronApplicationEvaluateExpressionHandleResult(w), [
+            ("handle", TChannel(["ElementHandle", "JSHandle"])),
+        ]);
+        Scheme["ElectronApplicationUpdateSubscriptionParams"] = TObject(w => new ElectronApplicationUpdateSubscriptionParams(w), [
             ("event", TEnum(["console"])),
-            ("enabled", TBoolean));
-        Scheme["ElectronApplicationUpdateSubscriptionResult"] = TOptional(TObject());
+            ("enabled", TBoolean),
+        ]);
+        Scheme["ElectronApplicationUpdateSubscriptionResult"] = TOptional(TObject([]));
     }
 
     private static void FrameScheme()
     {
-        Scheme["FrameInitializer"] = TObject(w => new FrameInitializer(w),
+        Scheme["FrameInitializer"] = TObject(w => new FrameInitializer(w), [
             ("url", TString),
             ("name", TString),
-            ("parentFrame", TOptional(TChannel(["Frame"]))),
-            ("loadStates", TArray<string>(TType("LifecycleEvent"))));
-        Scheme["FrameLoadstateEvent"] = TObject(_ => new FrameLoadstateEvent(),
-            ("add", TOptional(TType("LifecycleEvent"))),
-            ("remove", TOptional(TType("LifecycleEvent"))));
-        Scheme["FrameNavigatedEvent"] = TObject(w => new FrameNavigatedEvent(w),
+            ("loadStates", TArray<string>(TType("LifecycleEvent"))),
+        ], [
+            ("parentFrame", TChannel(["Frame"])),
+        ]);
+        Scheme["FrameLoadstateEvent"] = TObject(_ => new FrameLoadstateEvent(), [], [
+            ("add", TType("LifecycleEvent")),
+            ("remove", TType("LifecycleEvent")),
+        ]);
+        Scheme["FrameNavigatedEvent"] = TObject(w => new FrameNavigatedEvent(w), [
             ("url", TString),
             ("name", TString),
-            ("newDocument", TOptional(TObject(_ => new FrameNavigatedEventNewDocument(),
-                ("request", TOptional(TChannel(["Request"])))))),
-            ("error", TOptional(TString)));
-        Scheme["FrameEvalOnSelectorParams"] = TObject(w => new FrameEvalOnSelectorParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["FrameEvalOnSelectorResult"] = TObject(w => new FrameEvalOnSelectorResult(w),
-            ("value", TType("SerializedValue")));
-        Scheme["FrameEvalOnSelectorAllParams"] = TObject(w => new FrameEvalOnSelectorAllParams(w),
+        ], [
+            ("newDocument", TObject(_ => new FrameNavigatedEventNewDocument(), [], [
+                ("request", TChannel(["Request"])),
+            ])),
+            ("error", TString),
+        ]);
+        Scheme["FrameEvalOnSelectorParams"] = TObject(w => new FrameEvalOnSelectorParams(w), [
             ("selector", TString),
             ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["FrameEvalOnSelectorAllResult"] = TObject(w => new FrameEvalOnSelectorAllResult(w),
-            ("value", TType("SerializedValue")));
-        Scheme["FrameAddScriptTagParams"] = TObject(_ => new FrameAddScriptTagParams(),
-            ("url", TOptional(TString)),
-            ("content", TOptional(TString)),
-            ("type", TOptional(TString)));
-        Scheme["FrameAddScriptTagResult"] = TObject(w => new FrameAddScriptTagResult(w),
-            ("element", TChannel(["ElementHandle"])));
-        Scheme["FrameAddStyleTagParams"] = TObject(_ => new FrameAddStyleTagParams(),
-            ("url", TOptional(TString)),
-            ("content", TOptional(TString)));
-        Scheme["FrameAddStyleTagResult"] = TObject(w => new FrameAddStyleTagResult(w),
-            ("element", TChannel(["ElementHandle"])));
-        Scheme["FrameAriaSnapshotParams"] = TObject(_ => new FrameAriaSnapshotParams(),
-            ("mode", TOptional(TEnum(["ai", "default"]))),
-            ("selector", TOptional(TString)),
-            ("depth", TOptional(TInt)),
-            ("boxes", TOptional(TBoolean)));
-        Scheme["FrameAriaSnapshotResult"] = TObject(w => new FrameAriaSnapshotResult(w),
-            ("snapshot", TString));
-        Scheme["FrameAriaSnapshotJSONParams"] = TObject(_ => new FrameAriaSnapshotJSONParams(),
-            ("mode", TOptional(TEnum(["ai", "default"]))),
-            ("selector", TOptional(TString)),
-            ("depth", TOptional(TInt)),
-            ("boxes", TOptional(TBoolean)));
-        Scheme["FrameAriaSnapshotJSONResult"] = TObject(_ => new FrameAriaSnapshotJSONResult(),
-            ("snapshot", TAny));
-        Scheme["FrameBlurParams"] = TObject(w => new FrameBlurParams(w),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("strict", TBoolean),
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["FrameEvalOnSelectorResult"] = TObject(w => new FrameEvalOnSelectorResult(w), [
+            ("value", TType("SerializedValue")),
+        ]);
+        Scheme["FrameEvalOnSelectorAllParams"] = TObject(w => new FrameEvalOnSelectorAllParams(w), [
             ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameBlurResult"] = TOptional(TObject());
-        Scheme["FrameCheckParams"] = TObject(w => new FrameCheckParams(w),
+            ("expression", TString),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["FrameEvalOnSelectorAllResult"] = TObject(w => new FrameEvalOnSelectorAllResult(w), [
+            ("value", TType("SerializedValue")),
+        ]);
+        Scheme["FrameAddScriptTagParams"] = TObject(_ => new FrameAddScriptTagParams(), [], [
+            ("url", TString),
+            ("content", TString),
+            ("type", TString),
+        ]);
+        Scheme["FrameAddScriptTagResult"] = TObject(w => new FrameAddScriptTagResult(w), [
+            ("element", TChannel(["ElementHandle"])),
+        ]);
+        Scheme["FrameAddStyleTagParams"] = TObject(_ => new FrameAddStyleTagParams(), [], [
+            ("url", TString),
+            ("content", TString),
+        ]);
+        Scheme["FrameAddStyleTagResult"] = TObject(w => new FrameAddStyleTagResult(w), [
+            ("element", TChannel(["ElementHandle"])),
+        ]);
+        Scheme["FrameAriaSnapshotParams"] = TObject(_ => new FrameAriaSnapshotParams(), [], [
+            ("mode", TEnum(["ai", "default"])),
             ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("position", TOptional(TType("Point"))),
-            ("trial", TOptional(TBoolean)));
-        Scheme["FrameCheckResult"] = TOptional(TObject());
-        Scheme["FrameClickParams"] = TObject(w => new FrameClickParams(w),
+            ("depth", TInt),
+            ("boxes", TBoolean),
+        ]);
+        Scheme["FrameAriaSnapshotResult"] = TObject(w => new FrameAriaSnapshotResult(w), [
+            ("snapshot", TString),
+        ]);
+        Scheme["FrameAriaSnapshotJSONParams"] = TObject(_ => new FrameAriaSnapshotJSONParams(), [], [
+            ("mode", TEnum(["ai", "default"])),
             ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("noWaitAfter", TOptional(TBoolean)),
-            ("modifiers", TOptional(TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"])))),
-            ("position", TOptional(TType("Point"))),
-            ("delay", TOptional(TFloat)),
-            ("button", TOptional(TEnum(["left", "right", "middle"]))),
-            ("clickCount", TOptional(TInt)),
-            ("trial", TOptional(TBoolean)),
-            ("steps", TOptional(TInt)));
-        Scheme["FrameClickResult"] = TOptional(TObject());
-        Scheme["FrameContentParams"] = TObject(_ => new FrameContentParams(),
-            ("includeShadow", TOptional(TBoolean)));
-        Scheme["FrameContentResult"] = TObject(w => new FrameContentResult(w),
-            ("value", TString));
-        Scheme["FrameDragAndDropParams"] = TObject(w => new FrameDragAndDropParams(w),
+            ("depth", TInt),
+            ("boxes", TBoolean),
+        ]);
+        Scheme["FrameAriaSnapshotJSONResult"] = TObject(_ => new FrameAriaSnapshotJSONResult(), [
+            ("snapshot", TAny),
+        ]);
+        Scheme["FrameBlurParams"] = TObject(w => new FrameBlurParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameBlurResult"] = TOptional(TObject([]));
+        Scheme["FrameCheckParams"] = TObject(w => new FrameCheckParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("position", TType("Point")),
+            ("trial", TBoolean),
+        ]);
+        Scheme["FrameCheckResult"] = TOptional(TObject([]));
+        Scheme["FrameClickParams"] = TObject(w => new FrameClickParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("noWaitAfter", TBoolean),
+            ("modifiers", TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"]))),
+            ("position", TType("Point")),
+            ("delay", TFloat),
+            ("button", TEnum(["left", "right", "middle"])),
+            ("clickCount", TInt),
+            ("trial", TBoolean),
+            ("steps", TInt),
+        ]);
+        Scheme["FrameClickResult"] = TOptional(TObject([]));
+        Scheme["FrameContentParams"] = TObject(_ => new FrameContentParams(), [], [
+            ("includeShadow", TBoolean),
+        ]);
+        Scheme["FrameContentResult"] = TObject(w => new FrameContentResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["FrameDragAndDropParams"] = TObject(w => new FrameDragAndDropParams(w), [
             ("source", TString),
             ("target", TString),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("trial", TOptional(TBoolean)),
-            ("sourcePosition", TOptional(TType("Point"))),
-            ("targetPosition", TOptional(TType("Point"))),
-            ("strict", TOptional(TBoolean)),
-            ("steps", TOptional(TInt)));
-        Scheme["FrameDragAndDropResult"] = TOptional(TObject());
-        Scheme["FrameDropParams"] = TObject(w => new FrameDropParams(w),
+        ], [
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("trial", TBoolean),
+            ("sourcePosition", TType("Point")),
+            ("targetPosition", TType("Point")),
+            ("strict", TBoolean),
+            ("steps", TInt),
+        ]);
+        Scheme["FrameDragAndDropResult"] = TOptional(TObject([]));
+        Scheme["FrameDropParams"] = TObject(w => new FrameDropParams(w), [
             ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("position", TOptional(TType("Point"))),
-            ("payloads", TOptional(TArray<FrameDropParamsPayloads>(TObject(w => new FrameDropParamsPayloads(w),
+        ], [
+            ("strict", TBoolean),
+            ("position", TType("Point")),
+            ("payloads", TArray<FrameDropParamsPayloads>(TObject(w => new FrameDropParamsPayloads(w), [
                 ("name", TString),
-                ("mimeType", TOptional(TString)),
-                ("buffer", TBinary))))),
-            ("localPaths", TOptional(TArray<string>(TString))),
-            ("streams", TOptional(TArray<WritableStreamChannel>(TChannel(["WritableStream"])))),
-            ("data", TOptional(TArray<FrameDropParamsData>(TObject(w => new FrameDropParamsData(w),
+                ("buffer", TBinary),
+            ], [
                 ("mimeType", TString),
-                ("value", TString))))));
-        Scheme["FrameDropResult"] = TOptional(TObject());
-        Scheme["FrameDblclickParams"] = TObject(w => new FrameDblclickParams(w),
+            ]))),
+            ("localPaths", TArray<string>(TString)),
+            ("streams", TArray<WritableStreamChannel>(TChannel(["WritableStream"]))),
+            ("data", TArray<FrameDropParamsData>(TObject(w => new FrameDropParamsData(w), [
+                ("mimeType", TString),
+                ("value", TString),
+            ]))),
+        ]);
+        Scheme["FrameDropResult"] = TOptional(TObject([]));
+        Scheme["FrameDblclickParams"] = TObject(w => new FrameDblclickParams(w), [
             ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("modifiers", TOptional(TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"])))),
-            ("position", TOptional(TType("Point"))),
-            ("delay", TOptional(TFloat)),
-            ("button", TOptional(TEnum(["left", "right", "middle"]))),
-            ("trial", TOptional(TBoolean)),
-            ("steps", TOptional(TInt)));
-        Scheme["FrameDblclickResult"] = TOptional(TObject());
-        Scheme["FrameDispatchEventParams"] = TObject(w => new FrameDispatchEventParams(w),
+        ], [
+            ("strict", TBoolean),
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("modifiers", TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"]))),
+            ("position", TType("Point")),
+            ("delay", TFloat),
+            ("button", TEnum(["left", "right", "middle"])),
+            ("trial", TBoolean),
+            ("steps", TInt),
+        ]);
+        Scheme["FrameDblclickResult"] = TOptional(TObject([]));
+        Scheme["FrameDispatchEventParams"] = TObject(w => new FrameDispatchEventParams(w), [
             ("selector", TString),
-            ("strict", TOptional(TBoolean)),
             ("type", TString),
-            ("eventInit", TType("SerializedArgument")));
-        Scheme["FrameDispatchEventResult"] = TOptional(TObject());
-        Scheme["FrameEvaluateExpressionParams"] = TObject(w => new FrameEvaluateExpressionParams(w),
+            ("eventInit", TType("SerializedArgument")),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameDispatchEventResult"] = TOptional(TObject([]));
+        Scheme["FrameEvaluateExpressionParams"] = TObject(w => new FrameEvaluateExpressionParams(w), [
             ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["FrameEvaluateExpressionResult"] = TObject(w => new FrameEvaluateExpressionResult(w),
-            ("value", TType("SerializedValue")));
-        Scheme["FrameEvaluateExpressionHandleParams"] = TObject(w => new FrameEvaluateExpressionHandleParams(w),
-            ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["FrameEvaluateExpressionHandleResult"] = TObject(w => new FrameEvaluateExpressionHandleResult(w),
-            ("handle", TChannel(["ElementHandle", "JSHandle"])));
-        Scheme["FrameFillParams"] = TObject(w => new FrameFillParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("value", TString),
-            ("force", TOptional(TBoolean)));
-        Scheme["FrameFillResult"] = TOptional(TObject());
-        Scheme["FrameFocusParams"] = TObject(w => new FrameFocusParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameFocusResult"] = TOptional(TObject());
-        Scheme["FrameFrameElementParams"] = TOptional(TObject(_ => new FrameFrameElementParams()));
-        Scheme["FrameFrameElementResult"] = TObject(w => new FrameFrameElementResult(w),
-            ("element", TChannel(["ElementHandle"])));
-        Scheme["FrameResolveSelectorParams"] = TObject(w => new FrameResolveSelectorParams(w),
-            ("selector", TString),
-            ("sdkLanguage", TOptional(TType("SDKLanguage"))));
-        Scheme["FrameResolveSelectorResult"] = TObject(w => new FrameResolveSelectorResult(w),
-            ("resolvedSelector", TString),
-            ("locatorCode", TOptional(TString)));
-        Scheme["FrameHighlightParams"] = TObject(w => new FrameHighlightParams(w),
-            ("selector", TString),
-            ("style", TOptional(TString)));
-        Scheme["FrameHighlightResult"] = TOptional(TObject());
-        Scheme["FrameHideHighlightParams"] = TObject(w => new FrameHideHighlightParams(w),
-            ("selector", TString));
-        Scheme["FrameHideHighlightResult"] = TOptional(TObject());
-        Scheme["FrameGetAttributeParams"] = TObject(w => new FrameGetAttributeParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("name", TString));
-        Scheme["FrameGetAttributeResult"] = TObject(_ => new FrameGetAttributeResult(),
-            ("value", TOptional(TString)));
-        Scheme["FrameGotoParams"] = TObject(w => new FrameGotoParams(w),
-            ("url", TString),
-            ("waitUntil", TOptional(TType("LifecycleEvent"))),
-            ("referer", TOptional(TString)));
-        Scheme["FrameGotoResult"] = TObject(_ => new FrameGotoResult(),
-            ("response", TOptional(TChannel(["Response"]))));
-        Scheme["FrameHoverParams"] = TObject(w => new FrameHoverParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("modifiers", TOptional(TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"])))),
-            ("position", TOptional(TType("Point"))),
-            ("trial", TOptional(TBoolean)));
-        Scheme["FrameHoverResult"] = TOptional(TObject());
-        Scheme["FrameInnerHTMLParams"] = TObject(w => new FrameInnerHTMLParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameInnerHTMLResult"] = TObject(w => new FrameInnerHTMLResult(w),
-            ("value", TString));
-        Scheme["FrameInnerTextParams"] = TObject(w => new FrameInnerTextParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameInnerTextResult"] = TObject(w => new FrameInnerTextResult(w),
-            ("value", TString));
-        Scheme["FrameInputValueParams"] = TObject(w => new FrameInputValueParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameInputValueResult"] = TObject(w => new FrameInputValueResult(w),
-            ("value", TString));
-        Scheme["FrameIsCheckedParams"] = TObject(w => new FrameIsCheckedParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameIsCheckedResult"] = TObject(w => new FrameIsCheckedResult(w),
-            ("value", TBoolean));
-        Scheme["FrameIsDisabledParams"] = TObject(w => new FrameIsDisabledParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameIsDisabledResult"] = TObject(w => new FrameIsDisabledResult(w),
-            ("value", TBoolean));
-        Scheme["FrameIsEnabledParams"] = TObject(w => new FrameIsEnabledParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameIsEnabledResult"] = TObject(w => new FrameIsEnabledResult(w),
-            ("value", TBoolean));
-        Scheme["FrameIsHiddenParams"] = TObject(w => new FrameIsHiddenParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameIsHiddenResult"] = TObject(w => new FrameIsHiddenResult(w),
-            ("value", TBoolean));
-        Scheme["FrameIsVisibleParams"] = TObject(w => new FrameIsVisibleParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameIsVisibleResult"] = TObject(w => new FrameIsVisibleResult(w),
-            ("value", TBoolean));
-        Scheme["FrameIsEditableParams"] = TObject(w => new FrameIsEditableParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameIsEditableResult"] = TObject(w => new FrameIsEditableResult(w),
-            ("value", TBoolean));
-        Scheme["FramePressParams"] = TObject(w => new FramePressParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("key", TString),
-            ("delay", TOptional(TFloat)),
-            ("noWaitAfter", TOptional(TBoolean)));
-        Scheme["FramePressResult"] = TOptional(TObject());
-        Scheme["FrameQuerySelectorParams"] = TObject(w => new FrameQuerySelectorParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameQuerySelectorResult"] = TObject(_ => new FrameQuerySelectorResult(),
-            ("element", TOptional(TChannel(["ElementHandle"]))));
-        Scheme["FrameQuerySelectorAllParams"] = TObject(w => new FrameQuerySelectorAllParams(w),
-            ("selector", TString));
-        Scheme["FrameQuerySelectorAllResult"] = TObject(w => new FrameQuerySelectorAllResult(w),
-            ("elements", TArray<ElementHandleChannel>(TChannel(["ElementHandle"]))));
-        Scheme["FrameQueryCountParams"] = TObject(w => new FrameQueryCountParams(w),
-            ("selector", TString));
-        Scheme["FrameQueryCountResult"] = TObject(w => new FrameQueryCountResult(w),
-            ("value", TInt));
-        Scheme["FrameSelectOptionParams"] = TObject(w => new FrameSelectOptionParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("elements", TOptional(TArray<ElementHandleChannel>(TChannel(["ElementHandle"])))),
-            ("options", TOptional(TArray<FrameSelectOptionParamsOptions>(TObject(_ => new FrameSelectOptionParamsOptions(),
-                ("valueOrLabel", TOptional(TString)),
-                ("value", TOptional(TString)),
-                ("label", TOptional(TString)),
-                ("index", TOptional(TInt)))))),
-            ("force", TOptional(TBoolean)));
-        Scheme["FrameSelectOptionResult"] = TObject(w => new FrameSelectOptionResult(w),
-            ("values", TArray<string>(TString)));
-        Scheme["FrameSetContentParams"] = TObject(w => new FrameSetContentParams(w),
-            ("html", TString),
-            ("waitUntil", TOptional(TType("LifecycleEvent"))));
-        Scheme["FrameSetContentResult"] = TOptional(TObject());
-        Scheme["FrameSetInputFilesParams"] = TObject(w => new FrameSetInputFilesParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("payloads", TOptional(TArray<FrameSetInputFilesParamsPayloads>(TObject(w => new FrameSetInputFilesParamsPayloads(w),
-                ("name", TString),
-                ("mimeType", TOptional(TString)),
-                ("buffer", TBinary))))),
-            ("localDirectory", TOptional(TString)),
-            ("directoryStream", TOptional(TChannel(["WritableStream"]))),
-            ("localPaths", TOptional(TArray<string>(TString))),
-            ("streams", TOptional(TArray<WritableStreamChannel>(TChannel(["WritableStream"])))));
-        Scheme["FrameSetInputFilesResult"] = TOptional(TObject());
-        Scheme["FrameTapParams"] = TObject(w => new FrameTapParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("modifiers", TOptional(TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"])))),
-            ("position", TOptional(TType("Point"))),
-            ("trial", TOptional(TBoolean)));
-        Scheme["FrameTapResult"] = TOptional(TObject());
-        Scheme["FrameTextContentParams"] = TObject(w => new FrameTextContentParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameTextContentResult"] = TObject(_ => new FrameTextContentResult(),
-            ("value", TOptional(TString)));
-        Scheme["FrameTitleParams"] = TOptional(TObject(_ => new FrameTitleParams()));
-        Scheme["FrameTitleResult"] = TObject(w => new FrameTitleResult(w),
-            ("value", TString));
-        Scheme["FrameTypeParams"] = TObject(w => new FrameTypeParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("text", TString),
-            ("delay", TOptional(TFloat)));
-        Scheme["FrameTypeResult"] = TOptional(TObject());
-        Scheme["FrameUncheckParams"] = TObject(w => new FrameUncheckParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("position", TOptional(TType("Point"))),
-            ("trial", TOptional(TBoolean)));
-        Scheme["FrameUncheckResult"] = TOptional(TObject());
-        Scheme["FrameWaitForTimeoutParams"] = TObject(w => new FrameWaitForTimeoutParams(w),
-            ("waitTimeout", TFloat));
-        Scheme["FrameWaitForTimeoutResult"] = TOptional(TObject());
-        Scheme["FrameWaitForFunctionParams"] = TObject(w => new FrameWaitForFunctionParams(w),
-            ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
             ("arg", TType("SerializedArgument")),
-            ("pollingInterval", TOptional(TFloat)),
-            ("selector", TOptional(TString)),
-            ("strict", TOptional(TBoolean)));
-        Scheme["FrameWaitForFunctionResult"] = TObject(_ => new FrameWaitForFunctionResult(),
-            ("handle", TOptional(TChannel(["ElementHandle", "JSHandle"]))));
-        Scheme["FrameWaitForSelectorParams"] = TObject(w => new FrameWaitForSelectorParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("state", TOptional(TEnum(["attached", "detached", "visible", "hidden"]))),
-            ("omitReturnValue", TOptional(TBoolean)));
-        Scheme["FrameWaitForSelectorResult"] = TObject(_ => new FrameWaitForSelectorResult(),
-            ("element", TOptional(TChannel(["ElementHandle"]))));
-        Scheme["FrameExpectParams"] = TObject(w => new FrameExpectParams(w),
-            ("selector", TOptional(TString)),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["FrameEvaluateExpressionResult"] = TObject(w => new FrameEvaluateExpressionResult(w), [
+            ("value", TType("SerializedValue")),
+        ]);
+        Scheme["FrameEvaluateExpressionHandleParams"] = TObject(w => new FrameEvaluateExpressionHandleParams(w), [
             ("expression", TString),
-            ("expressionArg", TOptional(TAny)),
-            ("pseudo", TOptional(TEnum(["before", "after"]))),
-            ("expectedText", TOptional(TArray<ExpectedTextValue>(TType("ExpectedTextValue")))),
-            ("expectedNumber", TOptional(TFloat)),
-            ("expectedValue", TOptional(TType("SerializedArgument"))),
-            ("useInnerText", TOptional(TBoolean)),
-            ("isNot", TBoolean));
-        Scheme["FrameExpectResult"] = TOptional(TObject());
-        Scheme["FrameExpectErrorDetails"] = TObject(_ => new FrameExpectErrorDetails(),
-            ("received", TOptional(TObject(_ => new FrameExpectErrorDetailsReceived(),
-                ("value", TOptional(TType("SerializedValue"))),
-                ("ariaSnapshot", TOptional(TString))))),
-            ("timedOut", TOptional(TBoolean)),
-            ("customErrorMessage", TOptional(TString)));
-        Scheme["FrameWebmcpToolsParams"] = TOptional(TObject(_ => new FrameWebmcpToolsParams()));
-        Scheme["FrameWebmcpToolsResult"] = TObject(w => new FrameWebmcpToolsResult(w),
-            ("tools", TArray<FrameWebmcpToolsResultTools>(TObject(w => new FrameWebmcpToolsResultTools(w),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["FrameEvaluateExpressionHandleResult"] = TObject(w => new FrameEvaluateExpressionHandleResult(w), [
+            ("handle", TChannel(["ElementHandle", "JSHandle"])),
+        ]);
+        Scheme["FrameFillParams"] = TObject(w => new FrameFillParams(w), [
+            ("selector", TString),
+            ("value", TString),
+        ], [
+            ("strict", TBoolean),
+            ("force", TBoolean),
+        ]);
+        Scheme["FrameFillResult"] = TOptional(TObject([]));
+        Scheme["FrameFocusParams"] = TObject(w => new FrameFocusParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameFocusResult"] = TOptional(TObject([]));
+        Scheme["FrameFrameElementParams"] = TOptional(TObject(_ => new FrameFrameElementParams(), []));
+        Scheme["FrameFrameElementResult"] = TObject(w => new FrameFrameElementResult(w), [
+            ("element", TChannel(["ElementHandle"])),
+        ]);
+        Scheme["FrameResolveSelectorParams"] = TObject(w => new FrameResolveSelectorParams(w), [
+            ("selector", TString),
+        ], [
+            ("sdkLanguage", TType("SDKLanguage")),
+        ]);
+        Scheme["FrameResolveSelectorResult"] = TObject(w => new FrameResolveSelectorResult(w), [
+            ("resolvedSelector", TString),
+        ], [
+            ("locatorCode", TString),
+        ]);
+        Scheme["FrameHighlightParams"] = TObject(w => new FrameHighlightParams(w), [
+            ("selector", TString),
+        ], [
+            ("style", TString),
+        ]);
+        Scheme["FrameHighlightResult"] = TOptional(TObject([]));
+        Scheme["FrameHideHighlightParams"] = TObject(w => new FrameHideHighlightParams(w), [
+            ("selector", TString),
+        ]);
+        Scheme["FrameHideHighlightResult"] = TOptional(TObject([]));
+        Scheme["FrameGetAttributeParams"] = TObject(w => new FrameGetAttributeParams(w), [
+            ("selector", TString),
+            ("name", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameGetAttributeResult"] = TObject(_ => new FrameGetAttributeResult(), [], [
+            ("value", TString),
+        ]);
+        Scheme["FrameGotoParams"] = TObject(w => new FrameGotoParams(w), [
+            ("url", TString),
+        ], [
+            ("waitUntil", TType("LifecycleEvent")),
+            ("referer", TString),
+        ]);
+        Scheme["FrameGotoResult"] = TObject(_ => new FrameGotoResult(), [], [
+            ("response", TChannel(["Response"])),
+        ]);
+        Scheme["FrameHoverParams"] = TObject(w => new FrameHoverParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("modifiers", TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"]))),
+            ("position", TType("Point")),
+            ("trial", TBoolean),
+        ]);
+        Scheme["FrameHoverResult"] = TOptional(TObject([]));
+        Scheme["FrameInnerHTMLParams"] = TObject(w => new FrameInnerHTMLParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameInnerHTMLResult"] = TObject(w => new FrameInnerHTMLResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["FrameInnerTextParams"] = TObject(w => new FrameInnerTextParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameInnerTextResult"] = TObject(w => new FrameInnerTextResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["FrameInputValueParams"] = TObject(w => new FrameInputValueParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameInputValueResult"] = TObject(w => new FrameInputValueResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["FrameIsCheckedParams"] = TObject(w => new FrameIsCheckedParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameIsCheckedResult"] = TObject(w => new FrameIsCheckedResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["FrameIsDisabledParams"] = TObject(w => new FrameIsDisabledParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameIsDisabledResult"] = TObject(w => new FrameIsDisabledResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["FrameIsEnabledParams"] = TObject(w => new FrameIsEnabledParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameIsEnabledResult"] = TObject(w => new FrameIsEnabledResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["FrameIsHiddenParams"] = TObject(w => new FrameIsHiddenParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameIsHiddenResult"] = TObject(w => new FrameIsHiddenResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["FrameIsVisibleParams"] = TObject(w => new FrameIsVisibleParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameIsVisibleResult"] = TObject(w => new FrameIsVisibleResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["FrameIsEditableParams"] = TObject(w => new FrameIsEditableParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameIsEditableResult"] = TObject(w => new FrameIsEditableResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["FramePressParams"] = TObject(w => new FramePressParams(w), [
+            ("selector", TString),
+            ("key", TString),
+        ], [
+            ("strict", TBoolean),
+            ("delay", TFloat),
+            ("noWaitAfter", TBoolean),
+        ]);
+        Scheme["FramePressResult"] = TOptional(TObject([]));
+        Scheme["FrameQuerySelectorParams"] = TObject(w => new FrameQuerySelectorParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameQuerySelectorResult"] = TObject(_ => new FrameQuerySelectorResult(), [], [
+            ("element", TChannel(["ElementHandle"])),
+        ]);
+        Scheme["FrameQuerySelectorAllParams"] = TObject(w => new FrameQuerySelectorAllParams(w), [
+            ("selector", TString),
+        ]);
+        Scheme["FrameQuerySelectorAllResult"] = TObject(w => new FrameQuerySelectorAllResult(w), [
+            ("elements", TArray<ElementHandleChannel>(TChannel(["ElementHandle"]))),
+        ]);
+        Scheme["FrameQueryCountParams"] = TObject(w => new FrameQueryCountParams(w), [
+            ("selector", TString),
+        ]);
+        Scheme["FrameQueryCountResult"] = TObject(w => new FrameQueryCountResult(w), [
+            ("value", TInt),
+        ]);
+        Scheme["FrameSelectOptionParams"] = TObject(w => new FrameSelectOptionParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+            ("elements", TArray<ElementHandleChannel>(TChannel(["ElementHandle"]))),
+            ("options", TArray<FrameSelectOptionParamsOptions>(TObject(_ => new FrameSelectOptionParamsOptions(), [], [
+                ("valueOrLabel", TString),
+                ("value", TString),
+                ("label", TString),
+                ("index", TInt),
+            ]))),
+            ("force", TBoolean),
+        ]);
+        Scheme["FrameSelectOptionResult"] = TObject(w => new FrameSelectOptionResult(w), [
+            ("values", TArray<string>(TString)),
+        ]);
+        Scheme["FrameSetContentParams"] = TObject(w => new FrameSetContentParams(w), [
+            ("html", TString),
+        ], [
+            ("waitUntil", TType("LifecycleEvent")),
+        ]);
+        Scheme["FrameSetContentResult"] = TOptional(TObject([]));
+        Scheme["FrameSetInputFilesParams"] = TObject(w => new FrameSetInputFilesParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+            ("payloads", TArray<FrameSetInputFilesParamsPayloads>(TObject(w => new FrameSetInputFilesParamsPayloads(w), [
+                ("name", TString),
+                ("buffer", TBinary),
+            ], [
+                ("mimeType", TString),
+            ]))),
+            ("localDirectory", TString),
+            ("directoryStream", TChannel(["WritableStream"])),
+            ("localPaths", TArray<string>(TString)),
+            ("streams", TArray<WritableStreamChannel>(TChannel(["WritableStream"]))),
+        ]);
+        Scheme["FrameSetInputFilesResult"] = TOptional(TObject([]));
+        Scheme["FrameTapParams"] = TObject(w => new FrameTapParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("modifiers", TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"]))),
+            ("position", TType("Point")),
+            ("trial", TBoolean),
+        ]);
+        Scheme["FrameTapResult"] = TOptional(TObject([]));
+        Scheme["FrameTextContentParams"] = TObject(w => new FrameTextContentParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameTextContentResult"] = TObject(_ => new FrameTextContentResult(), [], [
+            ("value", TString),
+        ]);
+        Scheme["FrameTitleParams"] = TOptional(TObject(_ => new FrameTitleParams(), []));
+        Scheme["FrameTitleResult"] = TObject(w => new FrameTitleResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["FrameTypeParams"] = TObject(w => new FrameTypeParams(w), [
+            ("selector", TString),
+            ("text", TString),
+        ], [
+            ("strict", TBoolean),
+            ("delay", TFloat),
+        ]);
+        Scheme["FrameTypeResult"] = TOptional(TObject([]));
+        Scheme["FrameUncheckParams"] = TObject(w => new FrameUncheckParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("position", TType("Point")),
+            ("trial", TBoolean),
+        ]);
+        Scheme["FrameUncheckResult"] = TOptional(TObject([]));
+        Scheme["FrameWaitForTimeoutParams"] = TObject(w => new FrameWaitForTimeoutParams(w), [
+            ("waitTimeout", TFloat),
+        ]);
+        Scheme["FrameWaitForTimeoutResult"] = TOptional(TObject([]));
+        Scheme["FrameWaitForFunctionParams"] = TObject(w => new FrameWaitForFunctionParams(w), [
+            ("expression", TString),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+            ("pollingInterval", TFloat),
+            ("selector", TString),
+            ("strict", TBoolean),
+        ]);
+        Scheme["FrameWaitForFunctionResult"] = TObject(_ => new FrameWaitForFunctionResult(), [], [
+            ("handle", TChannel(["ElementHandle", "JSHandle"])),
+        ]);
+        Scheme["FrameWaitForSelectorParams"] = TObject(w => new FrameWaitForSelectorParams(w), [
+            ("selector", TString),
+        ], [
+            ("strict", TBoolean),
+            ("state", TEnum(["attached", "detached", "visible", "hidden"])),
+            ("omitReturnValue", TBoolean),
+        ]);
+        Scheme["FrameWaitForSelectorResult"] = TObject(_ => new FrameWaitForSelectorResult(), [], [
+            ("element", TChannel(["ElementHandle"])),
+        ]);
+        Scheme["FrameExpectParams"] = TObject(w => new FrameExpectParams(w), [
+            ("expression", TString),
+            ("isNot", TBoolean),
+        ], [
+            ("selector", TString),
+            ("expressionArg", TAny),
+            ("pseudo", TEnum(["before", "after"])),
+            ("expectedText", TArray<ExpectedTextValue>(TType("ExpectedTextValue"))),
+            ("expectedNumber", TFloat),
+            ("expectedValue", TType("SerializedArgument")),
+            ("useInnerText", TBoolean),
+        ]);
+        Scheme["FrameExpectResult"] = TOptional(TObject([]));
+        Scheme["FrameExpectErrorDetails"] = TObject(_ => new FrameExpectErrorDetails(), [], [
+            ("received", TObject(_ => new FrameExpectErrorDetailsReceived(), [], [
+                ("value", TType("SerializedValue")),
+                ("ariaSnapshot", TString),
+            ])),
+            ("timedOut", TBoolean),
+            ("customErrorMessage", TString),
+        ]);
+        Scheme["FrameWebmcpToolsParams"] = TOptional(TObject(_ => new FrameWebmcpToolsParams(), []));
+        Scheme["FrameWebmcpToolsResult"] = TObject(w => new FrameWebmcpToolsResult(w), [
+            ("tools", TArray<FrameWebmcpToolsResultTools>(TObject(w => new FrameWebmcpToolsResultTools(w), [
                 ("name", TString),
                 ("description", TString),
-                ("inputSchema", TOptional(TAny)),
-                ("annotations", TOptional(TObject(_ => new FrameWebmcpToolsResultToolsAnnotations(),
-                    ("readOnly", TOptional(TBoolean)),
-                    ("untrustedContent", TOptional(TBoolean)),
-                    ("consequential", TOptional(TBoolean)))))))));
-        Scheme["FrameWebmcpCallToolParams"] = TObject(w => new FrameWebmcpCallToolParams(w),
+            ], [
+                ("inputSchema", TAny),
+                ("annotations", TObject(_ => new FrameWebmcpToolsResultToolsAnnotations(), [], [
+                    ("readOnly", TBoolean),
+                    ("untrustedContent", TBoolean),
+                    ("consequential", TBoolean),
+                ])),
+            ]))),
+        ]);
+        Scheme["FrameWebmcpCallToolParams"] = TObject(w => new FrameWebmcpCallToolParams(w), [
             ("name", TString),
-            ("input", TType("SerializedArgument")));
-        Scheme["FrameWebmcpCallToolResult"] = TObject(w => new FrameWebmcpCallToolResult(w),
-            ("result", TType("SerializedValue")));
+            ("input", TType("SerializedArgument")),
+        ]);
+        Scheme["FrameWebmcpCallToolResult"] = TObject(w => new FrameWebmcpCallToolResult(w), [
+            ("result", TType("SerializedValue")),
+        ]);
     }
 
     private static void JSHandleScheme()
     {
-        Scheme["JSHandleInitializer"] = TObject(w => new JSHandleInitializer(w),
-            ("preview", TString));
-        Scheme["JSHandlePreviewUpdatedEvent"] = TObject(w => new JSHandlePreviewUpdatedEvent(w),
-            ("preview", TString));
+        Scheme["JSHandleInitializer"] = TObject(w => new JSHandleInitializer(w), [
+            ("preview", TString),
+        ]);
+        Scheme["JSHandlePreviewUpdatedEvent"] = TObject(w => new JSHandlePreviewUpdatedEvent(w), [
+            ("preview", TString),
+        ]);
         Scheme["ElementHandlePreviewUpdatedEvent"] = TType("JSHandlePreviewUpdatedEvent");
-        Scheme["JSHandleDisposeParams"] = TOptional(TObject(_ => new JSHandleDisposeParams()));
+        Scheme["JSHandleDisposeParams"] = TOptional(TObject(_ => new JSHandleDisposeParams(), []));
         Scheme["ElementHandleDisposeParams"] = TType("JSHandleDisposeParams");
-        Scheme["JSHandleDisposeResult"] = TOptional(TObject());
+        Scheme["JSHandleDisposeResult"] = TOptional(TObject([]));
         Scheme["ElementHandleDisposeResult"] = TType("JSHandleDisposeResult");
-        Scheme["JSHandleEvaluateExpressionParams"] = TObject(w => new JSHandleEvaluateExpressionParams(w),
+        Scheme["JSHandleEvaluateExpressionParams"] = TObject(w => new JSHandleEvaluateExpressionParams(w), [
             ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
         Scheme["ElementHandleEvaluateExpressionParams"] = TType("JSHandleEvaluateExpressionParams");
-        Scheme["JSHandleEvaluateExpressionResult"] = TObject(w => new JSHandleEvaluateExpressionResult(w),
-            ("value", TType("SerializedValue")));
+        Scheme["JSHandleEvaluateExpressionResult"] = TObject(w => new JSHandleEvaluateExpressionResult(w), [
+            ("value", TType("SerializedValue")),
+        ]);
         Scheme["ElementHandleEvaluateExpressionResult"] = TType("JSHandleEvaluateExpressionResult");
-        Scheme["JSHandleEvaluateExpressionHandleParams"] = TObject(w => new JSHandleEvaluateExpressionHandleParams(w),
+        Scheme["JSHandleEvaluateExpressionHandleParams"] = TObject(w => new JSHandleEvaluateExpressionHandleParams(w), [
             ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
         Scheme["ElementHandleEvaluateExpressionHandleParams"] = TType("JSHandleEvaluateExpressionHandleParams");
-        Scheme["JSHandleEvaluateExpressionHandleResult"] = TObject(w => new JSHandleEvaluateExpressionHandleResult(w),
-            ("handle", TChannel(["ElementHandle", "JSHandle"])));
+        Scheme["JSHandleEvaluateExpressionHandleResult"] = TObject(w => new JSHandleEvaluateExpressionHandleResult(w), [
+            ("handle", TChannel(["ElementHandle", "JSHandle"])),
+        ]);
         Scheme["ElementHandleEvaluateExpressionHandleResult"] = TType("JSHandleEvaluateExpressionHandleResult");
-        Scheme["JSHandleGetPropertyListParams"] = TOptional(TObject(_ => new JSHandleGetPropertyListParams()));
+        Scheme["JSHandleGetPropertyListParams"] = TOptional(TObject(_ => new JSHandleGetPropertyListParams(), []));
         Scheme["ElementHandleGetPropertyListParams"] = TType("JSHandleGetPropertyListParams");
-        Scheme["JSHandleGetPropertyListResult"] = TObject(w => new JSHandleGetPropertyListResult(w),
-            ("properties", TArray<JSHandleGetPropertyListResultProperties>(TObject(w => new JSHandleGetPropertyListResultProperties(w),
+        Scheme["JSHandleGetPropertyListResult"] = TObject(w => new JSHandleGetPropertyListResult(w), [
+            ("properties", TArray<JSHandleGetPropertyListResultProperties>(TObject(w => new JSHandleGetPropertyListResultProperties(w), [
                 ("name", TString),
-                ("value", TChannel(["ElementHandle", "JSHandle"]))))));
+                ("value", TChannel(["ElementHandle", "JSHandle"])),
+            ]))),
+        ]);
         Scheme["ElementHandleGetPropertyListResult"] = TType("JSHandleGetPropertyListResult");
-        Scheme["JSHandleGetPropertyParams"] = TObject(w => new JSHandleGetPropertyParams(w),
-            ("name", TString));
+        Scheme["JSHandleGetPropertyParams"] = TObject(w => new JSHandleGetPropertyParams(w), [
+            ("name", TString),
+        ]);
         Scheme["ElementHandleGetPropertyParams"] = TType("JSHandleGetPropertyParams");
-        Scheme["JSHandleGetPropertyResult"] = TObject(w => new JSHandleGetPropertyResult(w),
-            ("handle", TChannel(["ElementHandle", "JSHandle"])));
+        Scheme["JSHandleGetPropertyResult"] = TObject(w => new JSHandleGetPropertyResult(w), [
+            ("handle", TChannel(["ElementHandle", "JSHandle"])),
+        ]);
         Scheme["ElementHandleGetPropertyResult"] = TType("JSHandleGetPropertyResult");
-        Scheme["JSHandleJsonValueParams"] = TOptional(TObject(_ => new JSHandleJsonValueParams()));
+        Scheme["JSHandleJsonValueParams"] = TOptional(TObject(_ => new JSHandleJsonValueParams(), []));
         Scheme["ElementHandleJsonValueParams"] = TType("JSHandleJsonValueParams");
-        Scheme["JSHandleJsonValueResult"] = TObject(w => new JSHandleJsonValueResult(w),
-            ("value", TType("SerializedValue")));
+        Scheme["JSHandleJsonValueResult"] = TObject(w => new JSHandleJsonValueResult(w), [
+            ("value", TType("SerializedValue")),
+        ]);
         Scheme["ElementHandleJsonValueResult"] = TType("JSHandleJsonValueResult");
     }
 
     private static void ElementHandleScheme()
     {
-        Scheme["ElementHandleInitializer"] = TObject(w => new ElementHandleInitializer(w),
-            ("preview", TString));
-        Scheme["ElementHandleEvalOnSelectorParams"] = TObject(w => new ElementHandleEvalOnSelectorParams(w),
-            ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["ElementHandleEvalOnSelectorResult"] = TObject(w => new ElementHandleEvalOnSelectorResult(w),
-            ("value", TType("SerializedValue")));
-        Scheme["ElementHandleEvalOnSelectorAllParams"] = TObject(w => new ElementHandleEvalOnSelectorAllParams(w),
+        Scheme["ElementHandleInitializer"] = TObject(w => new ElementHandleInitializer(w), [
+            ("preview", TString),
+        ]);
+        Scheme["ElementHandleEvalOnSelectorParams"] = TObject(w => new ElementHandleEvalOnSelectorParams(w), [
             ("selector", TString),
             ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["ElementHandleEvalOnSelectorAllResult"] = TObject(w => new ElementHandleEvalOnSelectorAllResult(w),
-            ("value", TType("SerializedValue")));
-        Scheme["ElementHandleBoundingBoxParams"] = TOptional(TObject(_ => new ElementHandleBoundingBoxParams()));
-        Scheme["ElementHandleBoundingBoxResult"] = TObject(_ => new ElementHandleBoundingBoxResult(),
-            ("value", TOptional(TType("Rect"))));
-        Scheme["ElementHandleCheckParams"] = TObject(_ => new ElementHandleCheckParams(),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("position", TOptional(TType("Point"))),
-            ("trial", TOptional(TBoolean)));
-        Scheme["ElementHandleCheckResult"] = TOptional(TObject());
-        Scheme["ElementHandleClickParams"] = TObject(_ => new ElementHandleClickParams(),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("noWaitAfter", TOptional(TBoolean)),
-            ("modifiers", TOptional(TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"])))),
-            ("position", TOptional(TType("Point"))),
-            ("delay", TOptional(TFloat)),
-            ("button", TOptional(TEnum(["left", "right", "middle"]))),
-            ("clickCount", TOptional(TInt)),
-            ("trial", TOptional(TBoolean)),
-            ("steps", TOptional(TInt)));
-        Scheme["ElementHandleClickResult"] = TOptional(TObject());
-        Scheme["ElementHandleContentFrameParams"] = TOptional(TObject(_ => new ElementHandleContentFrameParams()));
-        Scheme["ElementHandleContentFrameResult"] = TObject(_ => new ElementHandleContentFrameResult(),
-            ("frame", TOptional(TChannel(["Frame"]))));
-        Scheme["ElementHandleDblclickParams"] = TObject(_ => new ElementHandleDblclickParams(),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("modifiers", TOptional(TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"])))),
-            ("position", TOptional(TType("Point"))),
-            ("delay", TOptional(TFloat)),
-            ("button", TOptional(TEnum(["left", "right", "middle"]))),
-            ("trial", TOptional(TBoolean)),
-            ("steps", TOptional(TInt)));
-        Scheme["ElementHandleDblclickResult"] = TOptional(TObject());
-        Scheme["ElementHandleDispatchEventParams"] = TObject(w => new ElementHandleDispatchEventParams(w),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("strict", TBoolean),
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["ElementHandleEvalOnSelectorResult"] = TObject(w => new ElementHandleEvalOnSelectorResult(w), [
+            ("value", TType("SerializedValue")),
+        ]);
+        Scheme["ElementHandleEvalOnSelectorAllParams"] = TObject(w => new ElementHandleEvalOnSelectorAllParams(w), [
+            ("selector", TString),
+            ("expression", TString),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["ElementHandleEvalOnSelectorAllResult"] = TObject(w => new ElementHandleEvalOnSelectorAllResult(w), [
+            ("value", TType("SerializedValue")),
+        ]);
+        Scheme["ElementHandleBoundingBoxParams"] = TOptional(TObject(_ => new ElementHandleBoundingBoxParams(), []));
+        Scheme["ElementHandleBoundingBoxResult"] = TObject(_ => new ElementHandleBoundingBoxResult(), [], [
+            ("value", TType("Rect")),
+        ]);
+        Scheme["ElementHandleCheckParams"] = TObject(_ => new ElementHandleCheckParams(), [], [
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("position", TType("Point")),
+            ("trial", TBoolean),
+        ]);
+        Scheme["ElementHandleCheckResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleClickParams"] = TObject(_ => new ElementHandleClickParams(), [], [
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("noWaitAfter", TBoolean),
+            ("modifiers", TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"]))),
+            ("position", TType("Point")),
+            ("delay", TFloat),
+            ("button", TEnum(["left", "right", "middle"])),
+            ("clickCount", TInt),
+            ("trial", TBoolean),
+            ("steps", TInt),
+        ]);
+        Scheme["ElementHandleClickResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleContentFrameParams"] = TOptional(TObject(_ => new ElementHandleContentFrameParams(), []));
+        Scheme["ElementHandleContentFrameResult"] = TObject(_ => new ElementHandleContentFrameResult(), [], [
+            ("frame", TChannel(["Frame"])),
+        ]);
+        Scheme["ElementHandleDblclickParams"] = TObject(_ => new ElementHandleDblclickParams(), [], [
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("modifiers", TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"]))),
+            ("position", TType("Point")),
+            ("delay", TFloat),
+            ("button", TEnum(["left", "right", "middle"])),
+            ("trial", TBoolean),
+            ("steps", TInt),
+        ]);
+        Scheme["ElementHandleDblclickResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleDispatchEventParams"] = TObject(w => new ElementHandleDispatchEventParams(w), [
             ("type", TString),
-            ("eventInit", TType("SerializedArgument")));
-        Scheme["ElementHandleDispatchEventResult"] = TOptional(TObject());
-        Scheme["ElementHandleFillParams"] = TObject(w => new ElementHandleFillParams(w),
+            ("eventInit", TType("SerializedArgument")),
+        ]);
+        Scheme["ElementHandleDispatchEventResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleFillParams"] = TObject(w => new ElementHandleFillParams(w), [
             ("value", TString),
-            ("force", TOptional(TBoolean)));
-        Scheme["ElementHandleFillResult"] = TOptional(TObject());
-        Scheme["ElementHandleFocusParams"] = TOptional(TObject(_ => new ElementHandleFocusParams()));
-        Scheme["ElementHandleFocusResult"] = TOptional(TObject());
-        Scheme["ElementHandleGetAttributeParams"] = TObject(w => new ElementHandleGetAttributeParams(w),
-            ("name", TString));
-        Scheme["ElementHandleGetAttributeResult"] = TObject(_ => new ElementHandleGetAttributeResult(),
-            ("value", TOptional(TString)));
-        Scheme["ElementHandleHoverParams"] = TObject(_ => new ElementHandleHoverParams(),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("modifiers", TOptional(TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"])))),
-            ("position", TOptional(TType("Point"))),
-            ("trial", TOptional(TBoolean)));
-        Scheme["ElementHandleHoverResult"] = TOptional(TObject());
-        Scheme["ElementHandleInnerHTMLParams"] = TOptional(TObject(_ => new ElementHandleInnerHTMLParams()));
-        Scheme["ElementHandleInnerHTMLResult"] = TObject(w => new ElementHandleInnerHTMLResult(w),
-            ("value", TString));
-        Scheme["ElementHandleInnerTextParams"] = TOptional(TObject(_ => new ElementHandleInnerTextParams()));
-        Scheme["ElementHandleInnerTextResult"] = TObject(w => new ElementHandleInnerTextResult(w),
-            ("value", TString));
-        Scheme["ElementHandleInputValueParams"] = TOptional(TObject(_ => new ElementHandleInputValueParams()));
-        Scheme["ElementHandleInputValueResult"] = TObject(w => new ElementHandleInputValueResult(w),
-            ("value", TString));
-        Scheme["ElementHandleIsCheckedParams"] = TOptional(TObject(_ => new ElementHandleIsCheckedParams()));
-        Scheme["ElementHandleIsCheckedResult"] = TObject(w => new ElementHandleIsCheckedResult(w),
-            ("value", TBoolean));
-        Scheme["ElementHandleIsDisabledParams"] = TOptional(TObject(_ => new ElementHandleIsDisabledParams()));
-        Scheme["ElementHandleIsDisabledResult"] = TObject(w => new ElementHandleIsDisabledResult(w),
-            ("value", TBoolean));
-        Scheme["ElementHandleIsEditableParams"] = TOptional(TObject(_ => new ElementHandleIsEditableParams()));
-        Scheme["ElementHandleIsEditableResult"] = TObject(w => new ElementHandleIsEditableResult(w),
-            ("value", TBoolean));
-        Scheme["ElementHandleIsEnabledParams"] = TOptional(TObject(_ => new ElementHandleIsEnabledParams()));
-        Scheme["ElementHandleIsEnabledResult"] = TObject(w => new ElementHandleIsEnabledResult(w),
-            ("value", TBoolean));
-        Scheme["ElementHandleIsHiddenParams"] = TOptional(TObject(_ => new ElementHandleIsHiddenParams()));
-        Scheme["ElementHandleIsHiddenResult"] = TObject(w => new ElementHandleIsHiddenResult(w),
-            ("value", TBoolean));
-        Scheme["ElementHandleIsVisibleParams"] = TOptional(TObject(_ => new ElementHandleIsVisibleParams()));
-        Scheme["ElementHandleIsVisibleResult"] = TObject(w => new ElementHandleIsVisibleResult(w),
-            ("value", TBoolean));
-        Scheme["ElementHandleOwnerFrameParams"] = TOptional(TObject(_ => new ElementHandleOwnerFrameParams()));
-        Scheme["ElementHandleOwnerFrameResult"] = TObject(_ => new ElementHandleOwnerFrameResult(),
-            ("frame", TOptional(TChannel(["Frame"]))));
-        Scheme["ElementHandlePressParams"] = TObject(w => new ElementHandlePressParams(w),
+        ], [
+            ("force", TBoolean),
+        ]);
+        Scheme["ElementHandleFillResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleFocusParams"] = TOptional(TObject(_ => new ElementHandleFocusParams(), []));
+        Scheme["ElementHandleFocusResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleGetAttributeParams"] = TObject(w => new ElementHandleGetAttributeParams(w), [
+            ("name", TString),
+        ]);
+        Scheme["ElementHandleGetAttributeResult"] = TObject(_ => new ElementHandleGetAttributeResult(), [], [
+            ("value", TString),
+        ]);
+        Scheme["ElementHandleHoverParams"] = TObject(_ => new ElementHandleHoverParams(), [], [
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("modifiers", TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"]))),
+            ("position", TType("Point")),
+            ("trial", TBoolean),
+        ]);
+        Scheme["ElementHandleHoverResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleInnerHTMLParams"] = TOptional(TObject(_ => new ElementHandleInnerHTMLParams(), []));
+        Scheme["ElementHandleInnerHTMLResult"] = TObject(w => new ElementHandleInnerHTMLResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["ElementHandleInnerTextParams"] = TOptional(TObject(_ => new ElementHandleInnerTextParams(), []));
+        Scheme["ElementHandleInnerTextResult"] = TObject(w => new ElementHandleInnerTextResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["ElementHandleInputValueParams"] = TOptional(TObject(_ => new ElementHandleInputValueParams(), []));
+        Scheme["ElementHandleInputValueResult"] = TObject(w => new ElementHandleInputValueResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["ElementHandleIsCheckedParams"] = TOptional(TObject(_ => new ElementHandleIsCheckedParams(), []));
+        Scheme["ElementHandleIsCheckedResult"] = TObject(w => new ElementHandleIsCheckedResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["ElementHandleIsDisabledParams"] = TOptional(TObject(_ => new ElementHandleIsDisabledParams(), []));
+        Scheme["ElementHandleIsDisabledResult"] = TObject(w => new ElementHandleIsDisabledResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["ElementHandleIsEditableParams"] = TOptional(TObject(_ => new ElementHandleIsEditableParams(), []));
+        Scheme["ElementHandleIsEditableResult"] = TObject(w => new ElementHandleIsEditableResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["ElementHandleIsEnabledParams"] = TOptional(TObject(_ => new ElementHandleIsEnabledParams(), []));
+        Scheme["ElementHandleIsEnabledResult"] = TObject(w => new ElementHandleIsEnabledResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["ElementHandleIsHiddenParams"] = TOptional(TObject(_ => new ElementHandleIsHiddenParams(), []));
+        Scheme["ElementHandleIsHiddenResult"] = TObject(w => new ElementHandleIsHiddenResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["ElementHandleIsVisibleParams"] = TOptional(TObject(_ => new ElementHandleIsVisibleParams(), []));
+        Scheme["ElementHandleIsVisibleResult"] = TObject(w => new ElementHandleIsVisibleResult(w), [
+            ("value", TBoolean),
+        ]);
+        Scheme["ElementHandleOwnerFrameParams"] = TOptional(TObject(_ => new ElementHandleOwnerFrameParams(), []));
+        Scheme["ElementHandleOwnerFrameResult"] = TObject(_ => new ElementHandleOwnerFrameResult(), [], [
+            ("frame", TChannel(["Frame"])),
+        ]);
+        Scheme["ElementHandlePressParams"] = TObject(w => new ElementHandlePressParams(w), [
             ("key", TString),
-            ("delay", TOptional(TFloat)),
-            ("noWaitAfter", TOptional(TBoolean)));
-        Scheme["ElementHandlePressResult"] = TOptional(TObject());
-        Scheme["ElementHandleQuerySelectorParams"] = TObject(w => new ElementHandleQuerySelectorParams(w),
+        ], [
+            ("delay", TFloat),
+            ("noWaitAfter", TBoolean),
+        ]);
+        Scheme["ElementHandlePressResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleQuerySelectorParams"] = TObject(w => new ElementHandleQuerySelectorParams(w), [
             ("selector", TString),
-            ("strict", TOptional(TBoolean)));
-        Scheme["ElementHandleQuerySelectorResult"] = TObject(_ => new ElementHandleQuerySelectorResult(),
-            ("element", TOptional(TChannel(["ElementHandle"]))));
-        Scheme["ElementHandleQuerySelectorAllParams"] = TObject(w => new ElementHandleQuerySelectorAllParams(w),
-            ("selector", TString));
-        Scheme["ElementHandleQuerySelectorAllResult"] = TObject(w => new ElementHandleQuerySelectorAllResult(w),
-            ("elements", TArray<ElementHandleChannel>(TChannel(["ElementHandle"]))));
-        Scheme["ElementHandleScreenshotParams"] = TObject(_ => new ElementHandleScreenshotParams(),
-            ("type", TOptional(TEnum(["png", "jpeg", "webp"]))),
-            ("quality", TOptional(TInt)),
-            ("omitBackground", TOptional(TBoolean)),
-            ("caret", TOptional(TEnum(["hide", "initial"]))),
-            ("animations", TOptional(TEnum(["disabled", "allow"]))),
-            ("scale", TOptional(TEnum(["css", "device"]))),
-            ("mask", TOptional(TArray<CommonScreenshotOptionsMask>(TObject(w => new CommonScreenshotOptionsMask(w),
+        ], [
+            ("strict", TBoolean),
+        ]);
+        Scheme["ElementHandleQuerySelectorResult"] = TObject(_ => new ElementHandleQuerySelectorResult(), [], [
+            ("element", TChannel(["ElementHandle"])),
+        ]);
+        Scheme["ElementHandleQuerySelectorAllParams"] = TObject(w => new ElementHandleQuerySelectorAllParams(w), [
+            ("selector", TString),
+        ]);
+        Scheme["ElementHandleQuerySelectorAllResult"] = TObject(w => new ElementHandleQuerySelectorAllResult(w), [
+            ("elements", TArray<ElementHandleChannel>(TChannel(["ElementHandle"]))),
+        ]);
+        Scheme["ElementHandleScreenshotParams"] = TObject(_ => new ElementHandleScreenshotParams(), [], [
+            ("type", TEnum(["png", "jpeg", "webp"])),
+            ("quality", TInt),
+            ("omitBackground", TBoolean),
+            ("caret", TEnum(["hide", "initial"])),
+            ("animations", TEnum(["disabled", "allow"])),
+            ("scale", TEnum(["css", "device"])),
+            ("mask", TArray<CommonScreenshotOptionsMask>(TObject(w => new CommonScreenshotOptionsMask(w), [
                 ("frame", TChannel(["Frame"])),
-                ("selector", TString))))),
-            ("maskColor", TOptional(TString)),
-            ("style", TOptional(TString)));
-        Scheme["ElementHandleScreenshotResult"] = TObject(w => new ElementHandleScreenshotResult(w),
-            ("binary", TBinary));
-        Scheme["ElementHandleScrollIntoViewIfNeededParams"] = TOptional(TObject(_ => new ElementHandleScrollIntoViewIfNeededParams()));
-        Scheme["ElementHandleScrollIntoViewIfNeededResult"] = TOptional(TObject());
-        Scheme["ElementHandleSelectOptionParams"] = TObject(_ => new ElementHandleSelectOptionParams(),
-            ("elements", TOptional(TArray<ElementHandleChannel>(TChannel(["ElementHandle"])))),
-            ("options", TOptional(TArray<ElementHandleSelectOptionParamsOptions>(TObject(_ => new ElementHandleSelectOptionParamsOptions(),
-                ("valueOrLabel", TOptional(TString)),
-                ("value", TOptional(TString)),
-                ("label", TOptional(TString)),
-                ("index", TOptional(TInt)))))),
-            ("force", TOptional(TBoolean)));
-        Scheme["ElementHandleSelectOptionResult"] = TObject(w => new ElementHandleSelectOptionResult(w),
-            ("values", TArray<string>(TString)));
-        Scheme["ElementHandleSelectTextParams"] = TObject(_ => new ElementHandleSelectTextParams(),
-            ("force", TOptional(TBoolean)));
-        Scheme["ElementHandleSelectTextResult"] = TOptional(TObject());
-        Scheme["ElementHandleSetInputFilesParams"] = TObject(_ => new ElementHandleSetInputFilesParams(),
-            ("payloads", TOptional(TArray<ElementHandleSetInputFilesParamsPayloads>(TObject(w => new ElementHandleSetInputFilesParamsPayloads(w),
+                ("selector", TString),
+            ]))),
+            ("maskColor", TString),
+            ("style", TString),
+        ]);
+        Scheme["ElementHandleScreenshotResult"] = TObject(w => new ElementHandleScreenshotResult(w), [
+            ("binary", TBinary),
+        ]);
+        Scheme["ElementHandleScrollIntoViewIfNeededParams"] = TOptional(TObject(_ => new ElementHandleScrollIntoViewIfNeededParams(), []));
+        Scheme["ElementHandleScrollIntoViewIfNeededResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleSelectOptionParams"] = TObject(_ => new ElementHandleSelectOptionParams(), [], [
+            ("elements", TArray<ElementHandleChannel>(TChannel(["ElementHandle"]))),
+            ("options", TArray<ElementHandleSelectOptionParamsOptions>(TObject(_ => new ElementHandleSelectOptionParamsOptions(), [], [
+                ("valueOrLabel", TString),
+                ("value", TString),
+                ("label", TString),
+                ("index", TInt),
+            ]))),
+            ("force", TBoolean),
+        ]);
+        Scheme["ElementHandleSelectOptionResult"] = TObject(w => new ElementHandleSelectOptionResult(w), [
+            ("values", TArray<string>(TString)),
+        ]);
+        Scheme["ElementHandleSelectTextParams"] = TObject(_ => new ElementHandleSelectTextParams(), [], [
+            ("force", TBoolean),
+        ]);
+        Scheme["ElementHandleSelectTextResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleSetInputFilesParams"] = TObject(_ => new ElementHandleSetInputFilesParams(), [], [
+            ("payloads", TArray<ElementHandleSetInputFilesParamsPayloads>(TObject(w => new ElementHandleSetInputFilesParamsPayloads(w), [
                 ("name", TString),
-                ("mimeType", TOptional(TString)),
-                ("buffer", TBinary))))),
-            ("localDirectory", TOptional(TString)),
-            ("directoryStream", TOptional(TChannel(["WritableStream"]))),
-            ("localPaths", TOptional(TArray<string>(TString))),
-            ("streams", TOptional(TArray<WritableStreamChannel>(TChannel(["WritableStream"])))));
-        Scheme["ElementHandleSetInputFilesResult"] = TOptional(TObject());
-        Scheme["ElementHandleTapParams"] = TObject(_ => new ElementHandleTapParams(),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("modifiers", TOptional(TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"])))),
-            ("position", TOptional(TType("Point"))),
-            ("trial", TOptional(TBoolean)));
-        Scheme["ElementHandleTapResult"] = TOptional(TObject());
-        Scheme["ElementHandleTextContentParams"] = TOptional(TObject(_ => new ElementHandleTextContentParams()));
-        Scheme["ElementHandleTextContentResult"] = TObject(_ => new ElementHandleTextContentResult(),
-            ("value", TOptional(TString)));
-        Scheme["ElementHandleTypeParams"] = TObject(w => new ElementHandleTypeParams(w),
+                ("buffer", TBinary),
+            ], [
+                ("mimeType", TString),
+            ]))),
+            ("localDirectory", TString),
+            ("directoryStream", TChannel(["WritableStream"])),
+            ("localPaths", TArray<string>(TString)),
+            ("streams", TArray<WritableStreamChannel>(TChannel(["WritableStream"]))),
+        ]);
+        Scheme["ElementHandleSetInputFilesResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleTapParams"] = TObject(_ => new ElementHandleTapParams(), [], [
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("modifiers", TArray<string>(TEnum(["Alt", "Control", "ControlOrMeta", "Meta", "Shift"]))),
+            ("position", TType("Point")),
+            ("trial", TBoolean),
+        ]);
+        Scheme["ElementHandleTapResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleTextContentParams"] = TOptional(TObject(_ => new ElementHandleTextContentParams(), []));
+        Scheme["ElementHandleTextContentResult"] = TObject(_ => new ElementHandleTextContentResult(), [], [
+            ("value", TString),
+        ]);
+        Scheme["ElementHandleTypeParams"] = TObject(w => new ElementHandleTypeParams(w), [
             ("text", TString),
-            ("delay", TOptional(TFloat)));
-        Scheme["ElementHandleTypeResult"] = TOptional(TObject());
-        Scheme["ElementHandleUncheckParams"] = TObject(_ => new ElementHandleUncheckParams(),
-            ("force", TOptional(TBoolean)),
-            ("scroll", TOptional(TEnum(["auto", "none"]))),
-            ("position", TOptional(TType("Point"))),
-            ("trial", TOptional(TBoolean)));
-        Scheme["ElementHandleUncheckResult"] = TOptional(TObject());
-        Scheme["ElementHandleWaitForElementStateParams"] = TObject(w => new ElementHandleWaitForElementStateParams(w),
-            ("state", TEnum(["visible", "hidden", "stable", "enabled", "disabled", "editable"])));
-        Scheme["ElementHandleWaitForElementStateResult"] = TOptional(TObject());
-        Scheme["ElementHandleWaitForSelectorParams"] = TObject(w => new ElementHandleWaitForSelectorParams(w),
+        ], [
+            ("delay", TFloat),
+        ]);
+        Scheme["ElementHandleTypeResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleUncheckParams"] = TObject(_ => new ElementHandleUncheckParams(), [], [
+            ("force", TBoolean),
+            ("scroll", TEnum(["auto", "none"])),
+            ("position", TType("Point")),
+            ("trial", TBoolean),
+        ]);
+        Scheme["ElementHandleUncheckResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleWaitForElementStateParams"] = TObject(w => new ElementHandleWaitForElementStateParams(w), [
+            ("state", TEnum(["visible", "hidden", "stable", "enabled", "disabled", "editable"])),
+        ]);
+        Scheme["ElementHandleWaitForElementStateResult"] = TOptional(TObject([]));
+        Scheme["ElementHandleWaitForSelectorParams"] = TObject(w => new ElementHandleWaitForSelectorParams(w), [
             ("selector", TString),
-            ("strict", TOptional(TBoolean)),
-            ("state", TOptional(TEnum(["attached", "detached", "visible", "hidden"]))));
-        Scheme["ElementHandleWaitForSelectorResult"] = TObject(_ => new ElementHandleWaitForSelectorResult(),
-            ("element", TOptional(TChannel(["ElementHandle"]))));
+        ], [
+            ("strict", TBoolean),
+            ("state", TEnum(["attached", "detached", "visible", "hidden"])),
+        ]);
+        Scheme["ElementHandleWaitForSelectorResult"] = TObject(_ => new ElementHandleWaitForSelectorResult(), [], [
+            ("element", TChannel(["ElementHandle"])),
+        ]);
     }
 
     private static void LocalUtilsScheme()
     {
-        Scheme["LocalUtilsInitializer"] = TObject(w => new LocalUtilsInitializer(w),
-            ("deviceDescriptors", TArray<LocalUtilsInitializerDeviceDescriptors>(TObject(w => new LocalUtilsInitializerDeviceDescriptors(w),
+        Scheme["LocalUtilsInitializer"] = TObject(w => new LocalUtilsInitializer(w), [
+            ("deviceDescriptors", TArray<LocalUtilsInitializerDeviceDescriptors>(TObject(w => new LocalUtilsInitializerDeviceDescriptors(w), [
                 ("name", TString),
-                ("descriptor", TObject(w => new LocalUtilsInitializerDeviceDescriptorsDescriptor(w),
+                ("descriptor", TObject(w => new LocalUtilsInitializerDeviceDescriptorsDescriptor(w), [
                     ("userAgent", TString),
-                    ("viewport", TObject(w => new LocalUtilsInitializerDeviceDescriptorsDescriptorViewport(w),
+                    ("viewport", TObject(w => new LocalUtilsInitializerDeviceDescriptorsDescriptorViewport(w), [
                         ("width", TInt),
-                        ("height", TInt))),
-                    ("screen", TOptional(TObject(w => new LocalUtilsInitializerDeviceDescriptorsDescriptorScreen(w),
-                        ("width", TInt),
-                        ("height", TInt)))),
+                        ("height", TInt),
+                    ])),
                     ("deviceScaleFactor", TFloat),
                     ("isMobile", TBoolean),
                     ("hasTouch", TBoolean),
-                    ("defaultBrowserType", TEnum(["chromium", "firefox", "webkit"]))))))));
-        Scheme["LocalUtilsZipParams"] = TObject(w => new LocalUtilsZipParams(w),
+                    ("defaultBrowserType", TEnum(["chromium", "firefox", "webkit"])),
+                ], [
+                    ("screen", TObject(w => new LocalUtilsInitializerDeviceDescriptorsDescriptorScreen(w), [
+                        ("width", TInt),
+                        ("height", TInt),
+                    ])),
+                ])),
+            ]))),
+        ]);
+        Scheme["LocalUtilsZipParams"] = TObject(w => new LocalUtilsZipParams(w), [
             ("zipFile", TString),
             ("entries", TArray<NameValue>(TType("NameValue"))),
-            ("stacksId", TOptional(TString)),
             ("mode", TEnum(["write", "append"])),
             ("includeSources", TBoolean),
-            ("additionalSources", TOptional(TArray<string>(TString))));
-        Scheme["LocalUtilsZipResult"] = TOptional(TObject());
-        Scheme["LocalUtilsHarOpenParams"] = TObject(w => new LocalUtilsHarOpenParams(w),
-            ("file", TString));
-        Scheme["LocalUtilsHarOpenResult"] = TObject(_ => new LocalUtilsHarOpenResult(),
-            ("harId", TOptional(TString)),
-            ("error", TOptional(TString)));
-        Scheme["LocalUtilsHarLookupParams"] = TObject(w => new LocalUtilsHarLookupParams(w),
+        ], [
+            ("stacksId", TString),
+            ("additionalSources", TArray<string>(TString)),
+        ]);
+        Scheme["LocalUtilsZipResult"] = TOptional(TObject([]));
+        Scheme["LocalUtilsHarOpenParams"] = TObject(w => new LocalUtilsHarOpenParams(w), [
+            ("file", TString),
+        ]);
+        Scheme["LocalUtilsHarOpenResult"] = TObject(_ => new LocalUtilsHarOpenResult(), [], [
+            ("harId", TString),
+            ("error", TString),
+        ]);
+        Scheme["LocalUtilsHarLookupParams"] = TObject(w => new LocalUtilsHarLookupParams(w), [
             ("harId", TString),
             ("url", TString),
             ("method", TString),
             ("headers", TArray<NameValue>(TType("NameValue"))),
-            ("postData", TOptional(TBinary)),
-            ("isNavigationRequest", TBoolean));
-        Scheme["LocalUtilsHarLookupResult"] = TObject(w => new LocalUtilsHarLookupResult(w),
+            ("isNavigationRequest", TBoolean),
+        ], [
+            ("postData", TBinary),
+        ]);
+        Scheme["LocalUtilsHarLookupResult"] = TObject(w => new LocalUtilsHarLookupResult(w), [
             ("action", TEnum(["error", "redirect", "fulfill", "noentry"])),
-            ("message", TOptional(TString)),
-            ("redirectURL", TOptional(TString)),
-            ("status", TOptional(TInt)),
-            ("headers", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("body", TOptional(TBinary)));
-        Scheme["LocalUtilsHarCloseParams"] = TObject(w => new LocalUtilsHarCloseParams(w),
-            ("harId", TString));
-        Scheme["LocalUtilsHarCloseResult"] = TOptional(TObject());
-        Scheme["LocalUtilsHarUnzipParams"] = TObject(w => new LocalUtilsHarUnzipParams(w),
+        ], [
+            ("message", TString),
+            ("redirectURL", TString),
+            ("status", TInt),
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+            ("body", TBinary),
+        ]);
+        Scheme["LocalUtilsHarCloseParams"] = TObject(w => new LocalUtilsHarCloseParams(w), [
+            ("harId", TString),
+        ]);
+        Scheme["LocalUtilsHarCloseResult"] = TOptional(TObject([]));
+        Scheme["LocalUtilsHarUnzipParams"] = TObject(w => new LocalUtilsHarUnzipParams(w), [
             ("zipFile", TString),
             ("harFile", TString),
-            ("resourcesDir", TOptional(TString)));
-        Scheme["LocalUtilsHarUnzipResult"] = TOptional(TObject());
-        Scheme["LocalUtilsConnectParams"] = TObject(w => new LocalUtilsConnectParams(w),
+        ], [
+            ("resourcesDir", TString),
+        ]);
+        Scheme["LocalUtilsHarUnzipResult"] = TOptional(TObject([]));
+        Scheme["LocalUtilsConnectParams"] = TObject(w => new LocalUtilsConnectParams(w), [
             ("endpoint", TString),
-            ("headers", TOptional(TAny)),
-            ("exposeNetwork", TOptional(TString)),
-            ("slowMo", TOptional(TFloat)),
-            ("socksProxyRedirectPortForTest", TOptional(TInt)));
-        Scheme["LocalUtilsConnectResult"] = TObject(w => new LocalUtilsConnectResult(w),
+        ], [
+            ("headers", TAny),
+            ("exposeNetwork", TString),
+            ("slowMo", TFloat),
+            ("socksProxyRedirectPortForTest", TInt),
+        ]);
+        Scheme["LocalUtilsConnectResult"] = TObject(w => new LocalUtilsConnectResult(w), [
             ("pipe", TChannel(["JsonPipe"])),
-            ("headers", TArray<NameValue>(TType("NameValue"))));
-        Scheme["LocalUtilsTracingStartedParams"] = TObject(w => new LocalUtilsTracingStartedParams(w),
-            ("tracesDir", TOptional(TString)),
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+        ]);
+        Scheme["LocalUtilsTracingStartedParams"] = TObject(w => new LocalUtilsTracingStartedParams(w), [
             ("traceName", TString),
-            ("live", TOptional(TBoolean)));
-        Scheme["LocalUtilsTracingStartedResult"] = TObject(w => new LocalUtilsTracingStartedResult(w),
-            ("stacksId", TString));
-        Scheme["LocalUtilsAddStackToTracingNoReplyParams"] = TObject(w => new LocalUtilsAddStackToTracingNoReplyParams(w),
-            ("callData", TType("ClientSideCallMetadata")));
-        Scheme["LocalUtilsAddStackToTracingNoReplyResult"] = TOptional(TObject());
-        Scheme["LocalUtilsTraceDiscardedParams"] = TObject(w => new LocalUtilsTraceDiscardedParams(w),
-            ("stacksId", TString));
-        Scheme["LocalUtilsTraceDiscardedResult"] = TOptional(TObject());
-        Scheme["LocalUtilsGlobToRegexParams"] = TObject(w => new LocalUtilsGlobToRegexParams(w),
+        ], [
+            ("tracesDir", TString),
+            ("live", TBoolean),
+        ]);
+        Scheme["LocalUtilsTracingStartedResult"] = TObject(w => new LocalUtilsTracingStartedResult(w), [
+            ("stacksId", TString),
+        ]);
+        Scheme["LocalUtilsAddStackToTracingNoReplyParams"] = TObject(w => new LocalUtilsAddStackToTracingNoReplyParams(w), [
+            ("callData", TType("ClientSideCallMetadata")),
+        ]);
+        Scheme["LocalUtilsAddStackToTracingNoReplyResult"] = TOptional(TObject([]));
+        Scheme["LocalUtilsTraceDiscardedParams"] = TObject(w => new LocalUtilsTraceDiscardedParams(w), [
+            ("stacksId", TString),
+        ]);
+        Scheme["LocalUtilsTraceDiscardedResult"] = TOptional(TObject([]));
+        Scheme["LocalUtilsGlobToRegexParams"] = TObject(w => new LocalUtilsGlobToRegexParams(w), [
             ("glob", TString),
-            ("baseURL", TOptional(TString)),
-            ("webSocketUrl", TOptional(TBoolean)));
-        Scheme["LocalUtilsGlobToRegexResult"] = TObject(w => new LocalUtilsGlobToRegexResult(w),
-            ("regex", TString));
-        Scheme["LocalUtilsAsLocatorDescriptionParams"] = TObject(w => new LocalUtilsAsLocatorDescriptionParams(w),
+        ], [
+            ("baseURL", TString),
+            ("webSocketUrl", TBoolean),
+        ]);
+        Scheme["LocalUtilsGlobToRegexResult"] = TObject(w => new LocalUtilsGlobToRegexResult(w), [
+            ("regex", TString),
+        ]);
+        Scheme["LocalUtilsAsLocatorDescriptionParams"] = TObject(w => new LocalUtilsAsLocatorDescriptionParams(w), [
             ("selector", TString),
-            ("sdkLanguage", TType("SDKLanguage")));
-        Scheme["LocalUtilsAsLocatorDescriptionResult"] = TObject(w => new LocalUtilsAsLocatorDescriptionResult(w),
-            ("description", TString));
+            ("sdkLanguage", TType("SDKLanguage")),
+        ]);
+        Scheme["LocalUtilsAsLocatorDescriptionResult"] = TObject(w => new LocalUtilsAsLocatorDescriptionResult(w), [
+            ("description", TString),
+        ]);
     }
 
     private static void RequestScheme()
     {
-        Scheme["RequestInitializer"] = TObject(w => new RequestInitializer(w),
-            ("frame", TOptional(TChannel(["Frame"]))),
-            ("serviceWorker", TOptional(TChannel(["Worker"]))),
+        Scheme["RequestInitializer"] = TObject(w => new RequestInitializer(w), [
             ("url", TString),
             ("resourceType", TString),
             ("method", TString),
-            ("postData", TOptional(TBinary)),
             ("headers", TArray<NameValue>(TType("NameValue"))),
             ("isNavigationRequest", TBoolean),
-            ("redirectedFrom", TOptional(TChannel(["Request"]))));
-        Scheme["RequestResponseParams"] = TOptional(TObject(_ => new RequestResponseParams()));
-        Scheme["RequestResponseResult"] = TObject(_ => new RequestResponseResult(),
-            ("response", TOptional(TChannel(["Response"]))));
-        Scheme["RequestRawRequestHeadersParams"] = TOptional(TObject(_ => new RequestRawRequestHeadersParams()));
-        Scheme["RequestRawRequestHeadersResult"] = TObject(w => new RequestRawRequestHeadersResult(w),
-            ("headers", TArray<NameValue>(TType("NameValue"))));
+        ], [
+            ("frame", TChannel(["Frame"])),
+            ("serviceWorker", TChannel(["Worker"])),
+            ("postData", TBinary),
+            ("redirectedFrom", TChannel(["Request"])),
+        ]);
+        Scheme["RequestResponseParams"] = TOptional(TObject(_ => new RequestResponseParams(), []));
+        Scheme["RequestResponseResult"] = TObject(_ => new RequestResponseResult(), [], [
+            ("response", TChannel(["Response"])),
+        ]);
+        Scheme["RequestRawRequestHeadersParams"] = TOptional(TObject(_ => new RequestRawRequestHeadersParams(), []));
+        Scheme["RequestRawRequestHeadersResult"] = TObject(w => new RequestRawRequestHeadersResult(w), [
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+        ]);
     }
 
     private static void RouteScheme()
     {
-        Scheme["RouteInitializer"] = TObject(w => new RouteInitializer(w),
-            ("request", TChannel(["Request"])));
-        Scheme["RouteRedirectNavigationRequestParams"] = TObject(w => new RouteRedirectNavigationRequestParams(w),
-            ("url", TString));
-        Scheme["RouteRedirectNavigationRequestResult"] = TOptional(TObject());
-        Scheme["RouteAbortParams"] = TObject(_ => new RouteAbortParams(),
-            ("errorCode", TOptional(TString)));
-        Scheme["RouteAbortResult"] = TOptional(TObject());
-        Scheme["RouteContinueParams"] = TObject(w => new RouteContinueParams(w),
-            ("url", TOptional(TString)),
-            ("method", TOptional(TString)),
-            ("headers", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("postData", TOptional(TBinary)),
-            ("isFallback", TBoolean));
-        Scheme["RouteContinueResult"] = TOptional(TObject());
-        Scheme["RouteFulfillParams"] = TObject(_ => new RouteFulfillParams(),
-            ("status", TOptional(TInt)),
-            ("headers", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("body", TOptional(TString)),
-            ("isBase64", TOptional(TBoolean)),
-            ("fetchResponseUid", TOptional(TString)));
-        Scheme["RouteFulfillResult"] = TOptional(TObject());
+        Scheme["RouteInitializer"] = TObject(w => new RouteInitializer(w), [
+            ("request", TChannel(["Request"])),
+        ]);
+        Scheme["RouteRedirectNavigationRequestParams"] = TObject(w => new RouteRedirectNavigationRequestParams(w), [
+            ("url", TString),
+        ]);
+        Scheme["RouteRedirectNavigationRequestResult"] = TOptional(TObject([]));
+        Scheme["RouteAbortParams"] = TObject(_ => new RouteAbortParams(), [], [
+            ("errorCode", TString),
+        ]);
+        Scheme["RouteAbortResult"] = TOptional(TObject([]));
+        Scheme["RouteContinueParams"] = TObject(w => new RouteContinueParams(w), [
+            ("isFallback", TBoolean),
+        ], [
+            ("url", TString),
+            ("method", TString),
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+            ("postData", TBinary),
+        ]);
+        Scheme["RouteContinueResult"] = TOptional(TObject([]));
+        Scheme["RouteFulfillParams"] = TObject(_ => new RouteFulfillParams(), [], [
+            ("status", TInt),
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+            ("body", TString),
+            ("isBase64", TBoolean),
+            ("fetchResponseUid", TString),
+        ]);
+        Scheme["RouteFulfillResult"] = TOptional(TObject([]));
     }
 
     private static void WebSocketRouteScheme()
     {
-        Scheme["WebSocketRouteInitializer"] = TObject(w => new WebSocketRouteInitializer(w),
+        Scheme["WebSocketRouteInitializer"] = TObject(w => new WebSocketRouteInitializer(w), [
             ("url", TString),
-            ("protocols", TArray<string>(TString)));
-        Scheme["WebSocketRouteMessageFromPageEvent"] = TObject(w => new WebSocketRouteMessageFromPageEvent(w),
+            ("protocols", TArray<string>(TString)),
+        ]);
+        Scheme["WebSocketRouteMessageFromPageEvent"] = TObject(w => new WebSocketRouteMessageFromPageEvent(w), [
             ("message", TString),
-            ("isBase64", TBoolean));
-        Scheme["WebSocketRouteMessageFromServerEvent"] = TObject(w => new WebSocketRouteMessageFromServerEvent(w),
+            ("isBase64", TBoolean),
+        ]);
+        Scheme["WebSocketRouteMessageFromServerEvent"] = TObject(w => new WebSocketRouteMessageFromServerEvent(w), [
             ("message", TString),
-            ("isBase64", TBoolean));
-        Scheme["WebSocketRouteClosePageEvent"] = TObject(w => new WebSocketRouteClosePageEvent(w),
-            ("code", TOptional(TInt)),
-            ("reason", TOptional(TString)),
-            ("wasClean", TBoolean));
-        Scheme["WebSocketRouteCloseServerEvent"] = TObject(w => new WebSocketRouteCloseServerEvent(w),
-            ("code", TOptional(TInt)),
-            ("reason", TOptional(TString)),
-            ("wasClean", TBoolean));
-        Scheme["WebSocketRouteConnectParams"] = TOptional(TObject(_ => new WebSocketRouteConnectParams()));
-        Scheme["WebSocketRouteConnectResult"] = TOptional(TObject());
-        Scheme["WebSocketRouteEnsureOpenedParams"] = TOptional(TObject(_ => new WebSocketRouteEnsureOpenedParams()));
-        Scheme["WebSocketRouteEnsureOpenedResult"] = TOptional(TObject());
-        Scheme["WebSocketRouteSendToPageParams"] = TObject(w => new WebSocketRouteSendToPageParams(w),
+            ("isBase64", TBoolean),
+        ]);
+        Scheme["WebSocketRouteClosePageEvent"] = TObject(w => new WebSocketRouteClosePageEvent(w), [
+            ("wasClean", TBoolean),
+        ], [
+            ("code", TInt),
+            ("reason", TString),
+        ]);
+        Scheme["WebSocketRouteCloseServerEvent"] = TObject(w => new WebSocketRouteCloseServerEvent(w), [
+            ("wasClean", TBoolean),
+        ], [
+            ("code", TInt),
+            ("reason", TString),
+        ]);
+        Scheme["WebSocketRouteConnectParams"] = TOptional(TObject(_ => new WebSocketRouteConnectParams(), []));
+        Scheme["WebSocketRouteConnectResult"] = TOptional(TObject([]));
+        Scheme["WebSocketRouteEnsureOpenedParams"] = TOptional(TObject(_ => new WebSocketRouteEnsureOpenedParams(), []));
+        Scheme["WebSocketRouteEnsureOpenedResult"] = TOptional(TObject([]));
+        Scheme["WebSocketRouteSendToPageParams"] = TObject(w => new WebSocketRouteSendToPageParams(w), [
             ("message", TString),
-            ("isBase64", TBoolean));
-        Scheme["WebSocketRouteSendToPageResult"] = TOptional(TObject());
-        Scheme["WebSocketRouteSendToServerParams"] = TObject(w => new WebSocketRouteSendToServerParams(w),
+            ("isBase64", TBoolean),
+        ]);
+        Scheme["WebSocketRouteSendToPageResult"] = TOptional(TObject([]));
+        Scheme["WebSocketRouteSendToServerParams"] = TObject(w => new WebSocketRouteSendToServerParams(w), [
             ("message", TString),
-            ("isBase64", TBoolean));
-        Scheme["WebSocketRouteSendToServerResult"] = TOptional(TObject());
-        Scheme["WebSocketRouteClosePageParams"] = TObject(w => new WebSocketRouteClosePageParams(w),
-            ("code", TOptional(TInt)),
-            ("reason", TOptional(TString)),
-            ("wasClean", TBoolean));
-        Scheme["WebSocketRouteClosePageResult"] = TOptional(TObject());
-        Scheme["WebSocketRouteCloseServerParams"] = TObject(w => new WebSocketRouteCloseServerParams(w),
-            ("code", TOptional(TInt)),
-            ("reason", TOptional(TString)),
-            ("wasClean", TBoolean));
-        Scheme["WebSocketRouteCloseServerResult"] = TOptional(TObject());
+            ("isBase64", TBoolean),
+        ]);
+        Scheme["WebSocketRouteSendToServerResult"] = TOptional(TObject([]));
+        Scheme["WebSocketRouteClosePageParams"] = TObject(w => new WebSocketRouteClosePageParams(w), [
+            ("wasClean", TBoolean),
+        ], [
+            ("code", TInt),
+            ("reason", TString),
+        ]);
+        Scheme["WebSocketRouteClosePageResult"] = TOptional(TObject([]));
+        Scheme["WebSocketRouteCloseServerParams"] = TObject(w => new WebSocketRouteCloseServerParams(w), [
+            ("wasClean", TBoolean),
+        ], [
+            ("code", TInt),
+            ("reason", TString),
+        ]);
+        Scheme["WebSocketRouteCloseServerResult"] = TOptional(TObject([]));
     }
 
     private static void ResponseScheme()
     {
-        Scheme["ResponseInitializer"] = TObject(w => new ResponseInitializer(w),
+        Scheme["ResponseInitializer"] = TObject(w => new ResponseInitializer(w), [
             ("request", TChannel(["Request"])),
             ("url", TString),
             ("status", TInt),
             ("statusText", TString),
             ("headers", TArray<NameValue>(TType("NameValue"))),
             ("timing", TType("ResourceTiming")),
-            ("fromServiceWorker", TBoolean));
-        Scheme["ResponseBodyParams"] = TOptional(TObject(_ => new ResponseBodyParams()));
-        Scheme["ResponseBodyResult"] = TObject(w => new ResponseBodyResult(w),
-            ("binary", TBinary));
-        Scheme["ResponseSecurityDetailsParams"] = TOptional(TObject(_ => new ResponseSecurityDetailsParams()));
-        Scheme["ResponseSecurityDetailsResult"] = TObject(_ => new ResponseSecurityDetailsResult(),
-            ("value", TOptional(TType("SecurityDetails"))));
-        Scheme["ResponseServerAddrParams"] = TOptional(TObject(_ => new ResponseServerAddrParams()));
-        Scheme["ResponseServerAddrResult"] = TObject(_ => new ResponseServerAddrResult(),
-            ("value", TOptional(TType("RemoteAddr"))));
-        Scheme["ResponseRawResponseHeadersParams"] = TOptional(TObject(_ => new ResponseRawResponseHeadersParams()));
-        Scheme["ResponseRawResponseHeadersResult"] = TObject(w => new ResponseRawResponseHeadersResult(w),
-            ("headers", TArray<NameValue>(TType("NameValue"))));
-        Scheme["ResponseHttpVersionParams"] = TOptional(TObject(_ => new ResponseHttpVersionParams()));
-        Scheme["ResponseHttpVersionResult"] = TObject(w => new ResponseHttpVersionResult(w),
-            ("value", TString));
-        Scheme["ResponseSizesParams"] = TOptional(TObject(_ => new ResponseSizesParams()));
-        Scheme["ResponseSizesResult"] = TObject(w => new ResponseSizesResult(w),
-            ("sizes", TType("RequestSizes")));
+            ("fromServiceWorker", TBoolean),
+        ]);
+        Scheme["ResponseBodyParams"] = TOptional(TObject(_ => new ResponseBodyParams(), []));
+        Scheme["ResponseBodyResult"] = TObject(w => new ResponseBodyResult(w), [
+            ("binary", TBinary),
+        ]);
+        Scheme["ResponseSecurityDetailsParams"] = TOptional(TObject(_ => new ResponseSecurityDetailsParams(), []));
+        Scheme["ResponseSecurityDetailsResult"] = TObject(_ => new ResponseSecurityDetailsResult(), [], [
+            ("value", TType("SecurityDetails")),
+        ]);
+        Scheme["ResponseServerAddrParams"] = TOptional(TObject(_ => new ResponseServerAddrParams(), []));
+        Scheme["ResponseServerAddrResult"] = TObject(_ => new ResponseServerAddrResult(), [], [
+            ("value", TType("RemoteAddr")),
+        ]);
+        Scheme["ResponseRawResponseHeadersParams"] = TOptional(TObject(_ => new ResponseRawResponseHeadersParams(), []));
+        Scheme["ResponseRawResponseHeadersResult"] = TObject(w => new ResponseRawResponseHeadersResult(w), [
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+        ]);
+        Scheme["ResponseHttpVersionParams"] = TOptional(TObject(_ => new ResponseHttpVersionParams(), []));
+        Scheme["ResponseHttpVersionResult"] = TObject(w => new ResponseHttpVersionResult(w), [
+            ("value", TString),
+        ]);
+        Scheme["ResponseSizesParams"] = TOptional(TObject(_ => new ResponseSizesParams(), []));
+        Scheme["ResponseSizesResult"] = TObject(w => new ResponseSizesResult(w), [
+            ("sizes", TType("RequestSizes")),
+        ]);
     }
 
     private static void WebSocketScheme()
     {
-        Scheme["WebSocketInitializer"] = TObject(w => new WebSocketInitializer(w),
-            ("url", TString));
-        Scheme["WebSocketOpenEvent"] = TOptional(TObject(_ => new WebSocketOpenEvent()));
-        Scheme["WebSocketFrameSentEvent"] = TObject(w => new WebSocketFrameSentEvent(w),
+        Scheme["WebSocketInitializer"] = TObject(w => new WebSocketInitializer(w), [
+            ("url", TString),
+        ]);
+        Scheme["WebSocketOpenEvent"] = TOptional(TObject(_ => new WebSocketOpenEvent(), []));
+        Scheme["WebSocketFrameSentEvent"] = TObject(w => new WebSocketFrameSentEvent(w), [
             ("opcode", TInt),
-            ("data", TString));
-        Scheme["WebSocketFrameReceivedEvent"] = TObject(w => new WebSocketFrameReceivedEvent(w),
+            ("data", TString),
+        ]);
+        Scheme["WebSocketFrameReceivedEvent"] = TObject(w => new WebSocketFrameReceivedEvent(w), [
             ("opcode", TInt),
-            ("data", TString));
-        Scheme["WebSocketSocketErrorEvent"] = TObject(w => new WebSocketSocketErrorEvent(w),
-            ("error", TString));
-        Scheme["WebSocketCloseEvent"] = TOptional(TObject(_ => new WebSocketCloseEvent()));
+            ("data", TString),
+        ]);
+        Scheme["WebSocketSocketErrorEvent"] = TObject(w => new WebSocketSocketErrorEvent(w), [
+            ("error", TString),
+        ]);
+        Scheme["WebSocketCloseEvent"] = TOptional(TObject(_ => new WebSocketCloseEvent(), []));
     }
 
     private static void PageScheme()
     {
-        Scheme["PageInitializer"] = TObject(w => new PageInitializer(w),
+        Scheme["PageInitializer"] = TObject(w => new PageInitializer(w), [
             ("mainFrame", TChannel(["Frame"])),
-            ("viewportSize", TOptional(TObject(w => new PageInitializerViewportSize(w),
-                ("width", TInt),
-                ("height", TInt)))),
             ("isClosed", TBoolean),
-            ("opener", TOptional(TChannel(["Page"]))),
-            ("video", TOptional(TChannel(["Artifact"]))));
-        Scheme["PageBindingCallEvent"] = TObject(w => new PageBindingCallEvent(w),
-            ("binding", TChannel(["BindingCall"])));
-        Scheme["PageCloseEvent"] = TOptional(TObject(_ => new PageCloseEvent()));
-        Scheme["PageCrashEvent"] = TOptional(TObject(_ => new PageCrashEvent()));
-        Scheme["PageDownloadEvent"] = TObject(w => new PageDownloadEvent(w),
+        ], [
+            ("viewportSize", TObject(w => new PageInitializerViewportSize(w), [
+                ("width", TInt),
+                ("height", TInt),
+            ])),
+            ("opener", TChannel(["Page"])),
+            ("video", TChannel(["Artifact"])),
+        ]);
+        Scheme["PageBindingCallEvent"] = TObject(w => new PageBindingCallEvent(w), [
+            ("binding", TChannel(["BindingCall"])),
+        ]);
+        Scheme["PageCloseEvent"] = TOptional(TObject(_ => new PageCloseEvent(), []));
+        Scheme["PageCrashEvent"] = TOptional(TObject(_ => new PageCrashEvent(), []));
+        Scheme["PageDownloadEvent"] = TObject(w => new PageDownloadEvent(w), [
             ("url", TString),
             ("suggestedFilename", TString),
-            ("artifact", TChannel(["Artifact"])));
-        Scheme["PageViewportSizeChangedEvent"] = TObject(_ => new PageViewportSizeChangedEvent(),
-            ("viewportSize", TOptional(TObject(w => new PageViewportSizeChangedEventViewportSize(w),
+            ("artifact", TChannel(["Artifact"])),
+        ]);
+        Scheme["PageViewportSizeChangedEvent"] = TObject(_ => new PageViewportSizeChangedEvent(), [], [
+            ("viewportSize", TObject(w => new PageViewportSizeChangedEventViewportSize(w), [
                 ("width", TInt),
-                ("height", TInt)))));
-        Scheme["PageFileChooserEvent"] = TObject(w => new PageFileChooserEvent(w),
+                ("height", TInt),
+            ])),
+        ]);
+        Scheme["PageFileChooserEvent"] = TObject(w => new PageFileChooserEvent(w), [
             ("element", TChannel(["ElementHandle"])),
-            ("isMultiple", TBoolean));
-        Scheme["PageFrameAttachedEvent"] = TObject(w => new PageFrameAttachedEvent(w),
-            ("frame", TChannel(["Frame"])));
-        Scheme["PageFrameDetachedEvent"] = TObject(w => new PageFrameDetachedEvent(w),
-            ("frame", TChannel(["Frame"])));
-        Scheme["PageLocatorHandlerTriggeredEvent"] = TObject(w => new PageLocatorHandlerTriggeredEvent(w),
-            ("uid", TInt));
-        Scheme["PageRouteEvent"] = TObject(w => new PageRouteEvent(w),
-            ("route", TChannel(["Route"])));
-        Scheme["PageScreencastFrameEvent"] = TObject(w => new PageScreencastFrameEvent(w),
+            ("isMultiple", TBoolean),
+        ]);
+        Scheme["PageFrameAttachedEvent"] = TObject(w => new PageFrameAttachedEvent(w), [
+            ("frame", TChannel(["Frame"])),
+        ]);
+        Scheme["PageFrameDetachedEvent"] = TObject(w => new PageFrameDetachedEvent(w), [
+            ("frame", TChannel(["Frame"])),
+        ]);
+        Scheme["PageLocatorHandlerTriggeredEvent"] = TObject(w => new PageLocatorHandlerTriggeredEvent(w), [
+            ("uid", TInt),
+        ]);
+        Scheme["PageRouteEvent"] = TObject(w => new PageRouteEvent(w), [
+            ("route", TChannel(["Route"])),
+        ]);
+        Scheme["PageScreencastFrameEvent"] = TObject(w => new PageScreencastFrameEvent(w), [
             ("frameId", TInt),
             ("data", TBinary),
             ("timestamp", TFloat),
             ("viewportWidth", TInt),
-            ("viewportHeight", TInt));
-        Scheme["PageWebSocketRouteEvent"] = TObject(w => new PageWebSocketRouteEvent(w),
-            ("webSocketRoute", TChannel(["WebSocketRoute"])));
-        Scheme["PageWebSocketEvent"] = TObject(w => new PageWebSocketEvent(w),
-            ("webSocket", TChannel(["WebSocket"])));
-        Scheme["PageWorkerEvent"] = TObject(w => new PageWorkerEvent(w),
-            ("worker", TChannel(["Worker"])));
-        Scheme["PageAddInitScriptParams"] = TObject(w => new PageAddInitScriptParams(w),
-            ("source", TString));
-        Scheme["PageAddInitScriptResult"] = TObject(w => new PageAddInitScriptResult(w),
-            ("disposable", TChannel(["Disposable"])));
-        Scheme["PageCloseParams"] = TObject(_ => new PageCloseParams(),
-            ("reason", TOptional(TString)));
-        Scheme["PageCloseResult"] = TOptional(TObject());
-        Scheme["PageRunBeforeUnloadParams"] = TOptional(TObject(_ => new PageRunBeforeUnloadParams()));
-        Scheme["PageRunBeforeUnloadResult"] = TOptional(TObject());
-        Scheme["PageClearConsoleMessagesParams"] = TOptional(TObject(_ => new PageClearConsoleMessagesParams()));
-        Scheme["PageClearConsoleMessagesResult"] = TOptional(TObject());
-        Scheme["PageConsoleMessagesParams"] = TObject(_ => new PageConsoleMessagesParams(),
-            ("filter", TOptional(TType("ConsoleMessagesFilter"))));
-        Scheme["PageConsoleMessagesResult"] = TObject(w => new PageConsoleMessagesResult(w),
-            ("messages", TArray<PageConsoleMessagesResultMessages>(TObject(w => new PageConsoleMessagesResultMessages(w),
+            ("viewportHeight", TInt),
+        ]);
+        Scheme["PageWebSocketRouteEvent"] = TObject(w => new PageWebSocketRouteEvent(w), [
+            ("webSocketRoute", TChannel(["WebSocketRoute"])),
+        ]);
+        Scheme["PageWebSocketEvent"] = TObject(w => new PageWebSocketEvent(w), [
+            ("webSocket", TChannel(["WebSocket"])),
+        ]);
+        Scheme["PageWorkerEvent"] = TObject(w => new PageWorkerEvent(w), [
+            ("worker", TChannel(["Worker"])),
+        ]);
+        Scheme["PageAddInitScriptParams"] = TObject(w => new PageAddInitScriptParams(w), [
+            ("source", TString),
+        ]);
+        Scheme["PageAddInitScriptResult"] = TObject(w => new PageAddInitScriptResult(w), [
+            ("disposable", TChannel(["Disposable"])),
+        ]);
+        Scheme["PageCloseParams"] = TObject(_ => new PageCloseParams(), [], [
+            ("reason", TString),
+        ]);
+        Scheme["PageCloseResult"] = TOptional(TObject([]));
+        Scheme["PageRunBeforeUnloadParams"] = TOptional(TObject(_ => new PageRunBeforeUnloadParams(), []));
+        Scheme["PageRunBeforeUnloadResult"] = TOptional(TObject([]));
+        Scheme["PageClearConsoleMessagesParams"] = TOptional(TObject(_ => new PageClearConsoleMessagesParams(), []));
+        Scheme["PageClearConsoleMessagesResult"] = TOptional(TObject([]));
+        Scheme["PageConsoleMessagesParams"] = TObject(_ => new PageConsoleMessagesParams(), [], [
+            ("filter", TType("ConsoleMessagesFilter")),
+        ]);
+        Scheme["PageConsoleMessagesResult"] = TObject(w => new PageConsoleMessagesResult(w), [
+            ("messages", TArray<PageConsoleMessagesResultMessages>(TObject(w => new PageConsoleMessagesResultMessages(w), [
                 ("type", TString),
                 ("text", TString),
                 ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
-                ("location", TObject(w => new ConsoleMessageLocation(w),
+                ("location", TObject(w => new ConsoleMessageLocation(w), [
                     ("url", TString),
                     ("lineNumber", TInt),
-                    ("columnNumber", TInt))),
-                ("timestamp", TFloat)))));
-        Scheme["PageEmulateMediaParams"] = TObject(_ => new PageEmulateMediaParams(),
-            ("media", TOptional(TEnum(["screen", "print", "no-override"]))),
-            ("colorScheme", TOptional(TEnum(["dark", "light", "no-preference", "no-override"]))),
-            ("reducedMotion", TOptional(TEnum(["reduce", "no-preference", "no-override"]))),
-            ("forcedColors", TOptional(TEnum(["active", "none", "no-override"]))),
-            ("contrast", TOptional(TEnum(["no-preference", "more", "no-override"]))));
-        Scheme["PageEmulateMediaResult"] = TOptional(TObject());
-        Scheme["PageExposeBindingParams"] = TObject(w => new PageExposeBindingParams(w),
+                    ("columnNumber", TInt),
+                ])),
+                ("timestamp", TFloat),
+            ]))),
+        ]);
+        Scheme["PageEmulateMediaParams"] = TObject(_ => new PageEmulateMediaParams(), [], [
+            ("media", TEnum(["screen", "print", "no-override"])),
+            ("colorScheme", TEnum(["dark", "light", "no-preference", "no-override"])),
+            ("reducedMotion", TEnum(["reduce", "no-preference", "no-override"])),
+            ("forcedColors", TEnum(["active", "none", "no-override"])),
+            ("contrast", TEnum(["no-preference", "more", "no-override"])),
+        ]);
+        Scheme["PageEmulateMediaResult"] = TOptional(TObject([]));
+        Scheme["PageExposeBindingParams"] = TObject(w => new PageExposeBindingParams(w), [
             ("name", TString),
-            ("noGlobal", TOptional(TBoolean)));
-        Scheme["PageExposeBindingResult"] = TObject(w => new PageExposeBindingResult(w),
-            ("disposable", TChannel(["Disposable"])));
-        Scheme["PageGoBackParams"] = TObject(_ => new PageGoBackParams(),
-            ("waitUntil", TOptional(TType("LifecycleEvent"))));
-        Scheme["PageGoBackResult"] = TObject(_ => new PageGoBackResult(),
-            ("response", TOptional(TChannel(["Response"]))));
-        Scheme["PageGoForwardParams"] = TObject(_ => new PageGoForwardParams(),
-            ("waitUntil", TOptional(TType("LifecycleEvent"))));
-        Scheme["PageGoForwardResult"] = TObject(_ => new PageGoForwardResult(),
-            ("response", TOptional(TChannel(["Response"]))));
-        Scheme["PageRequestGCParams"] = TOptional(TObject(_ => new PageRequestGCParams()));
-        Scheme["PageRequestGCResult"] = TOptional(TObject());
-        Scheme["PageRegisterLocatorHandlerParams"] = TObject(w => new PageRegisterLocatorHandlerParams(w),
+        ], [
+            ("noGlobal", TBoolean),
+        ]);
+        Scheme["PageExposeBindingResult"] = TObject(w => new PageExposeBindingResult(w), [
+            ("disposable", TChannel(["Disposable"])),
+        ]);
+        Scheme["PageGoBackParams"] = TObject(_ => new PageGoBackParams(), [], [
+            ("waitUntil", TType("LifecycleEvent")),
+        ]);
+        Scheme["PageGoBackResult"] = TObject(_ => new PageGoBackResult(), [], [
+            ("response", TChannel(["Response"])),
+        ]);
+        Scheme["PageGoForwardParams"] = TObject(_ => new PageGoForwardParams(), [], [
+            ("waitUntil", TType("LifecycleEvent")),
+        ]);
+        Scheme["PageGoForwardResult"] = TObject(_ => new PageGoForwardResult(), [], [
+            ("response", TChannel(["Response"])),
+        ]);
+        Scheme["PageRequestGCParams"] = TOptional(TObject(_ => new PageRequestGCParams(), []));
+        Scheme["PageRequestGCResult"] = TOptional(TObject([]));
+        Scheme["PageRegisterLocatorHandlerParams"] = TObject(w => new PageRegisterLocatorHandlerParams(w), [
             ("selector", TString),
-            ("noWaitAfter", TOptional(TBoolean)));
-        Scheme["PageRegisterLocatorHandlerResult"] = TObject(w => new PageRegisterLocatorHandlerResult(w),
-            ("uid", TInt));
-        Scheme["PageResolveLocatorHandlerNoReplyParams"] = TObject(w => new PageResolveLocatorHandlerNoReplyParams(w),
+        ], [
+            ("noWaitAfter", TBoolean),
+        ]);
+        Scheme["PageRegisterLocatorHandlerResult"] = TObject(w => new PageRegisterLocatorHandlerResult(w), [
             ("uid", TInt),
-            ("remove", TOptional(TBoolean)));
-        Scheme["PageResolveLocatorHandlerNoReplyResult"] = TOptional(TObject());
-        Scheme["PageUnregisterLocatorHandlerParams"] = TObject(w => new PageUnregisterLocatorHandlerParams(w),
-            ("uid", TInt));
-        Scheme["PageUnregisterLocatorHandlerResult"] = TOptional(TObject());
-        Scheme["PageReloadParams"] = TObject(_ => new PageReloadParams(),
-            ("waitUntil", TOptional(TType("LifecycleEvent"))));
-        Scheme["PageReloadResult"] = TObject(_ => new PageReloadResult(),
-            ("response", TOptional(TChannel(["Response"]))));
-        Scheme["PageExpectScreenshotParams"] = TObject(w => new PageExpectScreenshotParams(w),
-            ("expected", TOptional(TBinary)),
+        ]);
+        Scheme["PageResolveLocatorHandlerNoReplyParams"] = TObject(w => new PageResolveLocatorHandlerNoReplyParams(w), [
+            ("uid", TInt),
+        ], [
+            ("remove", TBoolean),
+        ]);
+        Scheme["PageResolveLocatorHandlerNoReplyResult"] = TOptional(TObject([]));
+        Scheme["PageUnregisterLocatorHandlerParams"] = TObject(w => new PageUnregisterLocatorHandlerParams(w), [
+            ("uid", TInt),
+        ]);
+        Scheme["PageUnregisterLocatorHandlerResult"] = TOptional(TObject([]));
+        Scheme["PageReloadParams"] = TObject(_ => new PageReloadParams(), [], [
+            ("waitUntil", TType("LifecycleEvent")),
+        ]);
+        Scheme["PageReloadResult"] = TObject(_ => new PageReloadResult(), [], [
+            ("response", TChannel(["Response"])),
+        ]);
+        Scheme["PageExpectScreenshotParams"] = TObject(w => new PageExpectScreenshotParams(w), [
             ("isNot", TBoolean),
-            ("locator", TOptional(TObject(w => new PageExpectScreenshotParamsLocator(w),
+        ], [
+            ("expected", TBinary),
+            ("locator", TObject(w => new PageExpectScreenshotParamsLocator(w), [
                 ("frame", TChannel(["Frame"])),
-                ("selector", TString)))),
-            ("comparator", TOptional(TString)),
-            ("maxDiffPixels", TOptional(TInt)),
-            ("maxDiffPixelRatio", TOptional(TFloat)),
-            ("threshold", TOptional(TFloat)),
-            ("fullPage", TOptional(TBoolean)),
-            ("clip", TOptional(TType("Rect"))),
-            ("type", TOptional(TEnum(["png", "webp"]))),
-            ("omitBackground", TOptional(TBoolean)),
-            ("caret", TOptional(TEnum(["hide", "initial"]))),
-            ("animations", TOptional(TEnum(["disabled", "allow"]))),
-            ("scale", TOptional(TEnum(["css", "device"]))),
-            ("mask", TOptional(TArray<CommonScreenshotOptionsMask>(TObject(w => new CommonScreenshotOptionsMask(w),
+                ("selector", TString),
+            ])),
+            ("comparator", TString),
+            ("maxDiffPixels", TInt),
+            ("maxDiffPixelRatio", TFloat),
+            ("threshold", TFloat),
+            ("fullPage", TBoolean),
+            ("clip", TType("Rect")),
+            ("type", TEnum(["png", "webp"])),
+            ("omitBackground", TBoolean),
+            ("caret", TEnum(["hide", "initial"])),
+            ("animations", TEnum(["disabled", "allow"])),
+            ("scale", TEnum(["css", "device"])),
+            ("mask", TArray<CommonScreenshotOptionsMask>(TObject(w => new CommonScreenshotOptionsMask(w), [
                 ("frame", TChannel(["Frame"])),
-                ("selector", TString))))),
-            ("maskColor", TOptional(TString)),
-            ("style", TOptional(TString)));
-        Scheme["PageExpectScreenshotResult"] = TObject(_ => new PageExpectScreenshotResult(),
-            ("actual", TOptional(TBinary)));
-        Scheme["PageExpectScreenshotErrorDetails"] = TObject(_ => new PageExpectScreenshotErrorDetails(),
-            ("diff", TOptional(TBinary)),
-            ("customErrorMessage", TOptional(TString)),
-            ("actual", TOptional(TBinary)),
-            ("previous", TOptional(TBinary)),
-            ("timedOut", TOptional(TBoolean)),
-            ("log", TOptional(TArray<string>(TString))));
-        Scheme["PageScreenshotParams"] = TObject(_ => new PageScreenshotParams(),
-            ("type", TOptional(TEnum(["png", "jpeg", "webp"]))),
-            ("quality", TOptional(TInt)),
-            ("fullPage", TOptional(TBoolean)),
-            ("clip", TOptional(TType("Rect"))),
-            ("omitBackground", TOptional(TBoolean)),
-            ("caret", TOptional(TEnum(["hide", "initial"]))),
-            ("animations", TOptional(TEnum(["disabled", "allow"]))),
-            ("scale", TOptional(TEnum(["css", "device"]))),
-            ("mask", TOptional(TArray<CommonScreenshotOptionsMask>(TObject(w => new CommonScreenshotOptionsMask(w),
+                ("selector", TString),
+            ]))),
+            ("maskColor", TString),
+            ("style", TString),
+        ]);
+        Scheme["PageExpectScreenshotResult"] = TObject(_ => new PageExpectScreenshotResult(), [], [
+            ("actual", TBinary),
+        ]);
+        Scheme["PageExpectScreenshotErrorDetails"] = TObject(_ => new PageExpectScreenshotErrorDetails(), [], [
+            ("diff", TBinary),
+            ("customErrorMessage", TString),
+            ("actual", TBinary),
+            ("previous", TBinary),
+            ("timedOut", TBoolean),
+            ("log", TArray<string>(TString)),
+        ]);
+        Scheme["PageScreenshotParams"] = TObject(_ => new PageScreenshotParams(), [], [
+            ("type", TEnum(["png", "jpeg", "webp"])),
+            ("quality", TInt),
+            ("fullPage", TBoolean),
+            ("clip", TType("Rect")),
+            ("omitBackground", TBoolean),
+            ("caret", TEnum(["hide", "initial"])),
+            ("animations", TEnum(["disabled", "allow"])),
+            ("scale", TEnum(["css", "device"])),
+            ("mask", TArray<CommonScreenshotOptionsMask>(TObject(w => new CommonScreenshotOptionsMask(w), [
                 ("frame", TChannel(["Frame"])),
-                ("selector", TString))))),
-            ("maskColor", TOptional(TString)),
-            ("style", TOptional(TString)));
-        Scheme["PageScreenshotResult"] = TObject(w => new PageScreenshotResult(w),
-            ("binary", TBinary));
-        Scheme["PageSetExtraHTTPHeadersParams"] = TObject(w => new PageSetExtraHTTPHeadersParams(w),
-            ("headers", TArray<NameValue>(TType("NameValue"))));
-        Scheme["PageSetExtraHTTPHeadersResult"] = TOptional(TObject());
-        Scheme["PageSetNetworkInterceptionPatternsParams"] = TObject(w => new PageSetNetworkInterceptionPatternsParams(w),
-            ("patterns", TArray<PageSetNetworkInterceptionPatternsParamsPatterns>(TObject(_ => new PageSetNetworkInterceptionPatternsParamsPatterns(),
-                ("glob", TOptional(TString)),
-                ("regexSource", TOptional(TString)),
-                ("regexFlags", TOptional(TString)),
-                ("urlPattern", TOptional(TType("URLPattern")))))));
-        Scheme["PageSetNetworkInterceptionPatternsResult"] = TOptional(TObject());
-        Scheme["PageSetWebSocketInterceptionPatternsParams"] = TObject(w => new PageSetWebSocketInterceptionPatternsParams(w),
-            ("patterns", TArray<PageSetWebSocketInterceptionPatternsParamsPatterns>(TObject(_ => new PageSetWebSocketInterceptionPatternsParamsPatterns(),
-                ("glob", TOptional(TString)),
-                ("regexSource", TOptional(TString)),
-                ("regexFlags", TOptional(TString)),
-                ("urlPattern", TOptional(TType("URLPattern")))))));
-        Scheme["PageSetWebSocketInterceptionPatternsResult"] = TOptional(TObject());
-        Scheme["PageSetViewportSizeParams"] = TObject(w => new PageSetViewportSizeParams(w),
-            ("viewportSize", TObject(w => new PageSetViewportSizeParamsViewportSize(w),
+                ("selector", TString),
+            ]))),
+            ("maskColor", TString),
+            ("style", TString),
+        ]);
+        Scheme["PageScreenshotResult"] = TObject(w => new PageScreenshotResult(w), [
+            ("binary", TBinary),
+        ]);
+        Scheme["PageSetExtraHTTPHeadersParams"] = TObject(w => new PageSetExtraHTTPHeadersParams(w), [
+            ("headers", TArray<NameValue>(TType("NameValue"))),
+        ]);
+        Scheme["PageSetExtraHTTPHeadersResult"] = TOptional(TObject([]));
+        Scheme["PageSetNetworkInterceptionPatternsParams"] = TObject(w => new PageSetNetworkInterceptionPatternsParams(w), [
+            ("patterns", TArray<PageSetNetworkInterceptionPatternsParamsPatterns>(TObject(_ => new PageSetNetworkInterceptionPatternsParamsPatterns(), [], [
+                ("glob", TString),
+                ("regexSource", TString),
+                ("regexFlags", TString),
+                ("urlPattern", TType("URLPattern")),
+            ]))),
+        ]);
+        Scheme["PageSetNetworkInterceptionPatternsResult"] = TOptional(TObject([]));
+        Scheme["PageSetWebSocketInterceptionPatternsParams"] = TObject(w => new PageSetWebSocketInterceptionPatternsParams(w), [
+            ("patterns", TArray<PageSetWebSocketInterceptionPatternsParamsPatterns>(TObject(_ => new PageSetWebSocketInterceptionPatternsParamsPatterns(), [], [
+                ("glob", TString),
+                ("regexSource", TString),
+                ("regexFlags", TString),
+                ("urlPattern", TType("URLPattern")),
+            ]))),
+        ]);
+        Scheme["PageSetWebSocketInterceptionPatternsResult"] = TOptional(TObject([]));
+        Scheme["PageSetViewportSizeParams"] = TObject(w => new PageSetViewportSizeParams(w), [
+            ("viewportSize", TObject(w => new PageSetViewportSizeParamsViewportSize(w), [
                 ("width", TInt),
-                ("height", TInt))));
-        Scheme["PageSetViewportSizeResult"] = TOptional(TObject());
-        Scheme["PageKeyboardDownParams"] = TObject(w => new PageKeyboardDownParams(w),
-            ("key", TString));
-        Scheme["PageKeyboardDownResult"] = TOptional(TObject());
-        Scheme["PageKeyboardUpParams"] = TObject(w => new PageKeyboardUpParams(w),
-            ("key", TString));
-        Scheme["PageKeyboardUpResult"] = TOptional(TObject());
-        Scheme["PageKeyboardInsertTextParams"] = TObject(w => new PageKeyboardInsertTextParams(w),
-            ("text", TString));
-        Scheme["PageKeyboardInsertTextResult"] = TOptional(TObject());
-        Scheme["PageKeyboardTypeParams"] = TObject(w => new PageKeyboardTypeParams(w),
-            ("text", TString),
-            ("delay", TOptional(TFloat)));
-        Scheme["PageKeyboardTypeResult"] = TOptional(TObject());
-        Scheme["PageKeyboardPressParams"] = TObject(w => new PageKeyboardPressParams(w),
+                ("height", TInt),
+            ])),
+        ]);
+        Scheme["PageSetViewportSizeResult"] = TOptional(TObject([]));
+        Scheme["PageKeyboardDownParams"] = TObject(w => new PageKeyboardDownParams(w), [
             ("key", TString),
-            ("delay", TOptional(TFloat)));
-        Scheme["PageKeyboardPressResult"] = TOptional(TObject());
-        Scheme["PageMouseMoveParams"] = TObject(w => new PageMouseMoveParams(w),
+        ]);
+        Scheme["PageKeyboardDownResult"] = TOptional(TObject([]));
+        Scheme["PageKeyboardUpParams"] = TObject(w => new PageKeyboardUpParams(w), [
+            ("key", TString),
+        ]);
+        Scheme["PageKeyboardUpResult"] = TOptional(TObject([]));
+        Scheme["PageKeyboardInsertTextParams"] = TObject(w => new PageKeyboardInsertTextParams(w), [
+            ("text", TString),
+        ]);
+        Scheme["PageKeyboardInsertTextResult"] = TOptional(TObject([]));
+        Scheme["PageKeyboardTypeParams"] = TObject(w => new PageKeyboardTypeParams(w), [
+            ("text", TString),
+        ], [
+            ("delay", TFloat),
+        ]);
+        Scheme["PageKeyboardTypeResult"] = TOptional(TObject([]));
+        Scheme["PageKeyboardPressParams"] = TObject(w => new PageKeyboardPressParams(w), [
+            ("key", TString),
+        ], [
+            ("delay", TFloat),
+        ]);
+        Scheme["PageKeyboardPressResult"] = TOptional(TObject([]));
+        Scheme["PageMouseMoveParams"] = TObject(w => new PageMouseMoveParams(w), [
             ("x", TFloat),
             ("y", TFloat),
-            ("steps", TOptional(TInt)));
-        Scheme["PageMouseMoveResult"] = TOptional(TObject());
-        Scheme["PageMouseDownParams"] = TObject(_ => new PageMouseDownParams(),
-            ("button", TOptional(TEnum(["left", "right", "middle"]))),
-            ("clickCount", TOptional(TInt)));
-        Scheme["PageMouseDownResult"] = TOptional(TObject());
-        Scheme["PageMouseUpParams"] = TObject(_ => new PageMouseUpParams(),
-            ("button", TOptional(TEnum(["left", "right", "middle"]))),
-            ("clickCount", TOptional(TInt)));
-        Scheme["PageMouseUpResult"] = TOptional(TObject());
-        Scheme["PageMouseClickParams"] = TObject(w => new PageMouseClickParams(w),
+        ], [
+            ("steps", TInt),
+        ]);
+        Scheme["PageMouseMoveResult"] = TOptional(TObject([]));
+        Scheme["PageMouseDownParams"] = TObject(_ => new PageMouseDownParams(), [], [
+            ("button", TEnum(["left", "right", "middle"])),
+            ("clickCount", TInt),
+        ]);
+        Scheme["PageMouseDownResult"] = TOptional(TObject([]));
+        Scheme["PageMouseUpParams"] = TObject(_ => new PageMouseUpParams(), [], [
+            ("button", TEnum(["left", "right", "middle"])),
+            ("clickCount", TInt),
+        ]);
+        Scheme["PageMouseUpResult"] = TOptional(TObject([]));
+        Scheme["PageMouseClickParams"] = TObject(w => new PageMouseClickParams(w), [
             ("x", TFloat),
             ("y", TFloat),
-            ("delay", TOptional(TFloat)),
-            ("button", TOptional(TEnum(["left", "right", "middle"]))),
-            ("clickCount", TOptional(TInt)));
-        Scheme["PageMouseClickResult"] = TOptional(TObject());
-        Scheme["PageMouseWheelParams"] = TObject(w => new PageMouseWheelParams(w),
+        ], [
+            ("delay", TFloat),
+            ("button", TEnum(["left", "right", "middle"])),
+            ("clickCount", TInt),
+        ]);
+        Scheme["PageMouseClickResult"] = TOptional(TObject([]));
+        Scheme["PageMouseWheelParams"] = TObject(w => new PageMouseWheelParams(w), [
             ("deltaX", TFloat),
-            ("deltaY", TFloat));
-        Scheme["PageMouseWheelResult"] = TOptional(TObject());
-        Scheme["PageTouchscreenTapParams"] = TObject(w => new PageTouchscreenTapParams(w),
+            ("deltaY", TFloat),
+        ]);
+        Scheme["PageMouseWheelResult"] = TOptional(TObject([]));
+        Scheme["PageTouchscreenTapParams"] = TObject(w => new PageTouchscreenTapParams(w), [
             ("x", TFloat),
-            ("y", TFloat));
-        Scheme["PageTouchscreenTapResult"] = TOptional(TObject());
-        Scheme["PageClearPageErrorsParams"] = TOptional(TObject(_ => new PageClearPageErrorsParams()));
-        Scheme["PageClearPageErrorsResult"] = TOptional(TObject());
-        Scheme["PagePageErrorsParams"] = TObject(_ => new PagePageErrorsParams(),
-            ("filter", TOptional(TType("ConsoleMessagesFilter"))));
-        Scheme["PagePageErrorsResult"] = TObject(w => new PagePageErrorsResult(w),
-            ("errors", TArray<SerializedError>(TType("SerializedError"))));
-        Scheme["PagePdfParams"] = TObject(_ => new PagePdfParams(),
-            ("scale", TOptional(TFloat)),
-            ("displayHeaderFooter", TOptional(TBoolean)),
-            ("headerTemplate", TOptional(TString)),
-            ("footerTemplate", TOptional(TString)),
-            ("printBackground", TOptional(TBoolean)),
-            ("landscape", TOptional(TBoolean)),
-            ("pageRanges", TOptional(TString)),
-            ("format", TOptional(TString)),
-            ("width", TOptional(TString)),
-            ("height", TOptional(TString)),
-            ("preferCSSPageSize", TOptional(TBoolean)),
-            ("margin", TOptional(TObject(_ => new PagePdfParamsMargin(),
-                ("top", TOptional(TString)),
-                ("bottom", TOptional(TString)),
-                ("left", TOptional(TString)),
-                ("right", TOptional(TString))))),
-            ("tagged", TOptional(TBoolean)),
-            ("outline", TOptional(TBoolean)));
-        Scheme["PagePdfResult"] = TObject(w => new PagePdfResult(w),
-            ("pdf", TBinary));
-        Scheme["PageRequestsParams"] = TOptional(TObject(_ => new PageRequestsParams()));
-        Scheme["PageRequestsResult"] = TObject(w => new PageRequestsResult(w),
-            ("requests", TArray<RequestChannel>(TChannel(["Request"]))));
-        Scheme["PageStartJSCoverageParams"] = TObject(_ => new PageStartJSCoverageParams(),
-            ("resetOnNavigation", TOptional(TBoolean)),
-            ("reportAnonymousScripts", TOptional(TBoolean)));
-        Scheme["PageStartJSCoverageResult"] = TOptional(TObject());
-        Scheme["PageStopJSCoverageParams"] = TOptional(TObject(_ => new PageStopJSCoverageParams()));
-        Scheme["PageStopJSCoverageResult"] = TObject(w => new PageStopJSCoverageResult(w),
-            ("entries", TArray<PageStopJSCoverageResultEntries>(TObject(w => new PageStopJSCoverageResultEntries(w),
+            ("y", TFloat),
+        ]);
+        Scheme["PageTouchscreenTapResult"] = TOptional(TObject([]));
+        Scheme["PageClearPageErrorsParams"] = TOptional(TObject(_ => new PageClearPageErrorsParams(), []));
+        Scheme["PageClearPageErrorsResult"] = TOptional(TObject([]));
+        Scheme["PagePageErrorsParams"] = TObject(_ => new PagePageErrorsParams(), [], [
+            ("filter", TType("ConsoleMessagesFilter")),
+        ]);
+        Scheme["PagePageErrorsResult"] = TObject(w => new PagePageErrorsResult(w), [
+            ("errors", TArray<SerializedError>(TType("SerializedError"))),
+        ]);
+        Scheme["PagePdfParams"] = TObject(_ => new PagePdfParams(), [], [
+            ("scale", TFloat),
+            ("displayHeaderFooter", TBoolean),
+            ("headerTemplate", TString),
+            ("footerTemplate", TString),
+            ("printBackground", TBoolean),
+            ("landscape", TBoolean),
+            ("pageRanges", TString),
+            ("format", TString),
+            ("width", TString),
+            ("height", TString),
+            ("preferCSSPageSize", TBoolean),
+            ("margin", TObject(_ => new PagePdfParamsMargin(), [], [
+                ("top", TString),
+                ("bottom", TString),
+                ("left", TString),
+                ("right", TString),
+            ])),
+            ("tagged", TBoolean),
+            ("outline", TBoolean),
+        ]);
+        Scheme["PagePdfResult"] = TObject(w => new PagePdfResult(w), [
+            ("pdf", TBinary),
+        ]);
+        Scheme["PageRequestsParams"] = TOptional(TObject(_ => new PageRequestsParams(), []));
+        Scheme["PageRequestsResult"] = TObject(w => new PageRequestsResult(w), [
+            ("requests", TArray<RequestChannel>(TChannel(["Request"]))),
+        ]);
+        Scheme["PageStartJSCoverageParams"] = TObject(_ => new PageStartJSCoverageParams(), [], [
+            ("resetOnNavigation", TBoolean),
+            ("reportAnonymousScripts", TBoolean),
+        ]);
+        Scheme["PageStartJSCoverageResult"] = TOptional(TObject([]));
+        Scheme["PageStopJSCoverageParams"] = TOptional(TObject(_ => new PageStopJSCoverageParams(), []));
+        Scheme["PageStopJSCoverageResult"] = TObject(w => new PageStopJSCoverageResult(w), [
+            ("entries", TArray<PageStopJSCoverageResultEntries>(TObject(w => new PageStopJSCoverageResultEntries(w), [
                 ("url", TString),
                 ("scriptId", TString),
-                ("source", TOptional(TString)),
-                ("functions", TArray<PageStopJSCoverageResultEntriesFunctions>(TObject(w => new PageStopJSCoverageResultEntriesFunctions(w),
+                ("functions", TArray<PageStopJSCoverageResultEntriesFunctions>(TObject(w => new PageStopJSCoverageResultEntriesFunctions(w), [
                     ("functionName", TString),
                     ("isBlockCoverage", TBoolean),
-                    ("ranges", TArray<PageStopJSCoverageResultEntriesFunctionsRanges>(TObject(w => new PageStopJSCoverageResultEntriesFunctionsRanges(w),
+                    ("ranges", TArray<PageStopJSCoverageResultEntriesFunctionsRanges>(TObject(w => new PageStopJSCoverageResultEntriesFunctionsRanges(w), [
                         ("startOffset", TInt),
                         ("endOffset", TInt),
-                        ("count", TInt)))))))))));
-        Scheme["PageStartCSSCoverageParams"] = TObject(_ => new PageStartCSSCoverageParams(),
-            ("resetOnNavigation", TOptional(TBoolean)));
-        Scheme["PageStartCSSCoverageResult"] = TOptional(TObject());
-        Scheme["PageStopCSSCoverageParams"] = TOptional(TObject(_ => new PageStopCSSCoverageParams()));
-        Scheme["PageStopCSSCoverageResult"] = TObject(w => new PageStopCSSCoverageResult(w),
-            ("entries", TArray<PageStopCSSCoverageResultEntries>(TObject(w => new PageStopCSSCoverageResultEntries(w),
+                        ("count", TInt),
+                    ]))),
+                ]))),
+            ], [
+                ("source", TString),
+            ]))),
+        ]);
+        Scheme["PageStartCSSCoverageParams"] = TObject(_ => new PageStartCSSCoverageParams(), [], [
+            ("resetOnNavigation", TBoolean),
+        ]);
+        Scheme["PageStartCSSCoverageResult"] = TOptional(TObject([]));
+        Scheme["PageStopCSSCoverageParams"] = TOptional(TObject(_ => new PageStopCSSCoverageParams(), []));
+        Scheme["PageStopCSSCoverageResult"] = TObject(w => new PageStopCSSCoverageResult(w), [
+            ("entries", TArray<PageStopCSSCoverageResultEntries>(TObject(w => new PageStopCSSCoverageResultEntries(w), [
                 ("url", TString),
-                ("text", TOptional(TString)),
-                ("ranges", TArray<PageStopCSSCoverageResultEntriesRanges>(TObject(w => new PageStopCSSCoverageResultEntriesRanges(w),
+                ("ranges", TArray<PageStopCSSCoverageResultEntriesRanges>(TObject(w => new PageStopCSSCoverageResultEntriesRanges(w), [
                     ("start", TInt),
-                    ("end", TInt))))))));
-        Scheme["PageBringToFrontParams"] = TOptional(TObject(_ => new PageBringToFrontParams()));
-        Scheme["PageBringToFrontResult"] = TOptional(TObject());
-        Scheme["PagePickLocatorParams"] = TOptional(TObject(_ => new PagePickLocatorParams()));
-        Scheme["PagePickLocatorResult"] = TObject(w => new PagePickLocatorResult(w),
-            ("selector", TString));
-        Scheme["PageCancelPickLocatorParams"] = TOptional(TObject(_ => new PageCancelPickLocatorParams()));
-        Scheme["PageCancelPickLocatorResult"] = TOptional(TObject());
-        Scheme["PageHideHighlightParams"] = TOptional(TObject(_ => new PageHideHighlightParams()));
-        Scheme["PageHideHighlightResult"] = TOptional(TObject());
-        Scheme["PageScreencastShowOverlayParams"] = TObject(w => new PageScreencastShowOverlayParams(w),
+                    ("end", TInt),
+                ]))),
+            ], [
+                ("text", TString),
+            ]))),
+        ]);
+        Scheme["PageBringToFrontParams"] = TOptional(TObject(_ => new PageBringToFrontParams(), []));
+        Scheme["PageBringToFrontResult"] = TOptional(TObject([]));
+        Scheme["PagePickLocatorParams"] = TOptional(TObject(_ => new PagePickLocatorParams(), []));
+        Scheme["PagePickLocatorResult"] = TObject(w => new PagePickLocatorResult(w), [
+            ("selector", TString),
+        ]);
+        Scheme["PageCancelPickLocatorParams"] = TOptional(TObject(_ => new PageCancelPickLocatorParams(), []));
+        Scheme["PageCancelPickLocatorResult"] = TOptional(TObject([]));
+        Scheme["PageHideHighlightParams"] = TOptional(TObject(_ => new PageHideHighlightParams(), []));
+        Scheme["PageHideHighlightResult"] = TOptional(TObject([]));
+        Scheme["PageScreencastShowOverlayParams"] = TObject(w => new PageScreencastShowOverlayParams(w), [
             ("html", TString),
-            ("duration", TOptional(TFloat)));
-        Scheme["PageScreencastShowOverlayResult"] = TObject(w => new PageScreencastShowOverlayResult(w),
-            ("id", TString));
-        Scheme["PageScreencastRemoveOverlayParams"] = TObject(w => new PageScreencastRemoveOverlayParams(w),
-            ("id", TString));
-        Scheme["PageScreencastRemoveOverlayResult"] = TOptional(TObject());
-        Scheme["PageScreencastChapterParams"] = TObject(w => new PageScreencastChapterParams(w),
+        ], [
+            ("duration", TFloat),
+        ]);
+        Scheme["PageScreencastShowOverlayResult"] = TObject(w => new PageScreencastShowOverlayResult(w), [
+            ("id", TString),
+        ]);
+        Scheme["PageScreencastRemoveOverlayParams"] = TObject(w => new PageScreencastRemoveOverlayParams(w), [
+            ("id", TString),
+        ]);
+        Scheme["PageScreencastRemoveOverlayResult"] = TOptional(TObject([]));
+        Scheme["PageScreencastChapterParams"] = TObject(w => new PageScreencastChapterParams(w), [
             ("title", TString),
-            ("description", TOptional(TString)),
-            ("duration", TOptional(TFloat)));
-        Scheme["PageScreencastChapterResult"] = TOptional(TObject());
-        Scheme["PageScreencastSetOverlayVisibleParams"] = TObject(w => new PageScreencastSetOverlayVisibleParams(w),
-            ("visible", TBoolean));
-        Scheme["PageScreencastSetOverlayVisibleResult"] = TOptional(TObject());
-        Scheme["PageScreencastShowActionsParams"] = TObject(_ => new PageScreencastShowActionsParams(),
-            ("duration", TOptional(TFloat)),
-            ("position", TOptional(TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"]))),
-            ("fontSize", TOptional(TInt)),
-            ("cursor", TOptional(TEnum(["none", "pointer"]))),
-            ("style", TOptional(TObject(_ => new ShowActionsOptionsStyle(),
-                ("point", TOptional(TString)),
-                ("highlight", TOptional(TString)),
-                ("title", TOptional(TString))))));
-        Scheme["PageScreencastShowActionsResult"] = TOptional(TObject());
-        Scheme["PageScreencastHideActionsParams"] = TOptional(TObject(_ => new PageScreencastHideActionsParams()));
-        Scheme["PageScreencastHideActionsResult"] = TOptional(TObject());
-        Scheme["PageScreencastStartParams"] = TObject(_ => new PageScreencastStartParams(),
-            ("size", TOptional(TObject(w => new PageScreencastStartParamsSize(w),
+        ], [
+            ("description", TString),
+            ("duration", TFloat),
+        ]);
+        Scheme["PageScreencastChapterResult"] = TOptional(TObject([]));
+        Scheme["PageScreencastSetOverlayVisibleParams"] = TObject(w => new PageScreencastSetOverlayVisibleParams(w), [
+            ("visible", TBoolean),
+        ]);
+        Scheme["PageScreencastSetOverlayVisibleResult"] = TOptional(TObject([]));
+        Scheme["PageScreencastShowActionsParams"] = TObject(_ => new PageScreencastShowActionsParams(), [], [
+            ("duration", TFloat),
+            ("position", TEnum(["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"])),
+            ("fontSize", TInt),
+            ("cursor", TEnum(["none", "pointer"])),
+            ("style", TObject(_ => new ShowActionsOptionsStyle(), [], [
+                ("point", TString),
+                ("highlight", TString),
+                ("title", TString),
+            ])),
+        ]);
+        Scheme["PageScreencastShowActionsResult"] = TOptional(TObject([]));
+        Scheme["PageScreencastHideActionsParams"] = TOptional(TObject(_ => new PageScreencastHideActionsParams(), []));
+        Scheme["PageScreencastHideActionsResult"] = TOptional(TObject([]));
+        Scheme["PageScreencastStartParams"] = TObject(_ => new PageScreencastStartParams(), [], [
+            ("size", TObject(w => new PageScreencastStartParamsSize(w), [
                 ("width", TInt),
-                ("height", TInt)))),
-            ("quality", TOptional(TInt)),
-            ("fps", TOptional(TInt)),
-            ("sendFrames", TOptional(TBoolean)),
-            ("record", TOptional(TBoolean)));
-        Scheme["PageScreencastStartResult"] = TObject(_ => new PageScreencastStartResult(),
-            ("artifact", TOptional(TChannel(["Artifact"]))));
-        Scheme["PageScreencastFrameAckParams"] = TObject(w => new PageScreencastFrameAckParams(w),
-            ("frameId", TInt));
-        Scheme["PageScreencastFrameAckResult"] = TOptional(TObject());
-        Scheme["PageScreencastStopParams"] = TOptional(TObject(_ => new PageScreencastStopParams()));
-        Scheme["PageScreencastStopResult"] = TOptional(TObject());
-        Scheme["PageUpdateSubscriptionParams"] = TObject(w => new PageUpdateSubscriptionParams(w),
+                ("height", TInt),
+            ])),
+            ("quality", TInt),
+            ("fps", TInt),
+            ("sendFrames", TBoolean),
+            ("record", TBoolean),
+        ]);
+        Scheme["PageScreencastStartResult"] = TObject(_ => new PageScreencastStartResult(), [], [
+            ("artifact", TChannel(["Artifact"])),
+        ]);
+        Scheme["PageScreencastFrameAckParams"] = TObject(w => new PageScreencastFrameAckParams(w), [
+            ("frameId", TInt),
+        ]);
+        Scheme["PageScreencastFrameAckResult"] = TOptional(TObject([]));
+        Scheme["PageScreencastStopParams"] = TOptional(TObject(_ => new PageScreencastStopParams(), []));
+        Scheme["PageScreencastStopResult"] = TOptional(TObject([]));
+        Scheme["PageUpdateSubscriptionParams"] = TObject(w => new PageUpdateSubscriptionParams(w), [
             ("event", TEnum(["console", "dialog", "dialogClosed", "fileChooser", "request", "response", "requestFinished", "requestFailed"])),
-            ("enabled", TBoolean));
-        Scheme["PageUpdateSubscriptionResult"] = TOptional(TObject());
-        Scheme["PageSetDockTileParams"] = TObject(w => new PageSetDockTileParams(w),
-            ("image", TBinary));
-        Scheme["PageSetDockTileResult"] = TOptional(TObject());
-        Scheme["PageWebStorageItemsParams"] = TObject(w => new PageWebStorageItemsParams(w),
-            ("kind", TEnum(["local", "session"])));
-        Scheme["PageWebStorageItemsResult"] = TObject(w => new PageWebStorageItemsResult(w),
-            ("items", TArray<NameValue>(TType("NameValue"))));
-        Scheme["PageWebStorageGetItemParams"] = TObject(w => new PageWebStorageGetItemParams(w),
+            ("enabled", TBoolean),
+        ]);
+        Scheme["PageUpdateSubscriptionResult"] = TOptional(TObject([]));
+        Scheme["PageSetDockTileParams"] = TObject(w => new PageSetDockTileParams(w), [
+            ("image", TBinary),
+        ]);
+        Scheme["PageSetDockTileResult"] = TOptional(TObject([]));
+        Scheme["PageWebStorageItemsParams"] = TObject(w => new PageWebStorageItemsParams(w), [
             ("kind", TEnum(["local", "session"])),
-            ("name", TString));
-        Scheme["PageWebStorageGetItemResult"] = TObject(_ => new PageWebStorageGetItemResult(),
-            ("value", TOptional(TString)));
-        Scheme["PageWebStorageSetItemParams"] = TObject(w => new PageWebStorageSetItemParams(w),
+        ]);
+        Scheme["PageWebStorageItemsResult"] = TObject(w => new PageWebStorageItemsResult(w), [
+            ("items", TArray<NameValue>(TType("NameValue"))),
+        ]);
+        Scheme["PageWebStorageGetItemParams"] = TObject(w => new PageWebStorageGetItemParams(w), [
             ("kind", TEnum(["local", "session"])),
             ("name", TString),
-            ("value", TString));
-        Scheme["PageWebStorageSetItemResult"] = TOptional(TObject());
-        Scheme["PageWebStorageRemoveItemParams"] = TObject(w => new PageWebStorageRemoveItemParams(w),
+        ]);
+        Scheme["PageWebStorageGetItemResult"] = TObject(_ => new PageWebStorageGetItemResult(), [], [
+            ("value", TString),
+        ]);
+        Scheme["PageWebStorageSetItemParams"] = TObject(w => new PageWebStorageSetItemParams(w), [
             ("kind", TEnum(["local", "session"])),
-            ("name", TString));
-        Scheme["PageWebStorageRemoveItemResult"] = TOptional(TObject());
-        Scheme["PageWebStorageClearParams"] = TObject(w => new PageWebStorageClearParams(w),
-            ("kind", TEnum(["local", "session"])));
-        Scheme["PageWebStorageClearResult"] = TOptional(TObject());
+            ("name", TString),
+            ("value", TString),
+        ]);
+        Scheme["PageWebStorageSetItemResult"] = TOptional(TObject([]));
+        Scheme["PageWebStorageRemoveItemParams"] = TObject(w => new PageWebStorageRemoveItemParams(w), [
+            ("kind", TEnum(["local", "session"])),
+            ("name", TString),
+        ]);
+        Scheme["PageWebStorageRemoveItemResult"] = TOptional(TObject([]));
+        Scheme["PageWebStorageClearParams"] = TObject(w => new PageWebStorageClearParams(w), [
+            ("kind", TEnum(["local", "session"])),
+        ]);
+        Scheme["PageWebStorageClearResult"] = TOptional(TObject([]));
     }
 
     private static void RootScheme()
     {
-        Scheme["RootInitializer"] = TOptional(TObject(_ => new RootInitializer()));
-        Scheme["RootInitializeParams"] = TObject(w => new RootInitializeParams(w),
+        Scheme["RootInitializer"] = TOptional(TObject(_ => new RootInitializer(), []));
+        Scheme["RootInitializeParams"] = TObject(w => new RootInitializeParams(w), [
             ("sdkLanguage", TType("SDKLanguage")),
-            ("supportsLoneSurrogates", TOptional(TBoolean)));
-        Scheme["RootInitializeResult"] = TObject(w => new RootInitializeResult(w),
-            ("playwright", TChannel(["Playwright"])));
+        ], [
+            ("supportsLoneSurrogates", TBoolean),
+        ]);
+        Scheme["RootInitializeResult"] = TObject(w => new RootInitializeResult(w), [
+            ("playwright", TChannel(["Playwright"])),
+        ]);
     }
 
     private static void PlaywrightScheme()
     {
-        Scheme["PlaywrightInitializer"] = TObject(w => new PlaywrightInitializer(w),
+        Scheme["PlaywrightInitializer"] = TObject(w => new PlaywrightInitializer(w), [
             ("chromium", TChannel(["BrowserType"])),
             ("firefox", TChannel(["BrowserType"])),
             ("webkit", TChannel(["BrowserType"])),
             ("android", TChannel(["Android"])),
             ("electron", TChannel(["Electron"])),
-            ("utils", TOptional(TChannel(["LocalUtils"]))),
-            ("preLaunchedBrowser", TOptional(TChannel(["Browser"]))),
-            ("preConnectedAndroidDevice", TOptional(TChannel(["AndroidDevice"]))),
-            ("socksSupport", TOptional(TChannel(["SocksSupport"]))));
-        Scheme["PlaywrightNewRequestParams"] = TObject(_ => new PlaywrightNewRequestParams(),
-            ("baseURL", TOptional(TString)),
-            ("userAgent", TOptional(TString)),
-            ("ignoreHTTPSErrors", TOptional(TBoolean)),
-            ("extraHTTPHeaders", TOptional(TArray<NameValue>(TType("NameValue")))),
-            ("failOnStatusCode", TOptional(TBoolean)),
-            ("clientCertificates", TOptional(TArray<PlaywrightNewRequestParamsClientCertificates>(TObject(w => new PlaywrightNewRequestParamsClientCertificates(w),
+        ], [
+            ("utils", TChannel(["LocalUtils"])),
+            ("preLaunchedBrowser", TChannel(["Browser"])),
+            ("preConnectedAndroidDevice", TChannel(["AndroidDevice"])),
+            ("socksSupport", TChannel(["SocksSupport"])),
+        ]);
+        Scheme["PlaywrightNewRequestParams"] = TObject(_ => new PlaywrightNewRequestParams(), [], [
+            ("baseURL", TString),
+            ("userAgent", TString),
+            ("ignoreHTTPSErrors", TBoolean),
+            ("extraHTTPHeaders", TArray<NameValue>(TType("NameValue"))),
+            ("failOnStatusCode", TBoolean),
+            ("clientCertificates", TArray<PlaywrightNewRequestParamsClientCertificates>(TObject(w => new PlaywrightNewRequestParamsClientCertificates(w), [
                 ("origin", TString),
-                ("cert", TOptional(TBinary)),
-                ("key", TOptional(TBinary)),
-                ("passphrase", TOptional(TString)),
-                ("pfx", TOptional(TBinary)))))),
-            ("maxRedirects", TOptional(TInt)),
-            ("httpCredentials", TOptional(TArray<HttpCredentials>(TType("HttpCredentials")))),
-            ("proxy", TOptional(TObject(w => new PlaywrightNewRequestParamsProxy(w),
+            ], [
+                ("cert", TBinary),
+                ("key", TBinary),
+                ("passphrase", TString),
+                ("pfx", TBinary),
+            ]))),
+            ("maxRedirects", TInt),
+            ("httpCredentials", TArray<HttpCredentials>(TType("HttpCredentials"))),
+            ("proxy", TObject(w => new PlaywrightNewRequestParamsProxy(w), [
                 ("server", TString),
-                ("bypass", TOptional(TString)),
-                ("username", TOptional(TString)),
-                ("password", TOptional(TString))))),
-            ("storageState", TOptional(TObject(_ => new PlaywrightNewRequestParamsStorageState(),
-                ("cookies", TOptional(TArray<NetworkCookie>(TType("NetworkCookie")))),
-                ("origins", TOptional(TArray<SetOriginStorage>(TType("SetOriginStorage"))))))),
-            ("tracesDir", TOptional(TString)));
-        Scheme["PlaywrightNewRequestResult"] = TObject(w => new PlaywrightNewRequestResult(w),
-            ("request", TChannel(["APIRequestContext"])));
+            ], [
+                ("bypass", TString),
+                ("username", TString),
+                ("password", TString),
+            ])),
+            ("storageState", TObject(_ => new PlaywrightNewRequestParamsStorageState(), [], [
+                ("cookies", TArray<NetworkCookie>(TType("NetworkCookie"))),
+                ("origins", TArray<SetOriginStorage>(TType("SetOriginStorage"))),
+            ])),
+            ("tracesDir", TString),
+        ]);
+        Scheme["PlaywrightNewRequestResult"] = TObject(w => new PlaywrightNewRequestResult(w), [
+            ("request", TChannel(["APIRequestContext"])),
+        ]);
     }
 
     private static void DebugControllerScheme()
     {
-        Scheme["DebugControllerInitializer"] = TOptional(TObject(_ => new DebugControllerInitializer()));
-        Scheme["DebugControllerInspectRequestedEvent"] = TObject(w => new DebugControllerInspectRequestedEvent(w),
+        Scheme["DebugControllerInitializer"] = TOptional(TObject(_ => new DebugControllerInitializer(), []));
+        Scheme["DebugControllerInspectRequestedEvent"] = TObject(w => new DebugControllerInspectRequestedEvent(w), [
             ("selector", TString),
             ("locator", TString),
-            ("ariaSnapshot", TString));
-        Scheme["DebugControllerSetModeRequestedEvent"] = TObject(w => new DebugControllerSetModeRequestedEvent(w),
-            ("mode", TString));
-        Scheme["DebugControllerStateChangedEvent"] = TObject(w => new DebugControllerStateChangedEvent(w),
-            ("pageCount", TInt));
-        Scheme["DebugControllerSourceChangedEvent"] = TObject(w => new DebugControllerSourceChangedEvent(w),
+            ("ariaSnapshot", TString),
+        ]);
+        Scheme["DebugControllerSetModeRequestedEvent"] = TObject(w => new DebugControllerSetModeRequestedEvent(w), [
+            ("mode", TString),
+        ]);
+        Scheme["DebugControllerStateChangedEvent"] = TObject(w => new DebugControllerStateChangedEvent(w), [
+            ("pageCount", TInt),
+        ]);
+        Scheme["DebugControllerSourceChangedEvent"] = TObject(w => new DebugControllerSourceChangedEvent(w), [
             ("text", TString),
-            ("header", TOptional(TString)),
-            ("footer", TOptional(TString)),
-            ("actions", TOptional(TArray<string>(TString))));
-        Scheme["DebugControllerPausedEvent"] = TObject(w => new DebugControllerPausedEvent(w),
-            ("paused", TBoolean));
-        Scheme["DebugControllerInitializeParams"] = TObject(w => new DebugControllerInitializeParams(w),
+        ], [
+            ("header", TString),
+            ("footer", TString),
+            ("actions", TArray<string>(TString)),
+        ]);
+        Scheme["DebugControllerPausedEvent"] = TObject(w => new DebugControllerPausedEvent(w), [
+            ("paused", TBoolean),
+        ]);
+        Scheme["DebugControllerInitializeParams"] = TObject(w => new DebugControllerInitializeParams(w), [
             ("codegenId", TString),
-            ("sdkLanguage", TType("SDKLanguage")));
-        Scheme["DebugControllerInitializeResult"] = TOptional(TObject());
-        Scheme["DebugControllerSetReportStateChangedParams"] = TObject(w => new DebugControllerSetReportStateChangedParams(w),
-            ("enabled", TBoolean));
-        Scheme["DebugControllerSetReportStateChangedResult"] = TOptional(TObject());
-        Scheme["DebugControllerSetRecorderModeParams"] = TObject(w => new DebugControllerSetRecorderModeParams(w),
+            ("sdkLanguage", TType("SDKLanguage")),
+        ]);
+        Scheme["DebugControllerInitializeResult"] = TOptional(TObject([]));
+        Scheme["DebugControllerSetReportStateChangedParams"] = TObject(w => new DebugControllerSetReportStateChangedParams(w), [
+            ("enabled", TBoolean),
+        ]);
+        Scheme["DebugControllerSetReportStateChangedResult"] = TOptional(TObject([]));
+        Scheme["DebugControllerSetRecorderModeParams"] = TObject(w => new DebugControllerSetRecorderModeParams(w), [
             ("mode", TEnum(["inspecting", "recording", "none"])),
-            ("testIdAttributeName", TOptional(TString)),
-            ("generateAutoExpect", TOptional(TBoolean)));
-        Scheme["DebugControllerSetRecorderModeResult"] = TOptional(TObject());
-        Scheme["DebugControllerHighlightParams"] = TObject(_ => new DebugControllerHighlightParams(),
-            ("selector", TOptional(TString)),
-            ("ariaTemplate", TOptional(TString)));
-        Scheme["DebugControllerHighlightResult"] = TOptional(TObject());
-        Scheme["DebugControllerHideHighlightParams"] = TOptional(TObject(_ => new DebugControllerHideHighlightParams()));
-        Scheme["DebugControllerHideHighlightResult"] = TOptional(TObject());
-        Scheme["DebugControllerResumeParams"] = TOptional(TObject(_ => new DebugControllerResumeParams()));
-        Scheme["DebugControllerResumeResult"] = TOptional(TObject());
-        Scheme["DebugControllerKillParams"] = TOptional(TObject(_ => new DebugControllerKillParams()));
-        Scheme["DebugControllerKillResult"] = TOptional(TObject());
+        ], [
+            ("testIdAttributeName", TString),
+            ("generateAutoExpect", TBoolean),
+        ]);
+        Scheme["DebugControllerSetRecorderModeResult"] = TOptional(TObject([]));
+        Scheme["DebugControllerHighlightParams"] = TObject(_ => new DebugControllerHighlightParams(), [], [
+            ("selector", TString),
+            ("ariaTemplate", TString),
+        ]);
+        Scheme["DebugControllerHighlightResult"] = TOptional(TObject([]));
+        Scheme["DebugControllerHideHighlightParams"] = TOptional(TObject(_ => new DebugControllerHideHighlightParams(), []));
+        Scheme["DebugControllerHideHighlightResult"] = TOptional(TObject([]));
+        Scheme["DebugControllerResumeParams"] = TOptional(TObject(_ => new DebugControllerResumeParams(), []));
+        Scheme["DebugControllerResumeResult"] = TOptional(TObject([]));
+        Scheme["DebugControllerKillParams"] = TOptional(TObject(_ => new DebugControllerKillParams(), []));
+        Scheme["DebugControllerKillResult"] = TOptional(TObject([]));
     }
 
     private static void SocksSupportScheme()
     {
-        Scheme["SocksSupportInitializer"] = TOptional(TObject(_ => new SocksSupportInitializer()));
-        Scheme["SocksSupportSocksRequestedEvent"] = TObject(w => new SocksSupportSocksRequestedEvent(w),
+        Scheme["SocksSupportInitializer"] = TOptional(TObject(_ => new SocksSupportInitializer(), []));
+        Scheme["SocksSupportSocksRequestedEvent"] = TObject(w => new SocksSupportSocksRequestedEvent(w), [
             ("uid", TString),
             ("host", TString),
-            ("port", TInt));
-        Scheme["SocksSupportSocksDataEvent"] = TObject(w => new SocksSupportSocksDataEvent(w),
+            ("port", TInt),
+        ]);
+        Scheme["SocksSupportSocksDataEvent"] = TObject(w => new SocksSupportSocksDataEvent(w), [
             ("uid", TString),
-            ("data", TBinary));
-        Scheme["SocksSupportSocksClosedEvent"] = TObject(w => new SocksSupportSocksClosedEvent(w),
-            ("uid", TString));
-        Scheme["SocksSupportSocksConnectedParams"] = TObject(w => new SocksSupportSocksConnectedParams(w),
+            ("data", TBinary),
+        ]);
+        Scheme["SocksSupportSocksClosedEvent"] = TObject(w => new SocksSupportSocksClosedEvent(w), [
+            ("uid", TString),
+        ]);
+        Scheme["SocksSupportSocksConnectedParams"] = TObject(w => new SocksSupportSocksConnectedParams(w), [
             ("uid", TString),
             ("host", TString),
-            ("port", TInt));
-        Scheme["SocksSupportSocksConnectedResult"] = TOptional(TObject());
-        Scheme["SocksSupportSocksFailedParams"] = TObject(w => new SocksSupportSocksFailedParams(w),
+            ("port", TInt),
+        ]);
+        Scheme["SocksSupportSocksConnectedResult"] = TOptional(TObject([]));
+        Scheme["SocksSupportSocksFailedParams"] = TObject(w => new SocksSupportSocksFailedParams(w), [
             ("uid", TString),
-            ("errorCode", TString));
-        Scheme["SocksSupportSocksFailedResult"] = TOptional(TObject());
-        Scheme["SocksSupportSocksDataParams"] = TObject(w => new SocksSupportSocksDataParams(w),
+            ("errorCode", TString),
+        ]);
+        Scheme["SocksSupportSocksFailedResult"] = TOptional(TObject([]));
+        Scheme["SocksSupportSocksDataParams"] = TObject(w => new SocksSupportSocksDataParams(w), [
             ("uid", TString),
-            ("data", TBinary));
-        Scheme["SocksSupportSocksDataResult"] = TOptional(TObject());
-        Scheme["SocksSupportSocksErrorParams"] = TObject(w => new SocksSupportSocksErrorParams(w),
+            ("data", TBinary),
+        ]);
+        Scheme["SocksSupportSocksDataResult"] = TOptional(TObject([]));
+        Scheme["SocksSupportSocksErrorParams"] = TObject(w => new SocksSupportSocksErrorParams(w), [
             ("uid", TString),
-            ("error", TString));
-        Scheme["SocksSupportSocksErrorResult"] = TOptional(TObject());
-        Scheme["SocksSupportSocksEndParams"] = TObject(w => new SocksSupportSocksEndParams(w),
-            ("uid", TString));
-        Scheme["SocksSupportSocksEndResult"] = TOptional(TObject());
+            ("error", TString),
+        ]);
+        Scheme["SocksSupportSocksErrorResult"] = TOptional(TObject([]));
+        Scheme["SocksSupportSocksEndParams"] = TObject(w => new SocksSupportSocksEndParams(w), [
+            ("uid", TString),
+        ]);
+        Scheme["SocksSupportSocksEndResult"] = TOptional(TObject([]));
     }
 
     private static void JsonPipeScheme()
     {
-        Scheme["JsonPipeInitializer"] = TOptional(TObject(_ => new JsonPipeInitializer()));
-        Scheme["JsonPipeMessageEvent"] = TObject(_ => new JsonPipeMessageEvent(),
-            ("message", TAny));
-        Scheme["JsonPipeClosedEvent"] = TObject(_ => new JsonPipeClosedEvent(),
-            ("reason", TOptional(TString)));
-        Scheme["JsonPipeSendParams"] = TObject(_ => new JsonPipeSendParams(),
-            ("message", TAny));
-        Scheme["JsonPipeSendResult"] = TOptional(TObject());
-        Scheme["JsonPipeCloseParams"] = TOptional(TObject(_ => new JsonPipeCloseParams()));
-        Scheme["JsonPipeCloseResult"] = TOptional(TObject());
+        Scheme["JsonPipeInitializer"] = TOptional(TObject(_ => new JsonPipeInitializer(), []));
+        Scheme["JsonPipeMessageEvent"] = TObject(_ => new JsonPipeMessageEvent(), [
+            ("message", TAny),
+        ]);
+        Scheme["JsonPipeClosedEvent"] = TObject(_ => new JsonPipeClosedEvent(), [], [
+            ("reason", TString),
+        ]);
+        Scheme["JsonPipeSendParams"] = TObject(_ => new JsonPipeSendParams(), [
+            ("message", TAny),
+        ]);
+        Scheme["JsonPipeSendResult"] = TOptional(TObject([]));
+        Scheme["JsonPipeCloseParams"] = TOptional(TObject(_ => new JsonPipeCloseParams(), []));
+        Scheme["JsonPipeCloseResult"] = TOptional(TObject([]));
     }
 
     private static void CDPSessionScheme()
     {
-        Scheme["CDPSessionInitializer"] = TOptional(TObject(_ => new CDPSessionInitializer()));
-        Scheme["CDPSessionEventEvent"] = TObject(w => new CDPSessionEventEvent(w),
+        Scheme["CDPSessionInitializer"] = TOptional(TObject(_ => new CDPSessionInitializer(), []));
+        Scheme["CDPSessionEventEvent"] = TObject(w => new CDPSessionEventEvent(w), [
             ("method", TString),
-            ("params", TOptional(TAny)));
-        Scheme["CDPSessionCloseEvent"] = TOptional(TObject(_ => new CDPSessionCloseEvent()));
-        Scheme["CDPSessionSendParams"] = TObject(w => new CDPSessionSendParams(w),
+        ], [
+            ("params", TAny),
+        ]);
+        Scheme["CDPSessionCloseEvent"] = TOptional(TObject(_ => new CDPSessionCloseEvent(), []));
+        Scheme["CDPSessionSendParams"] = TObject(w => new CDPSessionSendParams(w), [
             ("method", TString),
-            ("params", TOptional(TAny)));
-        Scheme["CDPSessionSendResult"] = TObject(_ => new CDPSessionSendResult(),
-            ("result", TAny));
-        Scheme["CDPSessionDetachParams"] = TOptional(TObject(_ => new CDPSessionDetachParams()));
-        Scheme["CDPSessionDetachResult"] = TOptional(TObject());
+        ], [
+            ("params", TAny),
+        ]);
+        Scheme["CDPSessionSendResult"] = TObject(_ => new CDPSessionSendResult(), [
+            ("result", TAny),
+        ]);
+        Scheme["CDPSessionDetachParams"] = TOptional(TObject(_ => new CDPSessionDetachParams(), []));
+        Scheme["CDPSessionDetachResult"] = TOptional(TObject([]));
     }
 
     private static void BindingCallScheme()
     {
-        Scheme["BindingCallInitializer"] = TObject(w => new BindingCallInitializer(w),
+        Scheme["BindingCallInitializer"] = TObject(w => new BindingCallInitializer(w), [
             ("frame", TChannel(["Frame"])),
             ("name", TString),
-            ("args", TArray<SerializedValue>(TType("SerializedValue"))));
-        Scheme["BindingCallRejectParams"] = TObject(w => new BindingCallRejectParams(w),
-            ("error", TType("SerializedError")));
-        Scheme["BindingCallRejectResult"] = TOptional(TObject());
-        Scheme["BindingCallResolveParams"] = TObject(w => new BindingCallResolveParams(w),
-            ("result", TType("SerializedArgument")));
-        Scheme["BindingCallResolveResult"] = TOptional(TObject());
+            ("args", TArray<SerializedValue>(TType("SerializedValue"))),
+        ]);
+        Scheme["BindingCallRejectParams"] = TObject(w => new BindingCallRejectParams(w), [
+            ("error", TType("SerializedError")),
+        ]);
+        Scheme["BindingCallRejectResult"] = TOptional(TObject([]));
+        Scheme["BindingCallResolveParams"] = TObject(w => new BindingCallResolveParams(w), [
+            ("result", TType("SerializedArgument")),
+        ]);
+        Scheme["BindingCallResolveResult"] = TOptional(TObject([]));
     }
 
     private static void DebuggerScheme()
     {
-        Scheme["DebuggerInitializer"] = TOptional(TObject(_ => new DebuggerInitializer()));
-        Scheme["DebuggerPausedStateChangedEvent"] = TObject(_ => new DebuggerPausedStateChangedEvent(),
-            ("pausedDetails", TOptional(TObject(w => new DebuggerPausedStateChangedEventPausedDetails(w),
-                ("location", TObject(w => new DebuggerPausedStateChangedEventPausedDetailsLocation(w),
+        Scheme["DebuggerInitializer"] = TOptional(TObject(_ => new DebuggerInitializer(), []));
+        Scheme["DebuggerPausedStateChangedEvent"] = TObject(_ => new DebuggerPausedStateChangedEvent(), [], [
+            ("pausedDetails", TObject(w => new DebuggerPausedStateChangedEventPausedDetails(w), [
+                ("location", TObject(w => new DebuggerPausedStateChangedEventPausedDetailsLocation(w), [
                     ("file", TString),
-                    ("line", TOptional(TInt)),
-                    ("column", TOptional(TInt)))),
+                ], [
+                    ("line", TInt),
+                    ("column", TInt),
+                ])),
                 ("title", TString),
-                ("stack", TOptional(TString))))));
-        Scheme["DebuggerApiCallsUpdatedEvent"] = TObject(w => new DebuggerApiCallsUpdatedEvent(w),
-            ("apiCalls", TArray<DebuggerApiCallsUpdatedEventApiCalls>(TObject(w => new DebuggerApiCallsUpdatedEventApiCalls(w),
+            ], [
+                ("stack", TString),
+            ])),
+        ]);
+        Scheme["DebuggerApiCallsUpdatedEvent"] = TObject(w => new DebuggerApiCallsUpdatedEvent(w), [
+            ("apiCalls", TArray<DebuggerApiCallsUpdatedEventApiCalls>(TObject(w => new DebuggerApiCallsUpdatedEventApiCalls(w), [
                 ("id", TString),
                 ("title", TString),
-                ("location", TOptional(TObject(w => new DebuggerApiCallsUpdatedEventApiCallsLocation(w),
-                    ("file", TString),
-                    ("line", TOptional(TInt)),
-                    ("column", TOptional(TInt))))),
                 ("newLogEntries", TArray<string>(TString)),
-                ("actionPoint", TOptional(TType("Point"))),
                 ("status", TEnum(["running", "success", "error"])),
-                ("error", TOptional(TString))))));
-        Scheme["DebuggerRequestPauseParams"] = TOptional(TObject(_ => new DebuggerRequestPauseParams()));
-        Scheme["DebuggerRequestPauseResult"] = TOptional(TObject());
-        Scheme["DebuggerResumeParams"] = TOptional(TObject(_ => new DebuggerResumeParams()));
-        Scheme["DebuggerResumeResult"] = TOptional(TObject());
-        Scheme["DebuggerNextParams"] = TOptional(TObject(_ => new DebuggerNextParams()));
-        Scheme["DebuggerNextResult"] = TOptional(TObject());
-        Scheme["DebuggerRunToParams"] = TObject(w => new DebuggerRunToParams(w),
-            ("location", TObject(w => new DebuggerRunToParamsLocation(w),
+            ], [
+                ("location", TObject(w => new DebuggerApiCallsUpdatedEventApiCallsLocation(w), [
+                    ("file", TString),
+                ], [
+                    ("line", TInt),
+                    ("column", TInt),
+                ])),
+                ("actionPoint", TType("Point")),
+                ("error", TString),
+            ]))),
+        ]);
+        Scheme["DebuggerRequestPauseParams"] = TOptional(TObject(_ => new DebuggerRequestPauseParams(), []));
+        Scheme["DebuggerRequestPauseResult"] = TOptional(TObject([]));
+        Scheme["DebuggerResumeParams"] = TOptional(TObject(_ => new DebuggerResumeParams(), []));
+        Scheme["DebuggerResumeResult"] = TOptional(TObject([]));
+        Scheme["DebuggerNextParams"] = TOptional(TObject(_ => new DebuggerNextParams(), []));
+        Scheme["DebuggerNextResult"] = TOptional(TObject([]));
+        Scheme["DebuggerRunToParams"] = TObject(w => new DebuggerRunToParams(w), [
+            ("location", TObject(w => new DebuggerRunToParamsLocation(w), [
                 ("file", TString),
-                ("line", TOptional(TInt)),
-                ("column", TOptional(TInt)))));
-        Scheme["DebuggerRunToResult"] = TOptional(TObject());
-        Scheme["DebuggerEnableParams"] = TOptional(TObject(_ => new DebuggerEnableParams()));
-        Scheme["DebuggerEnableResult"] = TOptional(TObject());
+            ], [
+                ("line", TInt),
+                ("column", TInt),
+            ])),
+        ]);
+        Scheme["DebuggerRunToResult"] = TOptional(TObject([]));
+        Scheme["DebuggerEnableParams"] = TOptional(TObject(_ => new DebuggerEnableParams(), []));
+        Scheme["DebuggerEnableResult"] = TOptional(TObject([]));
     }
 
     private static void DialogScheme()
     {
-        Scheme["DialogInitializer"] = TObject(w => new DialogInitializer(w),
-            ("page", TOptional(TChannel(["Page"]))),
+        Scheme["DialogInitializer"] = TObject(w => new DialogInitializer(w), [
             ("type", TString),
             ("message", TString),
-            ("defaultValue", TString));
-        Scheme["DialogAcceptParams"] = TObject(_ => new DialogAcceptParams(),
-            ("promptText", TOptional(TString)));
-        Scheme["DialogAcceptResult"] = TOptional(TObject());
-        Scheme["DialogDismissParams"] = TOptional(TObject(_ => new DialogDismissParams()));
-        Scheme["DialogDismissResult"] = TOptional(TObject());
+            ("defaultValue", TString),
+        ], [
+            ("page", TChannel(["Page"])),
+        ]);
+        Scheme["DialogAcceptParams"] = TObject(_ => new DialogAcceptParams(), [], [
+            ("promptText", TString),
+        ]);
+        Scheme["DialogAcceptResult"] = TOptional(TObject([]));
+        Scheme["DialogDismissParams"] = TOptional(TObject(_ => new DialogDismissParams(), []));
+        Scheme["DialogDismissResult"] = TOptional(TObject([]));
     }
 
     private static void TracingScheme()
     {
-        Scheme["TracingInitializer"] = TOptional(TObject(_ => new TracingInitializer()));
-        Scheme["TracingTracingStartParams"] = TObject(_ => new TracingTracingStartParams(),
-            ("name", TOptional(TString)),
-            ("snapshotDom", TOptional(TBoolean)),
-            ("snapshotAria", TOptional(TBoolean)),
-            ("snapshotScreen", TOptional(TBoolean)),
-            ("screencast", TOptional(TBoolean)),
-            ("coverage", TOptional(TBoolean)),
-            ("live", TOptional(TBoolean)));
-        Scheme["TracingTracingStartResult"] = TOptional(TObject());
-        Scheme["TracingTracingStartChunkParams"] = TObject(_ => new TracingTracingStartChunkParams(),
-            ("name", TOptional(TString)),
-            ("title", TOptional(TString)));
-        Scheme["TracingTracingStartChunkResult"] = TObject(w => new TracingTracingStartChunkResult(w),
-            ("traceName", TString));
-        Scheme["TracingTracingGroupParams"] = TObject(w => new TracingTracingGroupParams(w),
+        Scheme["TracingInitializer"] = TOptional(TObject(_ => new TracingInitializer(), []));
+        Scheme["TracingTracingStartParams"] = TObject(_ => new TracingTracingStartParams(), [], [
             ("name", TString),
-            ("location", TOptional(TObject(w => new TracingTracingGroupParamsLocation(w),
+            ("snapshotDom", TBoolean),
+            ("snapshotAria", TBoolean),
+            ("snapshotScreen", TBoolean),
+            ("screencast", TBoolean),
+            ("coverage", TBoolean),
+            ("live", TBoolean),
+        ]);
+        Scheme["TracingTracingStartResult"] = TOptional(TObject([]));
+        Scheme["TracingTracingStartChunkParams"] = TObject(_ => new TracingTracingStartChunkParams(), [], [
+            ("name", TString),
+            ("title", TString),
+        ]);
+        Scheme["TracingTracingStartChunkResult"] = TObject(w => new TracingTracingStartChunkResult(w), [
+            ("traceName", TString),
+        ]);
+        Scheme["TracingTracingGroupParams"] = TObject(w => new TracingTracingGroupParams(w), [
+            ("name", TString),
+        ], [
+            ("location", TObject(w => new TracingTracingGroupParamsLocation(w), [
                 ("file", TString),
-                ("line", TOptional(TInt)),
-                ("column", TOptional(TInt))))));
-        Scheme["TracingTracingGroupResult"] = TOptional(TObject());
-        Scheme["TracingTracingGroupEndParams"] = TOptional(TObject(_ => new TracingTracingGroupEndParams()));
-        Scheme["TracingTracingGroupEndResult"] = TOptional(TObject());
-        Scheme["TracingTracingStopChunkParams"] = TObject(w => new TracingTracingStopChunkParams(w),
-            ("mode", TEnum(["archive", "discard", "entries"])));
-        Scheme["TracingTracingStopChunkResult"] = TObject(_ => new TracingTracingStopChunkResult(),
-            ("artifact", TOptional(TChannel(["Artifact"]))),
-            ("entries", TOptional(TArray<NameValue>(TType("NameValue")))));
-        Scheme["TracingTracingStopParams"] = TOptional(TObject(_ => new TracingTracingStopParams()));
-        Scheme["TracingTracingStopResult"] = TOptional(TObject());
-        Scheme["TracingHarStartParams"] = TObject(w => new TracingHarStartParams(w),
-            ("page", TOptional(TChannel(["Page"]))),
-            ("options", TType("RecordHarOptions")));
-        Scheme["TracingHarStartResult"] = TObject(w => new TracingHarStartResult(w),
-            ("harId", TString));
-        Scheme["TracingHarExportParams"] = TObject(w => new TracingHarExportParams(w),
-            ("harId", TOptional(TString)),
-            ("mode", TEnum(["archive", "entries"])));
-        Scheme["TracingHarExportResult"] = TObject(_ => new TracingHarExportResult(),
-            ("artifact", TOptional(TChannel(["Artifact"]))),
-            ("entries", TOptional(TArray<NameValue>(TType("NameValue")))));
+            ], [
+                ("line", TInt),
+                ("column", TInt),
+            ])),
+        ]);
+        Scheme["TracingTracingGroupResult"] = TOptional(TObject([]));
+        Scheme["TracingTracingGroupEndParams"] = TOptional(TObject(_ => new TracingTracingGroupEndParams(), []));
+        Scheme["TracingTracingGroupEndResult"] = TOptional(TObject([]));
+        Scheme["TracingTracingStopChunkParams"] = TObject(w => new TracingTracingStopChunkParams(w), [
+            ("mode", TEnum(["archive", "discard", "entries"])),
+        ]);
+        Scheme["TracingTracingStopChunkResult"] = TObject(_ => new TracingTracingStopChunkResult(), [], [
+            ("artifact", TChannel(["Artifact"])),
+            ("entries", TArray<NameValue>(TType("NameValue"))),
+        ]);
+        Scheme["TracingTracingStopParams"] = TOptional(TObject(_ => new TracingTracingStopParams(), []));
+        Scheme["TracingTracingStopResult"] = TOptional(TObject([]));
+        Scheme["TracingHarStartParams"] = TObject(w => new TracingHarStartParams(w), [
+            ("options", TType("RecordHarOptions")),
+        ], [
+            ("page", TChannel(["Page"])),
+        ]);
+        Scheme["TracingHarStartResult"] = TObject(w => new TracingHarStartResult(w), [
+            ("harId", TString),
+        ]);
+        Scheme["TracingHarExportParams"] = TObject(w => new TracingHarExportParams(w), [
+            ("mode", TEnum(["archive", "entries"])),
+        ], [
+            ("harId", TString),
+        ]);
+        Scheme["TracingHarExportResult"] = TObject(_ => new TracingHarExportResult(), [], [
+            ("artifact", TChannel(["Artifact"])),
+            ("entries", TArray<NameValue>(TType("NameValue"))),
+        ]);
     }
 
     private static void WorkerScheme()
     {
-        Scheme["WorkerInitializer"] = TObject(w => new WorkerInitializer(w),
-            ("url", TString));
-        Scheme["WorkerConsoleEvent"] = TObject(w => new WorkerConsoleEvent(w),
+        Scheme["WorkerInitializer"] = TObject(w => new WorkerInitializer(w), [
+            ("url", TString),
+        ]);
+        Scheme["WorkerConsoleEvent"] = TObject(w => new WorkerConsoleEvent(w), [
             ("type", TString),
             ("text", TString),
             ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
-            ("location", TObject(w => new ConsoleMessageLocation(w),
+            ("location", TObject(w => new ConsoleMessageLocation(w), [
                 ("url", TString),
                 ("lineNumber", TInt),
-                ("columnNumber", TInt))),
-            ("timestamp", TFloat));
-        Scheme["WorkerCloseEvent"] = TOptional(TObject(_ => new WorkerCloseEvent()));
-        Scheme["WorkerEvaluateExpressionParams"] = TObject(w => new WorkerEvaluateExpressionParams(w),
+                ("columnNumber", TInt),
+            ])),
+            ("timestamp", TFloat),
+        ]);
+        Scheme["WorkerCloseEvent"] = TOptional(TObject(_ => new WorkerCloseEvent(), []));
+        Scheme["WorkerEvaluateExpressionParams"] = TObject(w => new WorkerEvaluateExpressionParams(w), [
             ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["WorkerEvaluateExpressionResult"] = TObject(w => new WorkerEvaluateExpressionResult(w),
-            ("value", TType("SerializedValue")));
-        Scheme["WorkerEvaluateExpressionHandleParams"] = TObject(w => new WorkerEvaluateExpressionHandleParams(w),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["WorkerEvaluateExpressionResult"] = TObject(w => new WorkerEvaluateExpressionResult(w), [
+            ("value", TType("SerializedValue")),
+        ]);
+        Scheme["WorkerEvaluateExpressionHandleParams"] = TObject(w => new WorkerEvaluateExpressionHandleParams(w), [
             ("expression", TString),
-            ("isFunction", TOptional(TBoolean)),
-            ("arg", TType("SerializedArgument")));
-        Scheme["WorkerEvaluateExpressionHandleResult"] = TObject(w => new WorkerEvaluateExpressionHandleResult(w),
-            ("handle", TChannel(["ElementHandle", "JSHandle"])));
-        Scheme["WorkerUpdateSubscriptionParams"] = TObject(w => new WorkerUpdateSubscriptionParams(w),
+            ("arg", TType("SerializedArgument")),
+        ], [
+            ("isFunction", TBoolean),
+        ]);
+        Scheme["WorkerEvaluateExpressionHandleResult"] = TObject(w => new WorkerEvaluateExpressionHandleResult(w), [
+            ("handle", TChannel(["ElementHandle", "JSHandle"])),
+        ]);
+        Scheme["WorkerUpdateSubscriptionParams"] = TObject(w => new WorkerUpdateSubscriptionParams(w), [
             ("event", TEnum(["console"])),
-            ("enabled", TBoolean));
-        Scheme["WorkerUpdateSubscriptionResult"] = TOptional(TObject());
+            ("enabled", TBoolean),
+        ]);
+        Scheme["WorkerUpdateSubscriptionResult"] = TOptional(TObject([]));
     }
 }

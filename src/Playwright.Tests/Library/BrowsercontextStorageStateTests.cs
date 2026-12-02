@@ -138,6 +138,19 @@ public class BrowsercontextStorageStateTests : UpstreamBrowserTest
         var localStorage2 = await page.EvaluateAsync<object>("window.localStorage");
         ExpectToEqual(localStorage2, new { name2 = "value2" });
 
+        var disabledContext = await ContextFactory(new()
+        {
+            JavaScriptEnabled = false,
+            StorageState = await context.StorageStateAsync(),
+        });
+        var disabledPage = await disabledContext.NewPageAsync();
+        await disabledPage.RouteAsync("**/*", route => route.FulfillAsync(new()
+        {
+            Body = "<script>localStorage.clear()</script>",
+        }));
+        await disabledPage.GotoAsync("https://www.example.com");
+        ExpectToEqual(await disabledPage.EvaluateAsync<object>("window.localStorage"), new { name2 = "value2" });
+
         await context.CloseAsync();
     }
 

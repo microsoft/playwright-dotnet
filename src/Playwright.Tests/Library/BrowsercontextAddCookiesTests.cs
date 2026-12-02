@@ -164,7 +164,7 @@ public class BrowsercontextAddCookiesTests : UpstreamBrowserTest
             expires = -1,
             httpOnly = false,
             secure = false,
-            sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+            sameSite = "Lax",
         }, new
         {
             name = "same-site-strict",
@@ -174,7 +174,7 @@ public class BrowsercontextAddCookiesTests : UpstreamBrowserTest
             expires = -1,
             httpOnly = false,
             secure = false,
-            sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Strict",
+            sameSite = "Strict",
         }]));
     }
 
@@ -411,6 +411,18 @@ public class BrowsercontextAddCookiesTests : UpstreamBrowserTest
                 sameSite = DefaultSameSiteCookieValue,
             },
         });
+
+        await context.AddCookiesAsync(new[]
+        {
+            new Cookie
+            {
+                Url = Server.Prefix + "/foo/bar",
+                Name = "default-path",
+                Value = "test",
+            },
+        });
+        Assert.That((await context.CookiesAsync()).FirstOrDefault(cookie => cookie.Name == "default-path")?.Path, Is.EqualTo("/foo"));
+        Assert.That((await context.CookiesAsync(Server.Prefix + "/foo")).Select(cookie => cookie.Name).Order(StringComparer.Ordinal), Is.EqualTo(new[] { "default-path", "defaults" }));
     }
 
     [UpstreamTest("CO-033 should set a cookie with a path")]
@@ -441,7 +453,7 @@ public class BrowsercontextAddCookiesTests : UpstreamBrowserTest
                 expires = -1,
                 httpOnly = false,
                 secure = false,
-                sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+                sameSite = "Lax",
             },
         });
         Assert.That(await page.EvaluateAsync<string>("document.cookie"), Is.EqualTo("gridcookie=GRID"));
@@ -556,7 +568,7 @@ public class BrowsercontextAddCookiesTests : UpstreamBrowserTest
                 expires = -1,
                 httpOnly = false,
                 secure = true,
-                sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+                sameSite = "Lax",
             },
         });
     }

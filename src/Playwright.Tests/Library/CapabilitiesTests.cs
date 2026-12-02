@@ -24,6 +24,30 @@ namespace Microsoft.Playwright.Tests.Library;
 /// <summary>Port of tests/library/capabilities.spec.ts.</summary>
 public class CapabilitiesTests : UpstreamBrowserTest
 {
+    // it.use({
+    //   launchOptions: async ({ launchOptions, browserName }, use) => {
+    //     await use(browserName === 'firefox' ? {
+    //       ...launchOptions,
+    //       firefoxUserPrefs: {
+    //         ...launchOptions.firefoxUserPrefs,
+    //         // Test DOM fullscreen without requiring a window manager under Xvfb.
+    //         'full-screen-api.ignore-widgets': true,
+    //       },
+    //     } : launchOptions);
+    //   },
+    // });
+    public override BrowserTypeLaunchOptions LaunchOptions()
+    {
+        return BrowserName == "firefox" ? new(base.LaunchOptions())
+        {
+            FirefoxUserPrefs = new Dictionary<string, object>(base.LaunchOptions().FirefoxUserPrefs ?? [])
+            {
+                // Test DOM fullscreen without requiring a window manager under Xvfb.
+                ["full-screen-api.ignore-widgets"] = true,
+            },
+        } : base.LaunchOptions();
+    }
+
     [UpstreamTest("CA-001 SharedArrayBuffer should work @smoke")]
     public async Task SharedArrayBufferShouldWork()
     {
@@ -315,7 +339,6 @@ public class CapabilitiesTests : UpstreamBrowserTest
     public async Task RequestFullscreen()
     {
         var page = await PageFixture();
-        Info.Fixme(BrowserName == "firefox" && !Headless, "Error: Request for fullscreen was denied because requesting element is not in the currently focused tab");
         await page.GotoAsync(Server.EmptyPage);
         await page.EvaluateAsync(@"() => {
     const result = new Promise(resolve => document.addEventListener('fullscreenchange', resolve));
@@ -329,6 +352,21 @@ public class CapabilitiesTests : UpstreamBrowserTest
     return result;
   }");
         Assert.That(await page.EvaluateAsync<bool>("() => !!document.fullscreenElement"), Is.False);
+
+        Info.Fixme(BrowserName == "webkit" && Platform != "linux", "requestFullscreen() in a popup rejects with InvalidStateError on Windows and hangs the context teardown on macOS");
+        var (popup, _) = await PromiseAll(
+            page.WaitForPopupAsync(),
+            page.EvaluateAsync("url => window.open(url, 'popup', 'popup')", Server.EmptyPage));
+        await popup.WaitForLoadStateAsync();
+        await popup.EvaluateAsync(@"() => {
+    document.addEventListener('keydown', event => {
+      if (event.key === 'f')
+        document.documentElement.requestFullscreen().then(() => window['fullscreenResult'] = 'success', error => window['fullscreenResult'] = String(error));
+    });
+  }");
+        await popup.Keyboard.PressAsync("f");
+        await Expect(async () => Assert.That(await popup.EvaluateAsync<string>("() => window['fullscreenResult']"), Is.EqualTo("success"))).ToPassAsync();
+        Assert.That(await popup.EvaluateAsync<bool>("() => document.fullscreenElement === document.documentElement"), Is.True);
     }
 
     [UpstreamTest("CA-021 should send no Content-Length header for GET requests with a Content-Type")]

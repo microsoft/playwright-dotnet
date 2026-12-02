@@ -155,8 +155,6 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
     {
         var context = await ContextFixture();
         var page = await PageFixture();
-        Info.Fixme(BrowserName == "webkit" && Platform == "win32" && Channel != "webkit-wsl");
-
         Server.SetRoute("/empty.html", (req, res) =>
         {
             res.SetHeader("Set-Cookie", "name=value;SameSite=Strict");
@@ -173,8 +171,6 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
     {
         var context = await ContextFixture();
         var page = await PageFixture();
-        Info.Fixme(BrowserName == "webkit" && Platform == "win32" && Channel != "webkit-wsl");
-
         Server.SetRoute("/empty.html", (req, res) =>
         {
             res.SetHeader("Set-Cookie", "name=value;SameSite=Lax");
@@ -263,7 +259,7 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
             expires = -1,
             httpOnly = false,
             secure = true,
-            sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+            sameSite = "Lax",
         }, new
         {
             name = "doggo",
@@ -304,7 +300,7 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
                 expires = -1,
                 httpOnly = false,
                 secure = true,
-                sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+                sameSite = "Lax",
             },
         });
         ExpectToEqual(await context.CookiesAsync("https://sub.foo.com"), new[]
@@ -318,7 +314,7 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
                 expires = -1,
                 httpOnly = false,
                 secure = true,
-                sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+                sameSite = "Lax",
             },
         });
     }
@@ -399,7 +395,7 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
             expires = -1,
             httpOnly = false,
             secure = false,
-            sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+            sameSite = "Lax",
         }, new
         {
             name = "doggo",
@@ -409,7 +405,7 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
             expires = -1,
             httpOnly = false,
             secure = true,
-            sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+            sameSite = "Lax",
         }]));
         ExpectToEqual(await context.CookiesAsync("http://foo.com/"), new[]
         {
@@ -422,7 +418,7 @@ public class BrowsercontextCookiesTests : UpstreamBrowserTest
                 expires = -1,
                 httpOnly = false,
                 secure = false,
-                sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+                sameSite = "Lax",
             },
         });
     }

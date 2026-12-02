@@ -127,7 +127,7 @@ function _wrapAndEscape(node, maxColumns = 0) {
     return `<a href="${linkUrl}">${linkName}</a>`;
   });
   text = text.replace(/(?<!`)\[(.*?)\]/g, (match, link) => `<see cref="${link}"/>`);
-  text = text.replace(/`([^`]*)`/g, (match, code) => `<c>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</c>`);
+  text = text.replace(/`([^`]*)`/g, (match, code) => `<c>${code.replace(/[&]/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</c>`);
   text = text.replace(/ITimeoutError/, 'TimeoutException');
   text = text.replace(/IPlaywrightException/g, 'PlaywrightException');
   text = text.replace(/IPlaywrightAssertionException/g, 'PlaywrightAssertionException');

@@ -248,15 +248,16 @@ internal static partial class ValidatorPrimitives
     /// <summary>
     /// An object without a class: a dictionary on both sides of the wire.
     /// </summary>
-    public static Validator TObject(params (string Key, Validator Validator)[] s) => TObject<IProtocolObject>(null, s);
+    public static Validator TObject((string Key, Validator Validator)[] required, (string Key, Validator Validator)[]? optional = null) => TObject<IProtocolObject>(null, required, optional);
 
     /// <summary>
     /// An object with a class. On the way to the wire any protocol object passes, whatever its
     /// class, and so does a dictionary: as upstream, only the properties are checked.
     /// </summary>
-    public static Validator TObject<T>(Func<FromWire, T>? create, params (string Key, Validator Validator)[] s)
+    public static Validator TObject<T>(Func<FromWire, T>? create, (string Key, Validator Validator)[] required, (string Key, Validator Validator)[]? optional = null)
         where T : IProtocolObject
     {
+        optional ??= [];
         return (arg, path, context) =>
         {
             if (arg is JsonElement { ValueKind: JsonValueKind.Null })
@@ -267,9 +268,29 @@ internal static partial class ValidatorPrimitives
             {
                 IProtocolObject? result = create == null ? null : create(default);
                 var dictionary = result == null ? new Dictionary<string, object?>() : null;
-                foreach (var (key, v) in s)
+                foreach (var (key, v) in required)
                 {
                     object? value = v(element.TryGetProperty(key, out var property) ? property : null, PropertyPath(path, key), context);
+                    if (value == null)
+                    {
+                        continue;
+                    }
+                    if (result != null)
+                    {
+                        result[key] = value;
+                    }
+                    else
+                    {
+                        dictionary![key] = value;
+                    }
+                }
+                foreach (var (key, v) in optional)
+                {
+                    if (!element.TryGetProperty(key, out var fieldValue))
+                    {
+                        continue;
+                    }
+                    object? value = v(fieldValue, PropertyPath(path, key), context);
                     if (value == null)
                     {
                         continue;
@@ -293,10 +314,23 @@ internal static partial class ValidatorPrimitives
                 throw new ValidationException($"{path}: expected object, got {TypeOf(arg)}");
             }
             var wire = new Dictionary<string, object?>();
-            foreach (var (key, v) in s)
+            foreach (var (key, v) in required)
             {
                 object? property = protocolObject != null ? protocolObject[key] : (argDictionary!.TryGetValue(key, out object? found) ? found : null);
                 object? value = v(property, PropertyPath(path, key), context);
+                if (value != null)
+                {
+                    wire[key] = value;
+                }
+            }
+            foreach (var (key, v) in optional)
+            {
+                object? fieldValue = protocolObject != null ? protocolObject[key] : (argDictionary!.TryGetValue(key, out object? found) ? found : null);
+                if (IsUndefined(fieldValue))
+                {
+                    continue;
+                }
+                object? value = v(fieldValue, PropertyPath(path, key), context);
                 if (value != null)
                 {
                     wire[key] = value;

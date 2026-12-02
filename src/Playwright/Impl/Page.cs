@@ -736,7 +736,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public Task RemoveLocatorHandlerAsync(ILocator locator) => RunOnDispatcherAsync(async () =>
+    public Task RemoveLocatorHandlerAsync(ILocator locator) => WrapApiCallAsync(async () =>
     {
         // .NET: a dictionary can not be changed while it is enumerated, so this goes over a copy.
         foreach (var entry in _locatorHandlers.ToArray())

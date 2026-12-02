@@ -110,6 +110,112 @@ public class PageGotoTests : UpstreamPageTest
         Assert.That(error is Exception, Is.True);
     }
 
+    [UpstreamTest("NA-098 should work with redirect chain through visited sites")]
+    public async Task ShouldWorkWithRedirectChainThroughVisitedSites()
+    {
+        Info.Skip(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("INSIDE_DOCKER")), "docker does not support IPv6 by default");
+        Info.Skip(Channel == "webkit-wsl", "WebKit on WSL does not support IPv6: https://github.com/microsoft/WSL/issues/10803");
+
+        var thirdSite = $"http://[::1]:{Server.Port}";
+        Server.SetRedirect("/redirect1", Server.CrossProcessPrefix + "/redirect2");
+        Server.SetRedirect("/redirect2", Server.EmptyPage);
+        // WebKit reuses the processes of the previously visited sites for the redirects.
+        foreach (var site in new[] { Server.Prefix, Server.CrossProcessPrefix, thirdSite })
+        {
+            await (await Page.GotoAsync(site + "/empty.html")).FinishedAsync();
+        }
+
+        var response = await Page.GotoAsync(thirdSite + "/redirect1");
+        Assert.That(response.Status, Is.EqualTo(200));
+        Assert.That(Page.Url, Is.EqualTo(Server.EmptyPage));
+    }
+
+    [UpstreamTest("NA-099 should fail request of a canceled cross-process navigation")]
+    public async Task ShouldFailRequestOfACanceledCrossProcessNavigation()
+    {
+        Server.SetRoute("/hang.html", (req, res) => { });
+        await Page.GotoAsync(Server.EmptyPage);
+        var requestFailedPromise = Once<IRequest>(h => Page.RequestFailed += h, h => Page.RequestFailed -= h);
+        var error = Catch(() => Page.GotoAsync(Server.CrossProcessPrefix + "/hang.html"));
+        await Server.WaitForRequest("/hang.html");
+        await Page.GotoAsync(Server.Prefix + "/title.html");
+        Assert.That((await requestFailedPromise).Url, Is.EqualTo(Server.CrossProcessPrefix + "/hang.html"));
+        Assert.That(await error, Is.InstanceOf<Exception>());
+    }
+
+    private static async Task ExpectRedirectChain(IPage page, Func<Task<IResponse>> navigate, string[] urls)
+    {
+        var finished = new List<string>();
+        var failed = new List<string>();
+        page.RequestFinished += (_, request) => finished.Add(request.Url);
+        page.RequestFailed += (_, request) => failed.Add(request.Url);
+        var response = await navigate();
+        var chain = new List<IRequest>();
+        for (var request = response.Request; request != null; request = request.RedirectedFrom)
+        {
+            chain.Insert(0, request);
+        }
+        Assert.That(chain.Select(request => request.Url), Is.EqualTo(urls));
+        var statuses = await PromiseAll(chain.Select(async request => (await request.ResponseAsync()).Status));
+        Assert.That(statuses, Is.EqualTo(urls.Skip(1).Select(_ => 302).Append(200)));
+        await Expect(() => Assert.That(urls.Where(url => !finished.Contains(url)), Is.Empty)).ToPassAsync();
+        Assert.That(failed, Is.Empty);
+    }
+
+    [UpstreamTest("NA-100 should report cross-process redirect chain back to the initial site")]
+    public async Task ShouldReportCrossProcessRedirectChainBackToTheInitialSite()
+    {
+        Server.SetRedirect("/redirect1", Server.CrossProcessPrefix + "/redirect2");
+        Server.SetRedirect("/redirect2", Server.EmptyPage);
+        // WebKit reuses the process of the previously visited site for the redirect.
+        await (await Page.GotoAsync(Server.CrossProcessPrefix + "/empty.html")).FinishedAsync();
+        await (await Page.GotoAsync(Server.Prefix + "/title.html")).FinishedAsync();
+
+        await ExpectRedirectChain(Page, () => Page.GotoAsync(Server.Prefix + "/redirect1"), [
+            Server.Prefix + "/redirect1",
+            Server.CrossProcessPrefix + "/redirect2",
+            Server.EmptyPage,
+        ]);
+    }
+
+    [UpstreamTest("NA-101 should report cross-process redirect chain through visited sites${withRoute ? ' with route' : ''}")]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ShouldReportCrossProcessRedirectChainThroughVisitedSites(bool withRoute)
+    {
+        Info.Skip(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("INSIDE_DOCKER")), "docker does not support IPv6 by default");
+        Info.Skip(Channel == "webkit-wsl", "WebKit on WSL does not support IPv6: https://github.com/microsoft/WSL/issues/10803");
+
+        var thirdSite = $"http://[::1]:{Server.Port}";
+        Server.SetRedirect("/redirect1", Server.CrossProcessPrefix + "/redirect2");
+        Server.SetRedirect("/redirect2", Server.EmptyPage);
+        // WebKit reuses the processes of the previously visited sites for the redirects.
+        foreach (var site in new[] { Server.Prefix, Server.CrossProcessPrefix, thirdSite })
+        {
+            await (await Page.GotoAsync(site + "/empty.html")).FinishedAsync();
+        }
+
+        var routed = new List<string>();
+        if (withRoute)
+        {
+            await Page.RouteAsync("**/*", route =>
+            {
+                routed.Add(route.Request.Url);
+                IgnoreErrors(route.ContinueAsync());
+            });
+        }
+        await ExpectRedirectChain(Page, () => Page.GotoAsync(thirdSite + "/redirect1"), [
+            thirdSite + "/redirect1",
+            Server.CrossProcessPrefix + "/redirect2",
+            Server.EmptyPage,
+        ]);
+        // Redirects are not intercepted.
+        if (withRoute)
+        {
+            Assert.That(routed, Is.EqualTo(new[] { thirdSite + "/redirect1" }));
+        }
+    }
+
     [UpstreamTest("NA-008 should work with Cross-Origin-Opener-Policy")]
     public async Task ShouldWorkWithCrossOriginOpenerPolicy()
     {
@@ -1124,5 +1230,46 @@ public class PageGotoTests : UpstreamPageTest
         var url = $"http://admin:admin@{Loopback ?? "localhost"}:{Server.Port}/empty.html";
         await Page.GotoAsync(url);
         Assert.That(Page.Url, Is.EqualTo(url));
+    }
+
+    [UpstreamTest("NA-097 should navigate while a new service worker takes over")]
+    public async Task ShouldNavigateWhileANewServiceWorkerTakesOver()
+    {
+        Info.Fixme(BrowserName == "chromium", "https://issues.chromium.org/issues/589233823");
+
+        var version = 0;
+        Server.SetRoute("/sw.js", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/javascript");
+            res.End($@"
+      // version {++version}
+      let release;
+      self.addEventListener('install', () => self.skipWaiting());
+      self.addEventListener('fetch', event => event.respondWith(fetch(event.request)));
+      self.addEventListener('message', event => {{
+        if (event.data === 'hold') {{
+          event.waitUntil(new Promise(f => release = f));
+          return;
+        }}
+        // Block the worker, so that the navigation starts before the worker becomes idle.
+        const end = Date.now() + 500;
+        while (Date.now() < end) {{}}
+        release();
+      }});
+    ");
+        });
+
+        await Page.GotoAsync(Server.EmptyPage);
+        var registration = await Page.EvaluateHandleAsync(@"async () => {
+    await navigator.serviceWorker.register('/sw.js');
+    const registration = await navigator.serviceWorker.ready;
+    registration.active.postMessage('hold');
+    return registration;
+  }");
+        await registration.EvaluateAsync("r => r.update()");
+        await Page.WaitForFunctionAsync("r => r.waiting", registration);
+        await registration.EvaluateAsync("r => r.active.postMessage('release')");
+        await Page.GotoAsync(Server.Prefix + "/title.html");
+        await Expect(Page).ToHaveTitleAsync("Woof-Woof");
     }
 }

@@ -372,7 +372,7 @@ function c() {
         await navigation;
         var (error, _) = await PromiseAll(
             Once<string>(h => Page.PageError += h, h => Page.PageError -= h),
-            Page.EvaluateAsync("() => setTimeout(() => { throw new Error('genuine error'); }, 0)"));
+            Page.EvaluateAsync("() => window.builtins.setTimeout(() => { throw new Error('genuine error'); }, 0)"));
         // .NET: the first line of the page error, as above.
         Assert.That(error.Split('\n')[0], Is.EqualTo("Error: genuine error"));
         Assert.That(errors, Is.EqualTo(new[] { "Error: genuine error" }));

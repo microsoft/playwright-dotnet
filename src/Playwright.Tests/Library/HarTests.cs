@@ -70,8 +70,14 @@ public class HarTests : UpstreamBrowserTest
         await page.GotoAsync("data:text/html,<title>Hello</title>");
         // For data: load comes before domcontentloaded...
         await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+
+        var pageWithDialog = await page.Context.NewPageAsync();
+        var dialogPromise = Once<IDialog>(h => pageWithDialog.Dialog += h, h => pageWithDialog.Dialog -= h);
+        await pageWithDialog.GotoAsync("data:text/html,<body onload=\"alert(1)\">", new() { WaitUntil = WaitUntilState.Commit });
+        await dialogPromise;
+
         var log = await pageWithHar.GetLog();
-        Assert.That(log.GetProperty("pages").GetArrayLength(), Is.EqualTo(1));
+        Assert.That(log.GetProperty("pages").GetArrayLength(), Is.EqualTo(2));
         var pageEntry = log.GetProperty("pages")[0];
         Assert.That(pageEntry.GetProperty("id").GetString(), Is.Not.Empty);
         Assert.That(pageEntry.GetProperty("title").GetString(), Is.EqualTo("Hello"));

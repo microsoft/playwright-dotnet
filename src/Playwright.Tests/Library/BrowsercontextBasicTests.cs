@@ -221,6 +221,28 @@ public class BrowsercontextBasicTests : UpstreamBrowserTest
         Assert.That(error.Message, Does.Contain("\"isMobile\" option is not supported with null \"viewport\""));
     }
 
+    [UpstreamTest("BC-085 should not allow deviceScaleFactor with maximized viewport")]
+    public async Task ShouldNotAllowDeviceScaleFactorWithMaximizedViewport()
+    {
+        var error = await Catch(() => Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = ViewportSize.Maximized, DeviceScaleFactor = 1 }));
+        Assert.That(error.Message, Does.Contain("\"deviceScaleFactor\" option is not supported with \"maximized\" viewport"));
+    }
+
+    [UpstreamTest("BC-086 should not allow isMobile with maximized viewport")]
+    public async Task ShouldNotAllowIsMobileWithMaximizedViewport()
+    {
+        var error = await Catch(() => Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = ViewportSize.Maximized, IsMobile = true }));
+        Assert.That(error.Message, Does.Contain("\"isMobile\" option is not supported with \"maximized\" viewport"));
+    }
+
+    [UpstreamTest("BC-087 should not allow maximized viewport in headless mode")]
+    public async Task ShouldNotAllowMaximizedViewportInHeadlessMode()
+    {
+        Info.Skip(!Headless, "requires a headless browser");
+        var error = await Catch(() => Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = ViewportSize.Maximized }));
+        Assert.That(error.Message, Does.Contain("\"maximized\" viewport is not supported in headless mode"));
+    }
+
     [UpstreamTest("BC-011 close() should work for empty context")]
     public async Task CloseShouldWorkForEmptyContext()
     {

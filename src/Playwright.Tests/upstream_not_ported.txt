@@ -30,6 +30,7 @@ library/inspector/*                 Codegen and the Inspector run in the driver.
 TV-001..TV-003                      Tests the trace viewer, which runs in the driver.
 TV-005..TV-065                      Tests the trace viewer, which runs in the driver.
 TV-067..TV-122                      Tests the trace viewer, which runs in the driver.
+TV-139                              Tests the trace viewer, which runs in the driver.
 library/snapshot-renderer           The trace viewer runs in the driver.
 library/debug-controller            Internal protocol of the VS Code extension.
 
@@ -339,6 +340,7 @@ FE-085      Passes a function as the __testHookLookup option of get(), a DNS loo
 HA-006      dotnet: race: the response of /delayed-fetch can come before the test waits for it. Upstream blocks the event loop of Node.js with a busy loop, so that the client and the driver, which run in the test process, see the request late; in .NET the busy loop blocks neither the driver nor the dispatcher thread of the client.
 HA-066      The resourcesDir option of tracing.startHar() is not in the .NET API.
 HA-067      The resourcesDir option of tracing.startHar() is not in the .NET API.
+HA-115      Replaces response.internalBody() of the server with toImpl(context), which only the Node.js tests have.
 # library/har-websocket
 HA-105      dotnet: race: frameSent and frameReceived of the WebSocket can come before the test subscribes to them. The driver sends the 'webSocket' event and the four frames in a row, and the test waits for them one after the other.
 HA-112      Sets process.env.PLAYWRIGHT_HAR_NO_WEBSOCKET_FRAMES during the test for the driver, which runs in the test process upstream. The driver of .NET is another process, started before the test.

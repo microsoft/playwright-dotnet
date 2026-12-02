@@ -68,6 +68,10 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
         // Nothing sets the default launch options of the playwright object, the test runner
         // does upstream, so there is no "{ ...this._playwright._defaultLaunchOptions, ...options }".
         options = new BrowserTypeLaunchOptions(options!);
+        if (!string.IsNullOrEmpty(options.TracesDir))
+        {
+            options.TracesDir = Path.GetFullPath(options.TracesDir);
+        }
         var launchOptions = ToLaunchParams(options);
         var browser = Browser.From((await _channel.LaunchAsync(launchOptions, new TimeoutSettings().LaunchTimeout(options.Timeout)).ConfigureAwait(false)).Browser);
         browser.ConnectToBrowserType(this, options);
@@ -81,6 +85,10 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
         // options, see LaunchAsync(). The options of the selectors go into the params below,
         // see Selectors.WithSelectorOptions().
         options = new BrowserTypeLaunchPersistentContextOptions(options!);
+        if (!string.IsNullOrEmpty(options.TracesDir))
+        {
+            options.TracesDir = Path.GetFullPath(options.TracesDir);
+        }
         await _instrumentation.RunBeforeCreateBrowserContextAsync(options).ConfigureAwait(false);
 
         // .NET: an options class per method. prepareBrowserContextParams() takes the options of
@@ -216,7 +224,9 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
         browser.ConnectToBrowserType(this, new());
         if (result.DefaultContext != null)
         {
-            await _instrumentation.RunAfterCreateBrowserContextAsync(BrowserContext.From(result.DefaultContext)).ConfigureAwait(false);
+            var context = BrowserContext.From(result.DefaultContext);
+            await _playwright.Selectors.RegisterOnContextAsync(context).ConfigureAwait(false);
+            await _instrumentation.RunAfterCreateBrowserContextAsync(context).ConfigureAwait(false);
         }
         return browser;
     }

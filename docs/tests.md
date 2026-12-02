@@ -617,7 +617,8 @@ names, the options, the unions and the types. In a test:
   rather than guessing a name. A call that is `[Obsolete]` in .NET is ported as it is.
 - Options are the options object of the call: `{ waitUntil: 'load', timeout: 5000 }` is
   `new() { WaitUntil = WaitUntilState.Load, Timeout = 5000 }`. `viewport: null` is
-  `ViewportSize = ViewportSize.NoViewport`. A string that the API takes as an enum is the enum
+  `ViewportSize = ViewportSize.NoViewport`, and `viewport: 'maximized'` is
+  `ViewportSize = ViewportSize.Maximized`. A string that the API takes as an enum is the enum
   value.
 - Some members have another shape in .NET. A test has them so:
 
@@ -724,7 +725,8 @@ fails. A marked test does not run.
   the servers. It runs one test at a time, goes on to the next test after a pass, and is
   closed after a failure or a timeout; the contexts that a test leaves open in its browser are
   closed when the test ends. `DriverEnvironment.cs` makes every driver of the test process
-  start with `PWTEST_UNDER_TEST`, as upstream.
+  start with `PWTEST_UNDER_TEST`, as upstream. It also has `crashTestFixtures` of
+  `commonFixtures.ts`, for the whole test process.
 - A test that times out is not stopped: its code goes on in the background. It runs in an
   instance of the test class of its own, also on a retry, and its driver is closed, so its
   next call of Playwright throws and it can not touch the next test.
