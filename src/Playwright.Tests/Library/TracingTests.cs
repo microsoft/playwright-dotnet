@@ -47,6 +47,11 @@ public class TracingTests : UpstreamBrowserTest
         await page.Keyboard.InsertTextAsync("abc");
         await page.GotoAsync(Server.Prefix + "/input/fileupload.html");
         await page.Locator("input[type=\"file\"]").SetInputFilesAsync(Asset("file-to-upload.txt"));
+        var input = await page.QuerySelectorAsync("input[type=\"file\"]");
+        await input.SetInputFilesAsync(Asset("file-to-upload.txt"));
+        await page.AddLocatorHandlerAsync(page.Locator("dialog"), () => Task.CompletedTask);
+        await page.AddLocatorHandlerAsync(page.Locator("dialog"), () => Task.CompletedTask);
+        await page.RemoveLocatorHandlerAsync(page.Locator("dialog"));
         await page.WaitForTimeoutAsync(2000);  // Give it some time to produce screenshots.
         await page.CloseAsync();
         await context.Tracing.StopAsync(new() { Path = Info.OutputPath("trace.zip") });
@@ -63,6 +68,11 @@ public class TracingTests : UpstreamBrowserTest
             "Insert \"abc\"",
             $"Navigate {Server.Host}/input/fileupload.html",
             "Set input files locator('input[type=\"file\"]')",
+            "Query selector locator('input[type=\"file\"]')",
+            "Set input files",
+            "Register locator handler locator('dialog')",
+            "Register locator handler locator('dialog')",
+            "Unregister locator handler",
             "Wait for timeout",
             "Close page",
         }));
@@ -378,7 +388,8 @@ public class TracingTests : UpstreamBrowserTest
     public async Task ShouldRespectTracesDirAndName()
     {
         var tracesDir = Info.OutputPath("traces");
-        var browser = await BrowserType.LaunchAsync(new(LaunchOptions()) { TracesDir = tracesDir });
+        // A relative path resolves against the current directory.
+        var browser = await BrowserType.LaunchAsync(new(LaunchOptions()) { TracesDir = Path.GetRelativePath(Directory.GetCurrentDirectory(), tracesDir) });
         var context = await browser.NewContextAsync(ContextOptions());
         var page = await context.NewPageAsync();
 
@@ -516,19 +527,20 @@ public class TracingTests : UpstreamBrowserTest
         await page.GotoAsync(Server.EmptyPage);
         await page.SetContentAsync("<button>Click</button>");
         await page.ClickAsync("\"Click\"");
-        var path = Info.OutputPath("trace1.zip");
-        await context.Tracing.StopAsync(new() { Path = path });
+        var tracePath = Info.OutputPath("trace1.zip");
+        await context.Tracing.StopAsync(new() { Path = tracePath });
         {
-            var (_, resources, _, _, _) = await ParseTraceRaw(path);
+            var (_, resources, _, _, _) = await ParseTraceRaw(tracePath);
             var names = resources.Keys.ToArray();
             Assert.That(names.Count(n => n.EndsWith(".html", StringComparison.Ordinal)), Is.EqualTo(1));
         }
 
         await context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true, Sources = true });
-        await context.Tracing.StopAsync(new() { Path = path });
+        // A relative path resolves against the current directory.
+        await context.Tracing.StopAsync(new() { Path = Path.GetRelativePath(Directory.GetCurrentDirectory(), tracePath) });
 
         {
-            var (_, resources, _, _, _) = await ParseTraceRaw(path);
+            var (_, resources, _, _, _) = await ParseTraceRaw(tracePath);
             var names = resources.Keys.ToArray();
             Assert.That(names.Count(n => n.EndsWith(".html", StringComparison.Ordinal)), Is.EqualTo(0));
         }

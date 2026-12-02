@@ -38,5 +38,14 @@ public class DriverEnvironment
     {
         Environment.SetEnvironmentVariable("PWTEST_UNDER_TEST", "1");
         Environment.SetEnvironmentVariable("PWTEST_SERVER_REGISTRY", Env.ServerRegistry);
+        // .NET: crashTestFixtures of tests/config/commonFixtures.ts, a worker fixture of the crash tests
+        // upstream. A worker here can have its driver before a class of tests starts, so the whole
+        // test process sets the filter.
+        if (Env.Platform == "linux")
+        {
+            // Large renderer core dumps delay crash events. Piped core handlers ignore RLIMIT_CORE.
+            // This filter is inherited by child processes and leaves the browser sandbox enabled.
+            File.WriteAllText("/proc/self/coredump_filter", "0");
+        }
     }
 }

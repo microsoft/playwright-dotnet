@@ -52,7 +52,6 @@ public class PageEventCrashTests : UpstreamPageTest
         Info.Slow(Platform == "linux" && (BrowserName == "webkit"), "WebKit/Linux tests are consistently slower on some Linux environments. Most likely WebContent process is not getting terminated properly and is causing the slowdown.");
         Info.Skip(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")) && Platform == "linux" && BrowserName == "webkit", "crash event takes about a minute to arrive and often exceeds the test timeout");
         Info.Skip(Channel == "webkit-wsl", "WebKit on WSL is even slower than above ^^ - skipping for now");
-        Info.Skip(BrowserName == "chromium" && HostPlatform.StartsWith("ubuntu24.04", StringComparison.Ordinal), "never dispatches the crash event");
         // .NET: the crash fixture needs toImpl(page) in Firefox and WebKit, which only the Node.js tests have.
         Info.Skip(BrowserName != "chromium", "the crash fixture needs toImpl(page)");
     }

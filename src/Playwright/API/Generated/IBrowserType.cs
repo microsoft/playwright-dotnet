@@ -125,8 +125,30 @@ public partial interface IBrowserType
     /// <param name="endpointURL">
     /// A CDP websocket endpoint or http url to connect to. For example <c>http://localhost:9222/</c>
     /// or <c>ws://127.0.0.1:9222/devtools/browser/387adf4c-243f-4051-a181-46798f4a46f4</c>.
-    /// Alternatively, a browser channel name such as <c>chrome</c> or <c>msedge</c> to
-    /// connect to a browser with remote debugging enabled in its default user data directory.
+    /// Alternatively, a URL that tells which running browser to connect to:
+    /// <list type="bullet">
+    /// <item><description>
+    /// <c>remote-debugging://&lt;channel&gt;</c> - a browser with remote debugging enabled,
+    /// for example <c>remote-debugging://msedge</c>. The optional <c>userDataDir</c> parameter
+    /// is the user data directory of the browser, when it is not the default one: <c>remote-debugging://chrome?userDataDir=/path/to/data</c>.
+    /// A bare channel name such as <c>chrome</c> is the same as <c>remote-debugging://chrome</c>.
+    /// </description></item>
+    /// <item><description>
+    /// <c>extension://&lt;channel&gt;/&lt;profile directory&gt;</c> - the tabs of a browser
+    /// profile, through the <a href="https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm">Playwright
+    /// Extension</a>, for example <c>extension://chrome/Profile 1</c>. Playwright opens
+    /// the connect page of the extension in that profile, and the user selects the tabs
+    /// to share. Without the profile directory, Playwright uses the <c>Default</c> profile.
+    /// The optional parameters are <c>userDataDir</c>, the user data directory of the browser
+    /// when it is not the default one, and <c>executablePath</c>, the path to the browser
+    /// executable when it is not at the standard location: <c>extension://chromium?executablePath=/path/to/chrome&amp;userDataDir=/path/to/data</c>.
+    /// Pass the other options of this connection in <see cref="IBrowserType.ConnectOverCDPAsync"/>.
+    /// </description></item>
+    /// </list>
+    /// The values of <c>userDataDir</c> and <c>executablePath</c> must be URL-encoded,
+    /// for example with <c>encodeURIComponent</c> or <c>URLSearchParams</c>. The channel
+    /// is a browser channel name such as <c>chrome</c>, <c>chrome-beta</c> or <c>msedge</c>.
+    /// The default user data directory of the channel is where the browser keeps its data.
     /// On Linux, Playwright uses <c>CHROME_USER_DATA_DIR</c> when set. Otherwise, it uses
     /// <c>CHROME_CONFIG_HOME</c>, then <c>XDG_CONFIG_HOME</c>, then <c>~/.config</c> to
     /// locate that directory.

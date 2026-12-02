@@ -352,7 +352,7 @@ public partial interface IFrameLocator
     /// <para>**Usage**</para>
     /// <para>Consider the following DOM structure.</para>
     /// <para>You can check the issues count after locating it by the title text:</para>
-    /// <code>await Expect(Page.GetByTitle("Issues count")).toHaveText("25 issues");</code>
+    /// <code>await Expect(Page.GetByTitle("Issues count")).ToHaveTextAsync("25 issues");</code>
     /// </summary>
     /// <param name="text">Text to locate the element for.</param>
     /// <param name="options">Call options</param>
@@ -363,7 +363,7 @@ public partial interface IFrameLocator
     /// <para>**Usage**</para>
     /// <para>Consider the following DOM structure.</para>
     /// <para>You can check the issues count after locating it by the title text:</para>
-    /// <code>await Expect(Page.GetByTitle("Issues count")).toHaveText("25 issues");</code>
+    /// <code>await Expect(Page.GetByTitle("Issues count")).ToHaveTextAsync("25 issues");</code>
     /// </summary>
     /// <param name="text">Text to locate the element for.</param>
     /// <param name="options">Call options</param>

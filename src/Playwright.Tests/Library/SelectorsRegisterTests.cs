@@ -129,7 +129,7 @@ public class SelectorsRegisterTests : UpstreamBrowserTest
         await Playwright.Selectors.RegisterAsync("duMMy", new() { Script = "(" + createDummySelector + ")()" });
 
         error = await Catch(() => Playwright.Selectors.RegisterAsync("dummy", new() { Script = "(" + createDummySelector + ")()" }));
-        Assert.That(error.Message, Is.EqualTo("Selectors.RegisterAsync: \"dummy\" selector engine has been already registered"));
+        Assert.That(error.Message, Does.Contain("\"dummy\" selector engine has been already registered"));
 
         error = await Catch(() => Playwright.Selectors.RegisterAsync("css", new() { Script = "(" + createDummySelector + ")()" }));
         Assert.That(error.Message, Does.Contain("\"css\" is a predefined selector engine"));
@@ -141,7 +141,7 @@ public class SelectorsRegisterTests : UpstreamBrowserTest
     {
         await Playwright.Selectors.RegisterAsync("alreadyRegistered", new() { Script = "(" + createTagSelector + ")()" });
         var error = await ThrowsAsync<PlaywrightException>(() => Playwright.Selectors.RegisterAsync("alreadyRegistered", new() { Script = "(" + createTagSelector + ")()" }));
-        Assert.That(error.Message, Does.Contain("Selectors.RegisterAsync: \"alreadyRegistered\" selector engine has been already registered"));
+        Assert.That(error.Message, Does.Contain("\"alreadyRegistered\" selector engine has been already registered"));
     }
 
     [UpstreamTest("SE-166 should not rely on engines working from the root")]

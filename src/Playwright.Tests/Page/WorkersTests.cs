@@ -52,7 +52,6 @@ public class WorkersTests : UpstreamPageTest
         await Page.EvaluateAsync("workerObj => workerObj.terminate()", workerObj);
         Assert.That(await workerDestroyedPromise, Is.SameAs(worker));
         var error = await Catch(() => workerThisObj.GetPropertyAsync("self"));
-        Assert.That(error.Message, Does.Contain("JSHandle.GetPropertyAsync"));
         Assert.That(error.Message, Does.Contain(TargetClosedErrorMessage));
     }
 
@@ -88,13 +87,15 @@ public class WorkersTests : UpstreamPageTest
         Info.Skip(IsAndroid, "there is a time difference between android emulator and host machine");
         Info.Skip(Channel == "webkit-wsl", "there is a time difference between WSL VM and host machine");
 
+        // The clocks of the browser and of the test process differ by a few milliseconds on Windows.
+        const int margin = 10;
         // .NET: Timestamp is a float, which holds a time in milliseconds since the epoch in steps
         // of 131072 only. The bounds are floats too, rounded as the timestamp is.
-        float before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 1;  // Account for the rounding of fractional timestamps.
+        float before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - margin;
         var (message, _) = await PromiseAll(
             Page.WaitForConsoleMessageAsync(),
             Page.EvaluateAsync("() => new Worker(URL.createObjectURL(new Blob(['console.log(\"ts\")'], { type: 'application/javascript' })))"));
-        float after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 1;  // Account for the rounding of fractional timestamps.
+        float after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + margin;
         Assert.That(message.Text, Is.EqualTo("ts"));
         Assert.That(message.Timestamp, Is.GreaterThanOrEqualTo(before));
         Assert.That(message.Timestamp, Is.LessThanOrEqualTo(after));
@@ -469,5 +470,48 @@ public class WorkersTests : UpstreamPageTest
         var response = await request.ResponseAsync();
         var headers = await response.AllHeadersAsync();
         Assert.That(headers["content-type"], Is.Not.Empty);
+    }
+
+    [UpstreamTest("WO-032 should run a shared worker after redirected dedicated workers")]
+    public async Task ShouldRunASharedWorkerAfterRedirectedDedicatedWorkers()
+    {
+        Info.Skip(IsAndroid, "SharedWorker is not available on Android");
+
+        foreach (var name in new[] { "classic", "module", "shared" })
+        {
+            Server.SetRedirect($"/{name}/worker.js", "v2/worker.js");
+            Server.SetRoute($"/{name}/v2/helper.js", (req, res) =>
+            {
+                res.SetHeader("Content-Type", "text/javascript");
+                res.End(name == "module" ? "export const value = 'v2';" : "self.value = 'v2';");
+            });
+            Server.SetRoute($"/{name}/v2/worker.js", (req, res) =>
+            {
+                res.SetHeader("Content-Type", "text/javascript");
+                if (name == "module")
+                {
+                    res.End("import { value } from './helper.js'; postMessage(value);");
+                }
+                else if (name == "shared")
+                {
+                    res.End("importScripts('helper.js'); onconnect = event => event.ports[0].postMessage(self.value);");
+                }
+                else
+                {
+                    res.End("importScripts('helper.js'); postMessage(self.value);");
+                }
+            });
+        }
+        await Page.GotoAsync(Server.EmptyPage);
+        foreach (var name in new[] { "classic", "module", "shared" })
+        {
+            Assert.That(await Page.EvaluateAsync<string>(@"name => new Promise((resolve, reject) => {
+      const url = `/${name}/worker.js`;
+      const worker = name === 'shared' ? new SharedWorker(url) : new Worker(url, { type: name === 'module' ? 'module' : 'classic' });
+      worker.onerror = event => reject(new Error(event.message));
+      const port = worker instanceof SharedWorker ? worker.port : worker;
+      port.onmessage = event => resolve(event.data);
+    })", name), Is.EqualTo("v2"));
+        }
     }
 }

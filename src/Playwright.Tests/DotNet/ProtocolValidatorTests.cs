@@ -178,7 +178,7 @@ public class ProtocolValidatorTests
         Fill(launchPersistentContext);
         const string Options = "\"viewport\":{\"width\":800,\"height\":600},\"extraHTTPHeaders\":[{\"name\":\"foo\",\"value\":\"bar\"}],\"colorScheme\":\"dark\"";
         Assert.That(JsonSerializer.Serialize(FindValidator("Browser", "newContext", "Params")(newContext, string.Empty, ToWire)), Is.EqualTo("{" + Options + "}"));
-        Assert.That(JsonSerializer.Serialize(FindValidator("BrowserType", "launchPersistentContext", "Params")(launchPersistentContext, string.Empty, ToWire)), Is.EqualTo("{" + Options + ",\"userDataDir\":\"dir\"}"));
+        Assert.That(JsonSerializer.Serialize(FindValidator("BrowserType", "launchPersistentContext", "Params")(launchPersistentContext, string.Empty, ToWire)), Is.EqualTo("{\"userDataDir\":\"dir\"," + Options + "}"));
     }
 
     [DotNetTest]

@@ -514,24 +514,33 @@ public class PageRequestFulfillTests : UpstreamPageTest
     public async Task ShouldFulfillJson()
     {
         await Page.GotoAsync(Server.EmptyPage);
-        await Page.RouteAsync("**/data.json", route =>
+        var cases = new (RouteFulfillOptions options, string contentType)[]
         {
-            IgnoreErrors(route.FulfillAsync(new()
+            (new() { Json = new { bar = "baz" } }, "application/json"),
+            (new() { Json = 1 }, "application/json"),
+            // .NET: "json: null" is a JsonElement of the kind Null. A C# null is an option that is not set.
+            (new() { Json = JsonSerializer.SerializeToElement<object>(null) }, "application/json"),
+            (new() { Json = false }, "application/json"),
+            (new() { Json = 0 }, "application/json"),
+            (new() { Json = "" }, "application/json"),
+            (new() { Json = new { bar = "baz" }, Headers = new Dictionary<string, string> { ["content-type"] = "application/problem+json" } }, "application/problem+json"),
+            (new() { Json = new { bar = "baz" }, Headers = new Dictionary<string, string> { ["Content-Type"] = "application/problem+json" } }, "application/problem+json"),
+            (new() { Json = new { bar = "baz" }, Headers = new Dictionary<string, string> { ["Content-Type"] = "application/problem+json" }, ContentType = "text/plain" }, "text/plain"),
+        };
+        foreach (var (options, contentType) in cases)
+        {
+            await Page.RouteAsync("**/data.json", route => route.FulfillAsync(new(options)
             {
                 Status = 201,
-                Headers = new Dictionary<string, string>
-                {
-                    ["foo"] = "bar",
-                },
-                Json = new { bar = "baz" },
-            }));
-        });
-        var (response, body) = await PromiseAll(
-            Page.WaitForResponseAsync("**/*"),
-            Page.EvaluateAsync<string>("() => fetch('./data.json').then(r => r.text())"));
-        Assert.That(response.Status, Is.EqualTo(201));
-        Assert.That(response.Headers["content-type"], Is.EqualTo("application/json"));
-        Assert.That(body, Is.EqualTo(JsonSerializer.Serialize(new { bar = "baz" })));
+                Headers = new Dictionary<string, string>([new("foo", "bar"), .. options.Headers ?? []]),
+            }), new() { Times = 1 });
+            var (response, body) = await PromiseAll(
+                Page.WaitForResponseAsync("**/data.json"),
+                Page.EvaluateAsync<string>("() => fetch('./data.json').then(r => r.text())"));
+            Assert.That(response.Status, Is.EqualTo(201));
+            Assert.That(response.Headers["content-type"], Is.EqualTo(contentType), JsonStringify(options));
+            Assert.That(body, Is.EqualTo(JsonStringify(options.Json)));
+        }
     }
 
     [UpstreamTest("RO-117 should fulfill with gzip and readback")]

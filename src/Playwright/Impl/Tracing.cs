@@ -24,6 +24,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
@@ -178,6 +179,7 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
 
     internal async Task<string> RecordIntoHARAsync(string har, Page? page, RecordIntoHAROptions? options = null)
     {
+        har = Path.GetFullPath(har);
         bool isZip = har.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
         var result = await _channel.HarStartAsync(
             new()
@@ -311,6 +313,7 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
             throw new PlaywrightException("Cannot save trace in thin clients");
         }
 
+        filePath = Path.GetFullPath(filePath!);
         bool isLocal = !_connection.IsRemote();
 
         if (isLocal)

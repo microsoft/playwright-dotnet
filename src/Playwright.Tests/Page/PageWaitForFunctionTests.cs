@@ -63,7 +63,8 @@ public class PageWaitForFunctionTests : UpstreamPageTest
     }
     return window.builtins.Date.now() - window['__startTime'];
   }", new { }, new() { PollingInterval = polling });
-        Assert.That(await timeDelta.JsonValueAsync<double>(), Is.Not.LessThan(polling));
+        // Firefox timers sometimes fire one millisecond early.
+        Assert.That(await timeDelta.JsonValueAsync<double>(), Is.Not.LessThan(polling - 1));
     }
 
     [UpstreamTest("WA-005 should avoid side effects after timeout")]

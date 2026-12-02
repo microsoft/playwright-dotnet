@@ -574,10 +574,12 @@ internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitial
         {
             headers["content-type"] = options!.ContentType!;
         }
-        // .NET: any value that is not null, where upstream leaves out 0, false and "".
         else if (options?.Json != null)
         {
-            headers["content-type"] = "application/json";
+            if (!headers.ContainsKey("content-type"))
+            {
+                headers["content-type"] = "application/json";
+            }
         }
         else if (!string.IsNullOrEmpty(options?.Path))
         {

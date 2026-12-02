@@ -1110,6 +1110,18 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
         // .NET: expect(error.message).toContain('client version: v' + getPlaywrightVersion(true)); getPlaywrightVersion() is a function of the Node.js package (coreBundle), .NET has no API for it.
     }
 
+    [UpstreamTest("BT-105 run-server should exit when stdin closes")]
+    public async Task RunServerShouldExitWhenStdinCloses()
+    {
+        var server = ChildProcess(new()
+        {
+            Command = [NodeProcess.ExecPath, NodeProcess.CliPath, "run-server", "--port=0"],
+        });
+        await server.WaitForOutput("Listening on ");
+        server.Process.StandardInput.Close();
+        Assert.That(await server.Exited, Is.EqualTo(new ProcessExit(0, null)));
+    }
+
     [UpstreamTest("BT-094 should filter local paths from unsafe launch options")]
     public async Task ShouldFilterLocalPathsFromUnsafeLaunchOptions()
     {

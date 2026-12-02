@@ -17,6 +17,7 @@
 
 using System.Text.RegularExpressions;
 using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Assertions;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.Page;
@@ -145,6 +146,35 @@ public class FrameHierarchyTests : UpstreamPageTest
         Assert.That(attachedFrames.Count, Is.EqualTo(0));
         Assert.That(detachedFrames.Count, Is.EqualTo(4));
         Assert.That(navigatedFrames.Count, Is.EqualTo(1));
+
+        foreach (var (path, next) in new[] { ("/redirect1.html", "/redirect2.html"), ("/redirect2.html", "/empty.html") })
+        {
+            Server.SetRoute(path, (req, res) =>
+            {
+                res.WriteHead(200, new() { ["Content-Type"] = "text/html" });
+                res.End($@"
+        <script>
+          addEventListener('message', () => location.href = {JsonStringify(Server.Prefix + next)}, {{ once: true }});
+        </script>
+        <iframe src=""{Server.CrossProcessPrefix}/navigating-child.html""></iframe>
+      ");
+            });
+        }
+        Server.SetRoute("/navigating-child.html", (req, res) =>
+        {
+            res.WriteHead(200, new() { ["Content-Type"] = "text/html" });
+            res.End(@"
+      <iframe src=""/frames/frame.html""></iframe>
+      <script>
+        parent.postMessage('redirect', '*');
+        location.href = '/frames/two-frames.html';
+      </script>
+    ");
+        });
+        await Page.GotoAsync(Server.Prefix + "/redirect1.html", new() { WaitUntil = WaitUntilState.Commit });
+        await Page.WaitForURLAsync(Server.EmptyPage);
+        Assert.That(Page.Frames, Is.EqualTo(new[] { Page.MainFrame }));
+        await Expect(Page.Locator("iframe")).ToHaveCountAsync(0);
     }
 
     [UpstreamTest("FR-030 should support framesets")]

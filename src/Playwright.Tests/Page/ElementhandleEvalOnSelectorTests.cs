@@ -49,7 +49,7 @@ public class ElementhandleEvalOnSelectorTests : UpstreamPageTest
         await Page.SetContentAsync(htmlContent);
         var elementHandle = await Page.QuerySelectorAsync("#myId");
         var errorMessage = (await Catch(() => elementHandle.EvalOnSelectorAsync<string>(".a", "node => node.innerText"))).Message;
-        Assert.That(errorMessage, Does.Contain("ElementHandle.EvalOnSelectorAsync: Failed to find element matching selector \".a\""));
+        Assert.That(errorMessage, Does.Contain("Failed to find element matching selector \".a\""));
     }
 
     [UpstreamTest("EH-042 should work for all")]

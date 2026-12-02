@@ -19,15 +19,18 @@ using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.Library;
 
-/// <summary>Port of tests/library/headful.spec.ts.</summary>
-public class HeadfulTests : UpstreamBrowserTest
+public abstract class HeadfulTestsBase : UpstreamBrowserTest
 {
     [SetUp]
     public void Skip() => Info.Skip(Headless, "avoid popping windows in headless mode");
 
     [SetUp]
     public void Skip2() => Info.Skip(Channel == "chromium-headless-shell", "shell is never headed");
+}
 
+/// <summary>Port of tests/library/headful.spec.ts.</summary>
+public class HeadfulTests : HeadfulTestsBase
+{
     [UpstreamTest("HE-001 should have default url when launching browser @smoke")]
     public async Task ShouldHaveDefaultUrlWhenLaunchingBrowser()
     {
@@ -245,6 +248,91 @@ public class HeadfulTests : UpstreamBrowserTest
         await popup.WaitForLoadStateAsync();
         await popup.WaitForFunctionAsync("() => window.outerWidth === 500 && window.outerHeight === 450");
         await context.CloseAsync();
+    }
+
+    public class MaximizedViewport : HeadfulTestsBase
+    {
+        [SetUp]
+        public void Skip3() => Info.Skip(IsBidi, "maximized viewport is not supported by BiDi");
+
+        private static readonly bool noWindowManager = Environment.GetEnvironmentVariable("PWTEST_NO_WINDOW_MANAGER") == "1";
+
+        private static async Task<bool> WindowIsMaximized(IPage page, string browserName)
+        {
+            var useScreenHeight = browserName == "firefox" && Platform == "darwin";
+            return await page.EvaluateAsync<bool>(@"useScreenHeight => {
+      // Firefox maximizes behind the macOS Dock, beyond screen.availHeight.
+      const expectedHeight = useScreenHeight ? screen.height - screenY : screen.availHeight;
+      return Math.abs(outerWidth - screen.availWidth) <= 20 && Math.abs(outerHeight - expectedHeight) <= 20;
+    }", useScreenHeight);
+        }
+
+        [UpstreamTest("HE-017 should create context in maximized window without entering fullscreen")]
+        public async Task ShouldCreateContextInMaximizedWindowWithoutEnteringFullscreen()
+        {
+            Info.Skip(noWindowManager, "native maximization requires a window manager");
+            var context = await Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = ViewportSize.Maximized });
+            var page = await context.NewPageAsync();
+            Assert.That(await WindowIsMaximized(page, BrowserName), Is.True);
+            Assert.That(await page.EvaluateAsync<object>("() => document.fullscreenElement"), Is.Null);
+            await context.CloseAsync();
+        }
+
+        [UpstreamTest("HE-018 should open shift-clicked links in maximized windows")]
+        public async Task ShouldOpenShiftClickedLinksInMaximizedWindows()
+        {
+            Info.Skip(noWindowManager, "native maximization requires a window manager");
+            var context = await Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = ViewportSize.Maximized });
+            var page = await context.NewPageAsync();
+            await page.SetContentAsync($"<a href=\"{Server.EmptyPage}\">link</a>");
+            var popup = await PromiseAll(
+                context.WaitForPageAsync(),
+                page.ClickAsync("a", new() { Modifiers = [KeyboardModifier.Shift] }));
+            Assert.That(await WindowIsMaximized(popup, BrowserName), Is.True);
+            await context.CloseAsync();
+        }
+
+        [UpstreamTest("HE-019 should respect explicitly sized popup geometry")]
+        public async Task ShouldRespectExplicitlySizedPopupGeometry()
+        {
+            var context = await Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = ViewportSize.Maximized });
+            var page = await context.NewPageAsync();
+            await page.GotoAsync(Server.EmptyPage);
+            var (popup, _) = await PromiseAll(
+                page.WaitForPopupAsync(),
+                page.EvaluateAsync("() => window.open('', '_blank', 'left=100,top=100,width=320,height=320')"));
+            ExpectToEqual(await popup.EvaluateAsync<object>("() => ({ width: innerWidth, height: innerHeight })"), new { width = 320, height = 320 });
+            Assert.That(await WindowIsMaximized(popup, BrowserName), Is.False);
+            await context.CloseAsync();
+        }
+
+        [UpstreamTest("HE-020 should override maximized viewport when resizing a page")]
+        public async Task ShouldOverrideMaximizedViewportWhenResizingAPage()
+        {
+            Info.Skip(noWindowManager, "native maximization requires a window manager");
+            var context = await Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = ViewportSize.Maximized });
+            var page = await context.NewPageAsync();
+            Assert.That(await WindowIsMaximized(page, BrowserName), Is.True);
+            var outerSize = await page.EvaluateAsync<object>("() => ({ width: outerWidth, height: outerHeight })");
+            await page.SetViewportSizeAsync(567, 345);
+            ExpectToEqual(page.ViewportSize, new { width = 567, height = 345 });
+            ExpectToEqual(await page.EvaluateAsync<object>("() => ({ width: window.innerWidth, height: window.innerHeight })"), new { width = 567, height = 345 });
+            Assert.That(await page.EvaluateAsync<bool>("size => outerWidth < size.width && outerHeight < size.height", outerSize), Is.True);
+            Assert.That(await WindowIsMaximized(page, BrowserName), Is.False);
+            var newPage = await context.NewPageAsync();
+            Assert.That(newPage.ViewportSize, Is.Null);
+            Assert.That(await WindowIsMaximized(newPage, BrowserName), Is.True);
+            ExpectToEqual(page.ViewportSize, new { width = 567, height = 345 });
+            await context.CloseAsync();
+        }
+
+        [UpstreamTest("HE-021 should launch persistent context in maximized window")]
+        public async Task ShouldLaunchPersistentContextInMaximizedWindow()
+        {
+            Info.Skip(noWindowManager, "native maximization requires a window manager");
+            var (_, page) = await LaunchPersistent(new() { ViewportSize = ViewportSize.Maximized });
+            Assert.That(await WindowIsMaximized(page, BrowserName), Is.True);
+        }
     }
 
     [UpstreamTest("HE-012 Page.bringToFront should work")]

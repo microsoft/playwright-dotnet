@@ -113,7 +113,7 @@ public partial interface IPage : IAsyncDisposable
     ///   // Crash might happen during a click.<br/>
     ///   await page.ClickAsync("button");<br/>
     ///   // Or while waiting for an event.<br/>
-    ///   await page.WaitForPopup();<br/>
+    ///   await page.WaitForPopupAsync();<br/>
     /// } catch (PlaywrightException e) {<br/>
     ///   // When the page crashes, exception message contains "crash".<br/>
     /// }
@@ -1392,7 +1392,7 @@ public partial interface IPage : IAsyncDisposable
     /// <para>**Usage**</para>
     /// <para>Consider the following DOM structure.</para>
     /// <para>You can check the issues count after locating it by the title text:</para>
-    /// <code>await Expect(Page.GetByTitle("Issues count")).toHaveText("25 issues");</code>
+    /// <code>await Expect(Page.GetByTitle("Issues count")).ToHaveTextAsync("25 issues");</code>
     /// </summary>
     /// <param name="text">Text to locate the element for.</param>
     /// <param name="options">Call options</param>
@@ -1403,7 +1403,7 @@ public partial interface IPage : IAsyncDisposable
     /// <para>**Usage**</para>
     /// <para>Consider the following DOM structure.</para>
     /// <para>You can check the issues count after locating it by the title text:</para>
-    /// <code>await Expect(Page.GetByTitle("Issues count")).toHaveText("25 issues");</code>
+    /// <code>await Expect(Page.GetByTitle("Issues count")).ToHaveTextAsync("25 issues");</code>
     /// </summary>
     /// <param name="text">Text to locate the element for.</param>
     /// <param name="options">Call options</param>

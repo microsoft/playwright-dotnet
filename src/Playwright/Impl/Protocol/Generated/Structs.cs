@@ -208,9 +208,10 @@ internal class LaunchOptionsProxy : IProtocolObject
 
 internal interface IContextOptionsMixin
 {
-    bool? NoDefaultViewport { get; set; }
-
     ContextOptionsViewport? Viewport { get; set; }
+
+    // 'none' | 'maximized' | 'fixed'
+    string? ViewportMode { get; set; }
 
     ContextOptionsScreen? Screen { get; set; }
 

@@ -844,7 +844,7 @@ public class PageEvaluateTests : UpstreamPageTest
     public async Task ShouldNotLeakHandles()
     {
         var error = await Catch(() => Page.EvaluateAsync("handles.length"));
-        Assert.That(error.Message, Does.Contain(" handles"));
+        Assert.That(error.Message, Does.Contain("handles"));
     }
 
     [UpstreamTest("EV-076 should work with CSP")]

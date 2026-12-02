@@ -153,12 +153,13 @@ function inlineType(type, indent, name, sink) {
  * @param {string} indent
  * @param {string} parentName C# only: an inline object is a class, named after its parent and its property.
  * @param {Sink} sink
- * @returns {{ members: Member[], scheme: string, interfaces: string[] }}
+ * @returns {{ members: Member[], required: string[], optional: string[], interfaces: string[] }}
  */
 function properties(properties, indent, parentName, sink) {
   /** @type {Member[]} */
   const members = [];
-  const scheme = [];
+  const required = [];
+  const optional = [];
   const interfaces = [];
   const visitProperties = (props, parentName, sink) => {
     for (const [name, value] of Object.entries(props)) {
@@ -171,12 +172,11 @@ function properties(properties, indent, parentName, sink) {
       const inner = inlineType(value, indent, parentName + titleCase(name), sink);
       // C# only: "any" can be null, so a property of that type is not required.
       members.push({ name, cs: inner.cs, optional: inner.optional || inner.cs === 'object', comment: inner.comment });
-      const wrapped = inner.optional ? `TOptional(${inner.scheme})` : inner.scheme;
-      scheme.push(`${indent}(${quote(name)}, ${wrapped})`);
+      (inner.optional ? optional : required).push(`${indent}(${quote(name)}, ${inner.scheme}),`);
     }
   };
   visitProperties(properties, parentName, sink);
-  return { members, scheme: scheme.join(',\n'), interfaces };
+  return { members, required, optional, interfaces };
 }
 
 /**
@@ -189,20 +189,25 @@ function properties(properties, indent, parentName, sink) {
 function objectType(props, indent, name, sink) {
   const inner = properties(props, indent + '    ', name, sink);
   const hasRequired = writeClass(sink, name, inner.members, { interfaces: inner.interfaces });
-  return { members: inner.members, scheme: objectScheme(name, hasRequired, inner.scheme) };
+  return { members: inner.members, scheme: objectScheme(inner, indent, name, hasRequired) };
 }
 
 /**
+ * Generates TObject(factory, required, optional). The last argument is omitted when there are no optional fields.
  * C# only: the validator makes the object that comes from the wire. A class with
  * required members has a constructor for that, see writeClass().
  *
+ * @param {{ required: string[], optional: string[] }} inner
+ * @param {string} indent
  * @param {string} name
  * @param {boolean} hasRequired
- * @param {string} scheme the scheme of the properties.
  */
-function objectScheme(name, hasRequired, scheme) {
+function objectScheme(inner, indent, name, hasRequired) {
   const factory = hasRequired ? `w => new ${name}(w)` : `_ => new ${name}()`;
-  return scheme ? `TObject(${factory},\n${scheme})` : `TObject(${factory})`;
+  const fields = list => list.length ? `[\n${list.join('\n')}\n${indent}]` : `[]`;
+  if (!inner.optional.length)
+    return `TObject(${factory}, ${fields(inner.required)})`;
+  return `TObject(${factory}, ${fields(inner.required)}, ${fields(inner.optional)})`;
 }
 
 function memberName(className, member) {
@@ -507,7 +512,7 @@ function generateChannels() {
       const ancestorName = [...channels].find(([, value]) => value === ancestor)[0] + 'Initializer';
       const ancestorInit = properties(ancestor.initializer, '    ', ancestorName, null);
       const hasRequired = writeClass(cs_types, initializerName, [], { base: ancestorName });
-      init = { scheme: objectScheme(initializerName, hasRequired, ancestorInit.scheme) };
+      init = { scheme: objectScheme(ancestorInit, '', initializerName, hasRequired) };
     } else {
       init = typeWithInlines(item.initializer || {}, initializerName);
     }
@@ -584,7 +589,7 @@ function generateChannels() {
         const returns = typeWithInlines(method.returns, resultName);
         addScheme(resultName, returns.scheme);
       } else {
-        addScheme(resultName, `TOptional(TObject())`);
+        addScheme(resultName, `TOptional(TObject([]))`);
       }
       for (const derived of derivedClasses.get(channelName) || [])
         addScheme(`${derived}${titleCase(methodName)}Result`, `TType(${quote(resultName)})`);

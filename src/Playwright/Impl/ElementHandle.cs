@@ -285,7 +285,7 @@ internal class ElementHandle : JSHandle, IElementHandle
 
     private Task SetInputFilesAsync(Func<BrowserContext, Task<SetInputFilesFiles>> convertInputFiles, ElementHandleSetInputFilesOptions? options) => RunOnDispatcherAsync(async () =>
     {
-        var frame = await OwnerFrameAsync().ConfigureAwait(false);
+        var frame = await WrapApiCallAsync(() => OwnerFrameAsync(), new() { Internal = true }).ConfigureAwait(false);
         if (frame == null)
         {
             throw new PlaywrightException("Cannot set input files to detached element");

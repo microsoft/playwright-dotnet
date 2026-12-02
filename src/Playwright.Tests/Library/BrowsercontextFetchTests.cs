@@ -719,7 +719,7 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
         {
             new
             {
-                sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+                sameSite = "Lax",
                 name = "r2",
                 value = "v2",
                 domain = Server.Hostname,
@@ -730,7 +730,7 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
             },
             new
             {
-                sameSite = (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl") ? "None" : "Lax",
+                sameSite = "Lax",
                 name = "r1",
                 value = "v1",
                 domain = Server.Hostname,
@@ -1814,14 +1814,7 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
                 });
                 await page.APIRequest.GetAsync(HttpsServer.EmptyPage);
                 var cookie = (await page.Context.CookiesAsync()).FirstOrDefault();
-                if (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl")
-                {
-                    Assert.That(cookie.SameSite, Is.EqualTo(SameSiteAttribute.None));
-                }
-                else
-                {
-                    Assert.That(cookie.SameSite, Is.EqualTo(value));
-                }
+                Assert.That(cookie.SameSite, Is.EqualTo(value));
             });
         }
     }
@@ -1879,10 +1872,6 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
                 else if (BrowserName == "webkit" && (IsLinux || Channel == "webkit-wsl") && value == SameSiteAttribute.None)
                 {
                     Assert.That(cookie, Is.Null);
-                }
-                else if (BrowserName == "webkit" && IsWindows && Channel != "webkit-wsl")
-                {
-                    Assert.That(cookie.SameSite, Is.EqualTo(SameSiteAttribute.None));
                 }
                 else
                 {

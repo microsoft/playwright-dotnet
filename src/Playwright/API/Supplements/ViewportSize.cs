@@ -33,4 +33,9 @@ public partial class ViewportSize
     /// Disables the viewport.
     /// </summary>
     public static ViewportSize NoViewport => new() { Height = -1, Width = -1 };
+
+    /// <summary>
+    /// Disables the viewport and maximizes the native browser window.
+    /// </summary>
+    public static ViewportSize Maximized => new() { Height = -2, Width = -2 };
 }
