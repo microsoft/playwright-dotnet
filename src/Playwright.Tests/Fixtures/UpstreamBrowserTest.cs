@@ -62,11 +62,25 @@ public class UpstreamBrowserTest : UpstreamPlaywrightTest
     /// The options of the contexts of the test, <c>_combinedContextOptions</c> upstream: what
     /// <c>test.use({ hasTouch: true })</c> and the defaults of Playwright Test set. Upstream adds them to
     /// every context of the test; a port passes <c>new(ContextOptions()) { ... }</c>. Override it for
-    /// <c>test.use()</c>.
+    /// <c>test.use()</c>. The values are the defaults of the options of Playwright Test
+    /// (<c>packages/playwright/src/index.ts</c>); an option without a default there is not set.
     /// </summary>
     public virtual BrowserNewContextOptions ContextOptions() => new()
     {
+        AcceptDownloads = true,
+        BypassCSP = false,
+        ColorScheme = ColorScheme.Light,
+        Contrast = Contrast.NoPreference,
+        ForcedColors = ForcedColors.None,
+        HasTouch = false,
+        IgnoreHTTPSErrors = false,
+        IsMobile = false,
+        JavaScriptEnabled = true,
         Locale = "en-US",
+        Offline = false,
+        ReducedMotion = ReducedMotion.NoPreference,
+        ViewportSize = new() { Width = 1280, Height = 720 },
+        ServiceWorkers = ServiceWorkerPolicy.Allow,
     };
 
     /// <summary>The same for <c>browser.newPage(options)</c>.</summary>
