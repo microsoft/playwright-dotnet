@@ -425,9 +425,13 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
             var remoteServer = await StartRemoteServer(kind);
             var browser = await Connect(remoteServer.WsEndpoint());
             var page = await browser.NewPageAsync(NewPageOptions());
+            // .NET: upstream calls remoteServer.close() first. On Windows it runs taskkill and blocks
+            // the event loop of Node.js until the server is gone, so 'disconnected' comes after
+            // browser.once(). In .NET the dispatcher thread raises the event meanwhile.
+            var disconnected = Once<IBrowser>(h => browser.Disconnected += h, h => browser.Disconnected -= h);
             await PromiseAll(
                 remoteServer.Close(),
-                Once<IBrowser>(h => browser.Disconnected += h, h => browser.Disconnected -= h));
+                disconnected);
             Assert.That(browser.IsConnected, Is.EqualTo(false));
             var error = await Catch(() => page.EvaluateAsync("1 + 1"));
             Assert.That(error.Message, Does.Contain("closed"));
@@ -439,9 +443,13 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
             var remoteServer = await StartRemoteServer(kind);
             var browser = await Connect(remoteServer.WsEndpoint());
             var page = await browser.NewPageAsync(NewPageOptions());
+            // .NET: upstream calls remoteServer.close() first. On Windows it runs taskkill and blocks
+            // the event loop of Node.js until the server is gone, so 'disconnected' comes after
+            // browser.once(). In .NET the dispatcher thread raises the event meanwhile.
+            var disconnected = Once<IBrowser>(h => browser.Disconnected += h, h => browser.Disconnected -= h);
             await PromiseAll(
                 remoteServer.Close(),
-                Once<IBrowser>(h => browser.Disconnected += h, h => browser.Disconnected -= h));
+                disconnected);
             Assert.That(browser.IsConnected, Is.EqualTo(false));
             var error = await Catch(() => page.WaitForNavigationAsync());
             Assert.That(error.Message, Does.Contain(TargetClosedErrorMessage));

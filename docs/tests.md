@@ -261,9 +261,14 @@ so a port passes them.
 - `browserType.launchPersistentContext(dir, options)` gets the same, and the context options.
   Build the options on `LaunchPersistentContextOptions()`:
   `new(LaunchPersistentContextOptions()) { ... }`. `LaunchPersistent(options)` does this itself.
-- `browser.newContext(options)` and `browser.newPage(options)` get `locale: 'en-US'` and the
-  context options of `test.use()`, in every test, also in a browser that the test launches or
-  connects to. Build the options on `ContextOptions()`: `browser.newContext()` is
+- `browser.newContext(options)` and `browser.newPage(options)` get the defaults of the options
+  of Playwright Test (`locale: 'en-US'`, `isMobile: false`, `hasTouch: false`,
+  `viewport: { width: 1280, height: 720 }`, `colorScheme: 'light'` and the others that
+  `packages/playwright/src/index.ts` gives a default) and the context options of `test.use()`,
+  in every test, also in a browser that the test launches or connects to. The driver does not
+  do the same for an option that is not set as for its default: WebKit takes the setting for
+  `<input type=month>` from `isMobile`, and keeps the one of the platform without it. Build
+  the options on `ContextOptions()`: `browser.newContext()` is
   `Browser.NewContextAsync(ContextOptions())`, `browser.newContext({ hasTouch: true })` is
   `Browser.NewContextAsync(new(ContextOptions()) { HasTouch = true })`. For `browser.newPage`
   it is `NewPageOptions()`. `Context`, `Page`, `ContextFixture()`, `PageFixture()` and

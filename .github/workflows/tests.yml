@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-        os: [playwright-x64-server2025-64-core, playwright-x64-ubuntu24-64-core, macos-26-xlarge]
+        os: [playwright-x64-server2025-64-core, playwright-x64-ubuntu24-64-core, macos-15-xlarge]
     defaults:
       run:
         shell: bash
