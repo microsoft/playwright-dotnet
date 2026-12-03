@@ -73,7 +73,7 @@ extends:
         - task: UseNode@1
           displayName: "Install Node.js"
           inputs:
-            version: '24.x'
+            version: '26.x'
 
         - bash: echo "registry=https://devdiv.pkgs.visualstudio.com/DevDiv/_packaging/DevDiv_PublicPackages/npm/registry/" >> .npmrc
           displayName: "Point npm registry at DevDiv_PublicPackages feed"
