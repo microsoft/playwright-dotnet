@@ -256,6 +256,17 @@ Call log:
             Assert.That(StripAnsi(error.Message), Does.Contain("Received: \"Text content"));
         }
 
+        [UpstreamTest("EX-329 should preserve received text when negated normalized matches fail")]
+        public async Task ShouldPreserveReceivedTextWhenNegatedNormalizedMatchesFail()
+        {
+            await Page.SetContentAsync("<div id=node>Text   content</div>");
+            var locator = Page.Locator("#node");
+            var whitespaceError = await Catch(() => Expect(locator).Not.ToHaveTextAsync("Text content", new() { Timeout = 1000 }));
+            Assert.That(StripAnsi(whitespaceError.Message), Does.Contain("Received: \"Text   content\"\n"));
+            var caseError = await Catch(() => Expect(locator).Not.ToContainTextAsync("text", new() { IgnoreCase = true, Timeout = 1000 }));
+            Assert.That(StripAnsi(caseError.Message), Does.Contain("Received string: \"Text   content\"\n"));
+        }
+
         [UpstreamTest("EX-290 should work when selector does not match")]
         public async Task ShouldWorkWhenSelectorDoesNotMatch()
         {

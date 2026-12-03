@@ -23,13 +23,46 @@
  */
 
 using System.IO.Compression;
+using System.Text.Json;
 using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.DotNet;
 
 /// <summary>Tests of <c>browserType.connect()</c> that upstream does not have.</summary>
 public class BrowsertypeConnectTests : UpstreamBrowserTest
 {
+    [DotNetTest]
+    public async Task ShouldSendLaunchOptionsAsASCIIHeaders()
+    {
+        var requestTask = Server.WaitForWebSocketConnectionRequest();
+        var connectTask = Catch(() => BrowserType.ConnectAsync($"ws://localhost:{Server.Port}/ws", new()
+        {
+            Timeout = 100,
+            LaunchOptions = new()
+            {
+                Args = ["--test=\u00e9"],
+                Headless = true,
+                IgnoreAllDefaultArgs = true,
+                FirefoxUserPrefs = new Dictionary<string, object> { ["test.pref"] = true },
+                SlowMo = 0.1f,
+                Timeout = 12.5f,
+            },
+        }));
+        var request = await requestTask;
+        var header = request.Headers["x-playwright-launch-options"];
+        Assert.That(header.All(c => c < 128), Is.True);
+        var options = JsonSerializer.Deserialize<JsonElement>(header);
+        Assert.That(options.GetProperty("args")[0].GetString(), Is.EqualTo("--test=\u00e9"));
+        Assert.That(options.GetProperty("headless").GetBoolean(), Is.True);
+        Assert.That(options.GetProperty("ignoreAllDefaultArgs").GetBoolean(), Is.True);
+        Assert.That(options.GetProperty("firefoxUserPrefs").GetProperty("test.pref").GetBoolean(), Is.True);
+        Assert.That(options.GetProperty("slowMo").GetDouble(), Is.EqualTo(0.1));
+        Assert.That(options.GetProperty("timeout").GetDouble(), Is.EqualTo(12.5));
+        Assert.That(options.TryGetProperty("proxy", out _), Is.False);
+        await connectTask;
+    }
+
     [DotNetTest]
     public async Task ShouldRecordContextTraceWithNoDirectoryName()
     {

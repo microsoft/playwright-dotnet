@@ -75,6 +75,16 @@ public class ScreencastStartOptions
     /// Path where the video should be saved when the screencast is stopped. When provided,
     /// video recording is started.
     /// </para>
+    /// <para>The file extension selects the video format:</para>
+    /// <list type="bullet">
+    /// <item><description><c>.webm</c> records VP9 video in a WebM file. All browsers support this format.</description></item>
+    /// <item><description>
+    /// <c>.mp4</c> records AV1 video in an MP4 file with the built-in encoder of the browser.
+    /// Only Chromium supports this format, other browsers throw an error. The video keeps
+    /// the aspect ratio of the page and fits into <see cref="IScreencast.StartAsync"/>.
+    /// <see cref="IScreencast.StartAsync"/> does not apply to it.
+    /// </description></item>
+    /// </list>
     /// </summary>
     [JsonPropertyName("path")]
     public string? Path { get; set; }

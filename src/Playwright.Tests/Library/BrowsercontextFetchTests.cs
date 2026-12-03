@@ -789,6 +789,29 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
         Assert.That(request.Url, Is.EqualTo("/empty.html"));
     }
 
+    [UpstreamTest("FE-119 should work with setHTTPCredentials")]
+    public async Task ShouldWorkWithSetHTTPCredentials()
+    {
+        var context = await ContextFixture();
+        Server.SetAuth("/empty.html", "user", "pass");
+        var response1 = await context.APIRequest.GetAsync(Server.EmptyPage);
+        Assert.That(response1.Status, Is.EqualTo(401));
+
+        await context.SetHTTPCredentialsAsync(new HttpCredentials { Username = "user", Password = "pass" });
+        var response2 = await context.APIRequest.GetAsync(Server.EmptyPage);
+        Assert.That(response2.Status, Is.EqualTo(200));
+    }
+
+    [UpstreamTest("FE-120 should return error with wrong credentials")]
+    public async Task ShouldReturnErrorWithWrongCredentials()
+    {
+        var context = await ContextFixture();
+        Server.SetAuth("/empty.html", "user", "pass");
+        await context.SetHTTPCredentialsAsync(new HttpCredentials { Username = "user", Password = "wrong" });
+        var response2 = await context.APIRequest.GetAsync(Server.EmptyPage);
+        Assert.That(response2.Status, Is.EqualTo(401));
+    }
+
     [UpstreamTest("FE-121 should support multiple httpCredentials")]
     public async Task ShouldSupportMultipleHttpCredentials()
     {

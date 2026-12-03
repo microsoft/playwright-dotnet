@@ -54,7 +54,7 @@ internal class CDPSession : ChannelOwner<channels.CDPSessionChannel, channels.CD
             {
                 cdpSessionEvent.Emit(@event.Params as JsonElement?);
             }
-            // .NET: no "this.emit('event', event)", the API has no event for all the CDP events.
+            AnyEvent?.Invoke(this, new CDPEvent { Method = @event.Method, Params = @event.Params as JsonElement? });
         };
 
         _channel.Close += _ =>
@@ -67,6 +67,8 @@ internal class CDPSession : ChannelOwner<channels.CDPSessionChannel, channels.CD
     }
 
     public event EventHandler<ICDPSession>? Close;
+
+    public event EventHandler<CDPEvent>? AnyEvent;
 
     // .NET: see _events.
     public ICDPSessionEvent Event(string eventName)

@@ -988,4 +988,26 @@ public class PageAriaSnapshotTests : UpstreamPageTest
       - button ""Inside""
   ");
     }
+
+    [UpstreamTest("AR-173 should snapshot option and optgroup with label attribute")]
+    public async Task ShouldSnapshotOptionAndOptgroupWithLabelAttribute()
+    {
+        await Page.SetContentAsync(@"
+    <select size=3>
+      <optgroup label=""Sizes"">
+        <option label=""Small"">S - small size</option>
+        <option label="""">Medium</option>
+        <option>Large</option>
+      </optgroup>
+    </select>
+  ");
+
+        await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - listbox:
+      - group ""Sizes"":
+        - option ""Small""
+        - option ""Medium""
+        - option ""Large""
+  ");
+    }
 }

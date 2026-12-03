@@ -53,6 +53,56 @@ public class BrowsercontextCredentialsTests : UpstreamBrowserTest
         }
     }
 
+    [UpstreamTest("AU-002 should work with setHTTPCredentials")]
+    public async Task ShouldWorkWithSetHTTPCredentials()
+    {
+        Server.SetAuth("/empty.html", "user", "pass");
+        var context = await Browser.NewContextAsync(ContextOptions());
+        var page = await context.NewPageAsync();
+
+        object responseOrError;
+        try
+        {
+            responseOrError = await page.GotoAsync(Server.EmptyPage);
+        }
+        catch (Exception e)
+        {
+            responseOrError = e;
+        }
+        if (FailsOn401)
+        {
+            Assert.That(((Exception)responseOrError).Message, Does.Contain("net::ERR_INVALID_AUTH_CREDENTIALS"));
+        }
+        else
+        {
+            Assert.That(((IResponse)responseOrError).Status, Is.EqualTo(401));
+        }
+
+        await context.SetHTTPCredentialsAsync(new HttpCredentials { Username = "user", Password = "pass" });
+        responseOrError = await page.ReloadAsync();
+        Assert.That(((IResponse)responseOrError).Status, Is.EqualTo(200));
+        await context.CloseAsync();
+    }
+
+    [UpstreamTest("AU-003 should work with setHTTPCredentials and multiple credentials")]
+    public async Task ShouldWorkWithSetHTTPCredentialsAndMultipleCredentials()
+    {
+        Server.SetAuth("/empty.html", "user1", "pass1");
+        var context = await Browser.NewContextAsync(ContextOptions());
+        var page = await context.NewPageAsync();
+        await context.SetHTTPCredentialsAsync(new[]
+        {
+            new HttpCredentials { Username = "user1", Password = "pass1", Origin = Server.Prefix },
+            new HttpCredentials { Username = "user2", Password = "pass2", Origin = Server.CrossProcessPrefix },
+        });
+        var response1 = await page.GotoAsync(Server.EmptyPage);
+        Assert.That(response1.Status, Is.EqualTo(200));
+        // Wrong credentials are picked for the other origin.
+        var response2 = await page.GotoAsync(Server.CrossProcessPrefix + "/empty.html");
+        Assert.That(response2.Status, Is.EqualTo(401));
+        await context.CloseAsync();
+    }
+
     [UpstreamTest("AU-004 should work with correct credentials @smoke")]
     public async Task ShouldWorkWithCorrectCredentials()
     {

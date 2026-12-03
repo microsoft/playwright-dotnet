@@ -47,6 +47,8 @@ public class ElementhandleQuerySelectorTests : UpstreamPageTest
     [UpstreamTest("EH-069 should work for adopted elements")]
     public async Task ShouldWorkForAdoptedElements()
     {
+        Info.Fixme(BrowserName == "chromium", "https://issues.chromium.org/u/1/issues/513824372");
+
         await Page.GotoAsync(Server.EmptyPage);
         var (popup, _) = await PromiseAll(
             Page.WaitForPopupAsync(),

@@ -95,7 +95,8 @@ public abstract class BrowsertypeConnectTestsBase : UpstreamBrowserTest
         // .NET: (options as any).__testHookRedirectPortForwarding = testOptions.redirectPortForTest; the test hook is not in the .NET API.
         // .NET: browserType._playwright._defaultLaunchOptions is LaunchOptions(), so the local of upstream takes another name.
         var launchOptionsOfConnect = MergeOptions(new BrowserTypeLaunchOptions(testOptions.LaunchOptions), LaunchOptions());
-        // .NET: the launchOptions option of connect() is not in the .NET API: the Node.js client sends it as this header, before options.headers.
+        // .NET: the defaults include TracesDir, which ConnectLaunchOptions does not expose.
+        // Send the full defaults in the wire header, before options.headers.
         var headers = new Dictionary<string, string>
         {
             ["x-playwright-launch-options"] = JsonSerializer.Serialize(launchOptionsOfConnect, _launchOptionsJson),
@@ -779,7 +780,8 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
             var remoteServer = await StartRemoteServer(kind);
             var browser = await BrowserType.ConnectAsync(remoteServer.WsEndpoint(), new()
             {
-                // .NET: the launchOptions option of connect() is not in the .NET API: the Node.js client sends it as this header.
+                // .NET: the defaults include TracesDir, which ConnectLaunchOptions does not expose.
+                // Send the full defaults in the wire header.
                 Headers = new Dictionary<string, string>
                 {
                     ["x-playwright-launch-options"] = JsonSerializer.Serialize(LaunchOptions(), _launchOptionsJson),

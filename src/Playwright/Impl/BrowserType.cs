@@ -23,10 +23,13 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.Playwright.Protocol;
 using channels = Microsoft.Playwright.Protocol;
 
 namespace Microsoft.Playwright.Impl;
@@ -177,6 +180,7 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
         return await ConnectInternalAsync(new()
         {
             Endpoint = endpoint,
+            LaunchOptions = options?.LaunchOptions,
             Headers = options?.Headers,
             ExposeNetwork = options?.ExposeNetwork,
             SlowMo = options?.SlowMo,
@@ -186,7 +190,40 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
 
     internal async Task<Browser> ConnectInternalAsync(ConnectOptions @params)
     {
-        // .NET: the options have no launchOptions, so there is no 'x-playwright-launch-options' header.
+        if (@params.LaunchOptions is { } options)
+        {
+            // .NET: use the same params conversion as launch(), and the validator for wire names.
+            var launchParams = ToLaunchParams(new()
+            {
+                Args = options.Args,
+                ArtifactsDir = options.ArtifactsDir,
+                Channel = options.Channel,
+                ChromiumSandbox = options.ChromiumSandbox,
+                DownloadsPath = options.DownloadsPath,
+                ExecutablePath = options.ExecutablePath,
+                FirefoxUserPrefs = options.FirefoxUserPrefs,
+                Headless = options.Headless,
+                IgnoreAllDefaultArgs = options.IgnoreAllDefaultArgs,
+                IgnoreDefaultArgs = options.IgnoreDefaultArgs,
+                Proxy = options.Proxy,
+                SlowMo = options.SlowMo,
+            });
+            var validator = ValidatorPrimitives.FindValidator("BrowserType", "launch", "Params");
+            var wireParams = (Dictionary<string, object?>)validator(launchParams, string.Empty, ValidatorToWireContext())!;
+            if (options.Timeout.HasValue)
+            {
+                wireParams["timeout"] = options.Timeout.ToDouble();
+            }
+            var headers = new Dictionary<string, string>
+            {
+                ["x-playwright-launch-options"] = JsonSerializer.Serialize(wireParams),
+            };
+            foreach (var header in @params.Headers ?? [])
+            {
+                headers[header.Key] = header.Value;
+            }
+            @params.Headers = headers;
+        }
         @params.BrowserName ??= Name;
         var browser = await Connect.ConnectToBrowserAsync(_playwright, @params).ConfigureAwait(false);
         browser.ConnectToBrowserType(this, new());

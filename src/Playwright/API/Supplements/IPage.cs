@@ -23,6 +23,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -30,6 +31,9 @@ namespace Microsoft.Playwright;
 
 public partial interface IPage
 {
+    /// <inheritdoc cref="PageErrorsAsync(PagePageErrorsOptions?)"/>
+    Task<IReadOnlyList<string>> PageErrorsAsync();
+
     Task<IAsyncDisposable> ExposeBindingAsync(string name, Action<BindingSource> callback);
 
     Task<IAsyncDisposable> ExposeBindingAsync<T>(string name, Action<BindingSource, T> callback);

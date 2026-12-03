@@ -1779,7 +1779,8 @@ public partial interface IPage : IAsyncDisposable
     /// for more details.
     /// </para>
     /// </summary>
-    Task<IReadOnlyList<string>> PageErrorsAsync();
+    /// <param name="options">Call options</param>
+    Task<IReadOnlyList<string>> PageErrorsAsync(PagePageErrorsOptions? options = default);
 
     /// <summary>
     /// <para>
@@ -3066,6 +3067,17 @@ public partial interface IPage : IAsyncDisposable
     /// </summary>
     /// <param name="options">Call options</param>
     Task<string> AriaSnapshotAsync(PageAriaSnapshotOptions? options = default);
+
+    /// <summary>
+    /// <para>
+    /// Captures the aria snapshot of the page as a free form JSON object. Returns the same
+    /// tree as <see cref="IPage.AriaSnapshotAsync"/>, serialized as a JSON value instead
+    /// of YAML markup. See <see cref="ILocator.AriaSnapshotJSONAsync"/> for the details
+    /// of the format.
+    /// </para>
+    /// </summary>
+    /// <param name="options">Call options</param>
+    Task<string> AriaSnapshotJSONAsync(PageAriaSnapshotJSONOptions? options = default);
 
     /// <summary>
     /// <para>Use locator-based <see cref="ILocator.TapAsync"/> instead. Read more about <a href="https://playwright.dev/dotnet/docs/locators">locators</a>.</para>

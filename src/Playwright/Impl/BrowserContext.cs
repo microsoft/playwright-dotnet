@@ -567,7 +567,17 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
         await _channel.SetOfflineAsync(new() { Offline = offline }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
     }
 
-    // .NET: no setHTTPCredentials() in the API.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public async Task SetHTTPCredentialsAsync(HttpCredentials httpCredentials)
+    {
+        await _channel.SetHTTPCredentialsAsync(new() { HttpCredentials = ToHttpCredentialsProtocol(httpCredentials) }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public async Task SetHTTPCredentialsAsync(IEnumerable<HttpCredentials> httpCredentials)
+    {
+        await _channel.SetHTTPCredentialsAsync(new() { HttpCredentials = ToHttpCredentialsProtocol(null, httpCredentials) }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
+    }
 
     // .NET: no "exposeFunctions" option, so there is no assertEvaluateOptions() and no
     // addInitScriptWithExposedFunctions().

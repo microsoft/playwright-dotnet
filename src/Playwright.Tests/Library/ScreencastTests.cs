@@ -359,6 +359,80 @@ public class ScreencastTests : UpstreamBrowserTest
         await context.CloseAsync();
     }
 
+    [UpstreamTest("SC-039 start should record mp4 video in Chromium")]
+    public async Task StartShouldRecordMp4VideoInChromium()
+    {
+        var context = await Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = new() { Width = 1000, Height = 400 } });
+        var page = await context.NewPageAsync();
+        var videoPath = Info.OutputPath("video.mp4");
+        if (BrowserName != "chromium" || IsBidi)
+        {
+            var error = await Catch(() => page.Screencast.StartAsync(new() { Path = videoPath }));
+            Assert.That(error.Message, Does.Contain("Recording mp4 video is not supported in this browser"));
+            // The failed start does not block the next one.
+            await page.Screencast.StartAsync(new() { Path = Info.OutputPath("video.webm") });
+            await page.Screencast.StopAsync();
+            await context.CloseAsync();
+            return;
+        }
+
+        // Frames are delivered together with the mp4 recording.
+        var frames = new List<byte[]>();
+        await page.Screencast.StartAsync(new()
+        {
+            Path = videoPath,
+            Size = new() { Width = 500, Height = 400 },
+            OnFrame = frame =>
+            {
+                frames.Add(frame.Data);
+                return Task.CompletedTask;
+            },
+        });
+        await page.EvaluateAsync("() => document.body.style.backgroundColor = 'red'");
+        await EnsureSomeFrames(page);
+        await page.Screencast.StopAsync();
+        Assert.That(frames.Count, Is.GreaterThan(0));
+
+        var data = File.ReadAllBytes(videoPath);
+        Assert.That(System.Text.Encoding.UTF8.GetString(data).Contains("av01"), Is.True);
+        var video = await page.EvaluateAsync<System.Text.Json.JsonElement>(@"async base64 => {
+    const video = document.createElement('video');
+    video.src = 'data:video/mp4;base64,' + base64;
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = () => reject(new Error('Failed to load the video'));
+    });
+    return { width: video.videoWidth, height: video.videoHeight, duration: video.duration };
+  }", Convert.ToBase64String(data));
+        Assert.That(video.GetProperty("width").GetInt32(), Is.EqualTo(500));
+        Assert.That(video.GetProperty("height").GetInt32(), Is.EqualTo(200));
+        Assert.That(video.GetProperty("duration").GetDouble(), Is.GreaterThan(0));
+
+        // The second recording works after the first one is stopped.
+        var videoPath2 = Info.OutputPath("video2.mp4");
+        await page.Screencast.StartAsync(new() { Path = videoPath2 });
+        await page.Screencast.StopAsync();
+        Assert.That(System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(videoPath2)).Contains("av01"), Is.True);
+
+        await context.CloseAsync();
+
+        // Page close and context close save a recording that was not stopped. As with WebM,
+        // the video stays in artifactsDir, it is not copied to the path.
+        var artifactsDir = Info.OutputPath("artifacts");
+        var browser2 = await BrowserType.LaunchAsync(new(LaunchOptions()) { ArtifactsDir = artifactsDir });
+        var context2 = await browser2.NewContextAsync(ContextOptions());
+        var page1 = await context2.NewPageAsync();
+        var page2 = await context2.NewPageAsync();
+        await page1.Screencast.StartAsync(new() { Path = Info.OutputPath("video3.mp4") });
+        await page2.Screencast.StartAsync(new() { Path = Info.OutputPath("video4.mp4") });
+        IEnumerable<string> savedVideos() => Directory.GetFiles(artifactsDir).Where(f => System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(f)).Contains("av01"));
+        await page1.CloseAsync();
+        Assert.That(savedVideos().Count(), Is.EqualTo(1));
+        await context2.CloseAsync();
+        Assert.That(savedVideos().Count(), Is.EqualTo(2));
+        await browser2.CloseAsync();
+    }
+
     private sealed record Pixel(int r, int g, int b, int alpha);
 
     private static bool IsAlmostWhite(Pixel pixel)

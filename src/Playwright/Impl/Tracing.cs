@@ -45,8 +45,7 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
     internal string? _stacksId;
     private bool _isTracing;
     private string? _harId;
-    // .NET: no "resourcesDir" option, so a recorder is the path of its HAR.
-    private readonly Dictionary<string, string> _harRecorders = new();
+    private readonly Dictionary<string, (string Path, string? ResourcesDir)> _harRecorders = new();
 
     internal static Tracing From(channels.TracingChannel channel)
     {
@@ -152,7 +151,10 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
         {
             throw new PlaywrightException("HAR recording has already been started");
         }
-        // .NET: no "resourcesDir" option, so there is no check of it against a .zip file.
+        if (!string.IsNullOrEmpty(options?.ResourcesDir) && path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new PlaywrightException("ResourcesDir option is not compatible with a .zip har file");
+        }
         string defaultContent = path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? "attach" : "embed";
         var harOptions = new RecordIntoHAROptions
         {
@@ -160,6 +162,7 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
             UrlRegex = options?.UrlFilterRegex,
             UpdateContent = options?.Content.ToValueString() ?? defaultContent,
             UpdateMode = options?.Mode.ToValueString() ?? "full",
+            ResourcesDir = options?.ResourcesDir,
         };
         _harId = await RecordIntoHARAsync(path, null, harOptions).ConfigureAwait(false);
         return new DisposableStub(() => StopHarAsync());
@@ -180,6 +183,7 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
     internal async Task<string> RecordIntoHARAsync(string har, Page? page, RecordIntoHAROptions? options = null)
     {
         har = Path.GetFullPath(har);
+        string? resourcesDir = !string.IsNullOrEmpty(options?.ResourcesDir) ? Path.GetFullPath(options!.ResourcesDir!) : null;
         bool isZip = har.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
         var result = await _channel.HarStartAsync(
             new()
@@ -193,10 +197,11 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
                     UrlRegexFlags = options?.UrlRegex?.GetSourceAndFlags().Flags,
                     Mode = options?.UpdateMode ?? "minimal",
                     HarPath = isZip ? null : har,
+                    ResourcesDir = resourcesDir,
                 },
             },
             TimeoutSettings.NoTimeout).ConfigureAwait(false);
-        _harRecorders[result.HarId] = har;
+        _harRecorders[result.HarId] = (har, resourcesDir);
         return result.HarId;
     }
 
@@ -210,11 +215,12 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
 
     internal async Task ExportHARAsync(string harId)
     {
-        if (!_harRecorders.TryGetValue(harId, out var harPath))
+        if (!_harRecorders.TryGetValue(harId, out var harParams))
         {
             return;
         }
         _harRecorders.Remove(harId);
+        string harPath = harParams.Path;
         bool isLocal = !_connection.IsRemote();
         bool isZip = harPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
 
@@ -249,7 +255,7 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
             throw new PlaywrightException("Uncompressed har is not supported in thin clients");
         }
         await artifact.SaveAsAsync(harPath + ".tmp").ConfigureAwait(false);
-        await localUtils.HarUnzipAsync(new() { ZipFile = harPath + ".tmp", HarFile = harPath }).ConfigureAwait(false);
+        await localUtils.HarUnzipAsync(new() { ZipFile = harPath + ".tmp", HarFile = harPath, ResourcesDir = harParams.ResourcesDir }).ConfigureAwait(false);
         await artifact.DeleteAsync().ConfigureAwait(false);
     }
 
@@ -369,7 +375,7 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
 }
 
 // .NET: the options of _recordIntoHAR(), an inline type upstream. The union
-// "string | RegExp" of "url" is UrlString and UrlRegex. There is no "resourcesDir" option.
+// "string | RegExp" of "url" is UrlString and UrlRegex.
 internal class RecordIntoHAROptions
 {
     public string? UrlString { get; set; }
@@ -381,4 +387,6 @@ internal class RecordIntoHAROptions
 
     // 'minimal' | 'full'
     public string? UpdateMode { get; set; }
+
+    public string? ResourcesDir { get; set; }
 }

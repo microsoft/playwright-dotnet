@@ -350,6 +350,17 @@ public class PageEvaluateTests : UpstreamPageTest
         ExpectToEqual(result, @object);
     }
 
+    [UpstreamTest("EV-138 should pass a deeply nested argument")]
+    public async Task ShouldPassADeeplyNestedArgument()
+    {
+        object argument = 0;
+        for (var i = 0; i < 100; i++)
+        {
+            argument = new { children = new[] { argument } };
+        }
+        Assert.That(await Page.EvaluateAsync<string>("value => JSON.stringify(value)", argument), Is.EqualTo(JsonStringify(argument)));
+    }
+
     [UpstreamTest("EV-033 should return NaN")]
     public async Task ShouldReturnNaN()
     {
@@ -546,6 +557,9 @@ public class PageEvaluateTests : UpstreamPageTest
     public async Task ShouldReturnUndefinedForNonSerializableObjects()
     {
         Assert.That(await Page.EvaluateAsync<object>("() => function() {}"), Is.Null);
+        // .NET: undefined is null, including an object property returned from the page.
+        ExpectToEqual(await Page.EvaluateAsync<object>("() => [function() {}, 1]"), new object[] { null, 1 });
+        ExpectToEqual(await Page.EvaluateAsync<object>("() => ({ f: function() {}, n: 1 })"), new Dictionary<string, object> { ["f"] = null, ["n"] = 1 });
     }
 
     [UpstreamTest("EV-048 should throw for too deep reference chain")]
@@ -579,7 +593,7 @@ public class PageEvaluateTests : UpstreamPageTest
       node = { child: node };
     return node;
   }",
-            200));
+            400));
         Assert.That(error.Message, Does.Contain("Cannot serialize result: object reference chain is too long."));
     }
 

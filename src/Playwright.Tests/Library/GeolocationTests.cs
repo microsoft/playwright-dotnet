@@ -114,14 +114,27 @@ public class GeolocationTests : UpstreamBrowserTest
         var page = await context.NewPageAsync();
         await page.GotoAsync(Server.EmptyPage);
 
-        var geolocation = await page.EvaluateAsync<object>(@"() => new Promise(resolve => navigator.geolocation.getCurrentPosition(position => {
+        const string getGeolocation = @"() => new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(position => {
     resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-  }))");
-        ExpectToEqual(geolocation, new
+  }, error => reject(new Error(error.message)), { timeout: 5000 }))";
+        ExpectToEqual(await page.EvaluateAsync<object>(getGeolocation), new
         {
             latitude = 10,
             longitude = 10,
         });
+
+        await page.EvaluateAsync(@"async url => {
+    const iframe = document.createElement('iframe');
+    iframe.allow = 'geolocation';
+    iframe.src = url;
+    document.body.appendChild(iframe);
+    await new Promise(resolve => iframe.onload = resolve);
+  }", Server.CrossProcessPrefix + "/empty.html");
+        ExpectToEqual(await page.Frames[1].EvaluateAsync<object>(getGeolocation), new { latitude = 10, longitude = 10 });
+        await context.SetGeolocationAsync(new() { Latitude = 20, Longitude = 20 });
+        ExpectToEqual(await page.Frames[1].EvaluateAsync<object>(getGeolocation), new { latitude = 20, longitude = 20 });
+        await page.Locator("iframe").EvaluateAsync("iframe => iframe.remove()");
+        ExpectToEqual(await page.EvaluateAsync<object>(getGeolocation), new { latitude = 20, longitude = 20 });
         await context.CloseAsync();
     }
 

@@ -23,6 +23,7 @@
  */
 
 using System;
+using System.Threading.Tasks;
 
 namespace Microsoft.Playwright;
 
@@ -53,4 +54,50 @@ public partial interface IWebSocket
 
     /// <summary><para>Contains the URL of the WebSocket.</para></summary>
     string Url { get; }
+
+    /// <summary>
+    /// <para>
+    /// Performs action and waits for a frame to be received. If predicate is provided,
+    /// it passes <see cref="IWebSocketFrame"/> value into the <c>predicate</c> function
+    /// and waits for <c>predicate(webSocketFrame)</c> to return a truthy value. Will throw
+    /// an error if the WebSocket or Page is closed before the frame is received.
+    /// </para>
+    /// </summary>
+    /// <param name="options">Call options</param>
+    Task<IWebSocketFrame> WaitForFrameReceivedAsync(WebSocketWaitForFrameReceivedOptions? options = default);
+
+    /// <summary>
+    /// <para>
+    /// Performs action and waits for a frame to be received. If predicate is provided,
+    /// it passes <see cref="IWebSocketFrame"/> value into the <c>predicate</c> function
+    /// and waits for <c>predicate(webSocketFrame)</c> to return a truthy value. Will throw
+    /// an error if the WebSocket or Page is closed before the frame is received.
+    /// </para>
+    /// </summary>
+    /// <param name="action">Action that triggers the event.</param>
+    /// <param name="options">Call options</param>
+    Task<IWebSocketFrame> RunAndWaitForFrameReceivedAsync(Func<Task> action, WebSocketRunAndWaitForFrameReceivedOptions? options = default);
+
+    /// <summary>
+    /// <para>
+    /// Performs action and waits for a frame to be sent. If predicate is provided, it passes
+    /// <see cref="IWebSocketFrame"/> value into the <c>predicate</c> function and waits
+    /// for <c>predicate(webSocketFrame)</c> to return a truthy value. Will throw an error
+    /// if the WebSocket or Page is closed before the frame is sent.
+    /// </para>
+    /// </summary>
+    /// <param name="options">Call options</param>
+    Task<IWebSocketFrame> WaitForFrameSentAsync(WebSocketWaitForFrameSentOptions? options = default);
+
+    /// <summary>
+    /// <para>
+    /// Performs action and waits for a frame to be sent. If predicate is provided, it passes
+    /// <see cref="IWebSocketFrame"/> value into the <c>predicate</c> function and waits
+    /// for <c>predicate(webSocketFrame)</c> to return a truthy value. Will throw an error
+    /// if the WebSocket or Page is closed before the frame is sent.
+    /// </para>
+    /// </summary>
+    /// <param name="action">Action that triggers the event.</param>
+    /// <param name="options">Call options</param>
+    Task<IWebSocketFrame> RunAndWaitForFrameSentAsync(Func<Task> action, WebSocketRunAndWaitForFrameSentOptions? options = default);
 }

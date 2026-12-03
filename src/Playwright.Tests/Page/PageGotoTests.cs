@@ -115,6 +115,7 @@ public class PageGotoTests : UpstreamPageTest
     {
         Info.Skip(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("INSIDE_DOCKER")), "docker does not support IPv6 by default");
         Info.Skip(Channel == "webkit-wsl", "WebKit on WSL does not support IPv6: https://github.com/microsoft/WSL/issues/10803");
+        Info.Skip(IsAndroid, "[::1] is the Android device, not the machine of the test server");
 
         var thirdSite = $"http://[::1]:{Server.Port}";
         Server.SetRedirect("/redirect1", Server.CrossProcessPrefix + "/redirect2");
@@ -185,6 +186,7 @@ public class PageGotoTests : UpstreamPageTest
     {
         Info.Skip(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("INSIDE_DOCKER")), "docker does not support IPv6 by default");
         Info.Skip(Channel == "webkit-wsl", "WebKit on WSL does not support IPv6: https://github.com/microsoft/WSL/issues/10803");
+        Info.Skip(IsAndroid, "[::1] is the Android device, not the machine of the test server");
 
         var thirdSite = $"http://[::1]:{Server.Port}";
         Server.SetRedirect("/redirect1", Server.CrossProcessPrefix + "/redirect2");

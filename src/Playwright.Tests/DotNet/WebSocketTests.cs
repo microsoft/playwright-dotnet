@@ -23,6 +23,7 @@
  */
 
 using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.DotNet;
 
@@ -39,5 +40,44 @@ public class WebSocketTests : UpstreamPageTest
         var frame = await frameReceivedTcs.Task;
         Assert.That(frame.Text, Is.EqualTo("incoming"));
         Assert.That(frame.Binary, Is.EqualTo(System.Text.Encoding.UTF8.GetBytes("incoming")));
+    }
+
+    [DotNetTest]
+    public async Task ShouldRunActionsAndFilterFrames()
+    {
+        var serverSocketTask = Server.WaitForWebSocket();
+        var socket = await Page.RunAndWaitForWebSocketAsync(() => Page.EvaluateAsync(
+            "port => { window.ws = new WebSocket('ws://localhost:' + port + '/ws'); }", Server.Port));
+        var serverSocket = await serverSocketTask;
+        var sent = await socket.RunAndWaitForFrameSentAsync(() => Page.EvaluateAsync(
+            "() => { window.ws.send('skip'); window.ws.send('sent'); }"),
+            new() { Predicate = frame => frame.Text == "sent" });
+        Assert.That(sent.Text, Is.EqualTo("sent"));
+
+        var received = await socket.RunAndWaitForFrameReceivedAsync(() =>
+        {
+            serverSocket.Send("skip");
+            serverSocket.Send("received");
+            return Task.CompletedTask;
+        }, new() { Predicate = frame => frame.Text == "received" });
+        Assert.That(received.Text, Is.EqualTo("received"));
+
+        var nextSent = socket.WaitForFrameSentAsync();
+        var nextReceived = socket.WaitForFrameReceivedAsync();
+        await Page.EvaluateAsync("() => window.ws.send('next')");
+        serverSocket.Send("next");
+        Assert.That((await nextSent).Text, Is.EqualTo("next"));
+        Assert.That((await nextReceived).Text, Is.EqualTo("next"));
+    }
+
+    [DotNetTest]
+    public async Task ShouldRejectFrameWaitsOnTimeoutAndClose()
+    {
+        var socket = await Page.RunAndWaitForWebSocketAsync(() => Page.EvaluateAsync(
+            "port => { window.ws = new WebSocket('ws://localhost:' + port + '/ws'); }", Server.Port));
+        var timeout = await Catch(() => socket.WaitForFrameReceivedAsync(new() { Timeout = 1 }));
+        Assert.That(timeout, Is.InstanceOf<TimeoutException>());
+        var closed = Catch(() => socket.RunAndWaitForFrameSentAsync(() => Page.CloseAsync()));
+        Assert.That((await closed).Message, Does.Contain(TargetClosedErrorMessage));
     }
 }

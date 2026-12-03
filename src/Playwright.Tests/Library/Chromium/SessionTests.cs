@@ -169,6 +169,21 @@ public class SessionTests : UpstreamBrowserTest
         await context.CloseAsync();
     }
 
+    [UpstreamTest("CD-049 should emit event for each CDP event")]
+    public async Task ShouldEmitEventForEachCDPEvent()
+    {
+        var page = await PageFixture();
+        var client = await page.Context.NewCDPSessionAsync(page);
+        await client.SendAsync("Network.enable");
+        var events = new List<CDPEvent>();
+        client.AnyEvent += (_, @event) => events.Add(@event);
+        await page.GotoAsync(Server.EmptyPage);
+        Assert.That(events.Count, Is.GreaterThan(0));
+        var requestEvent = events.FirstOrDefault(e => e.Method == "Network.requestWillBeSent");
+        Assert.That(requestEvent, Is.Not.Null);
+        Assert.That(requestEvent.Params.Value.GetProperty("request").GetProperty("url").GetString(), Is.EqualTo(Server.EmptyPage));
+    }
+
     [UpstreamTest("CD-050 should emit close event when session is detached")]
     public async Task ShouldEmitCloseEventWhenSessionIsDetached()
     {

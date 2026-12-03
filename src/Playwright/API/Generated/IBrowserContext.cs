@@ -1013,6 +1013,54 @@ public partial interface IBrowserContext : IAsyncDisposable
     /// </param>
     Task SetGeolocationAsync(Geolocation? geolocation);
 
+    /// <summary>
+    /// <para>Sets the credentials for HTTP authentication for this browser context.</para>
+    /// <para>
+    /// Browsers may cache credentials per origin after a successful authentication, so
+    /// changing credentials for an origin that has already been authenticated may have
+    /// no effect.
+    /// </para>
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Browsers may cache credentials per origin after a successful authentication, so
+    /// changing credentials for an origin that has already been authenticated may have
+    /// no effect.
+    /// </para>
+    /// </remarks>
+    /// <param name="httpCredentials">
+    /// Credentials for <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Authentication">HTTP
+    /// authentication</a>. If no origin is specified, the username and password are sent
+    /// to any servers upon unauthorized responses.
+    /// Pass an array to use different credentials for different origins. The first entry
+    /// that matches the request origin is used, and entries with no origin match any request.
+    /// </param>
+    Task SetHTTPCredentialsAsync(HttpCredentials httpCredentials);
+
+    /// <summary>
+    /// <para>Sets the credentials for HTTP authentication for this browser context.</para>
+    /// <para>
+    /// Browsers may cache credentials per origin after a successful authentication, so
+    /// changing credentials for an origin that has already been authenticated may have
+    /// no effect.
+    /// </para>
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Browsers may cache credentials per origin after a successful authentication, so
+    /// changing credentials for an origin that has already been authenticated may have
+    /// no effect.
+    /// </para>
+    /// </remarks>
+    /// <param name="httpCredentials">
+    /// Credentials for <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Authentication">HTTP
+    /// authentication</a>. If no origin is specified, the username and password are sent
+    /// to any servers upon unauthorized responses.
+    /// Pass an array to use different credentials for different origins. The first entry
+    /// that matches the request origin is used, and entries with no origin match any request.
+    /// </param>
+    Task SetHTTPCredentialsAsync(IEnumerable<HttpCredentials> httpCredentials);
+
     /// <param name="offline">
     /// Whether to emulate network being offline for the browser context.
     /// Offline emulation affects HTTP requests, such as page navigations, <c>fetch()</c>

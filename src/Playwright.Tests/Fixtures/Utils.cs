@@ -47,6 +47,7 @@ public static partial class Utils
     private static readonly JsonSerializerOptions _jsonStringifyOptions = new()
     {
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        MaxDepth = 1000,
     };
 
     /// <summary><c>hostPlatform</c> of the driver, as far as the tests need it: 'debian11...', 'ubuntu20.04...', 'mac...', 'win64'.</summary>
