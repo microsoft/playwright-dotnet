@@ -85,3 +85,25 @@ jobs:
           grep -q '"name": "playwright-core"' "$driver/package.json"
           if grep -q "stale driver" "$driver/cli.js"; then exit 1; fi
         working-directory: ./src/Playwright.LocalNugetTest/
+      # See https://github.com/microsoft/playwright-dotnet/issues/3429
+      # See https://github.com/microsoft/playwright-dotnet/issues/3428
+      - name: Copy the Node.js of the platform only
+        shell: bash
+        run: |
+          check() {
+            expected="$1"; shift
+            rm -rf "$RUNNER_TEMP/out"
+            dotnet build -o "$RUNNER_TEMP/out" "$@"
+            actual=$(ls "$RUNNER_TEMP/out/.playwright/node" | grep -v LICENSE | xargs)
+            if [ "$actual" != "$expected" ]; then
+              echo "Expected '$expected' for '$*', got '$actual'"
+              exit 1
+            fi
+          }
+          check win32_x64 -p:PlaywrightPlatform=win-arm64
+          check win32_x64 -p:PlaywrightPlatform=win-x86
+          check linux-x64 -p:PlaywrightPlatform=linux-musl-x64
+          check darwin-arm64 -p:PlaywrightPlatform=osx.13-arm64
+          # An SDK of another architecture than the OS.
+          check darwin-x64 -p:NETCoreSdkRuntimeIdentifier=osx-x64 -p:UseAppHost=false
+        working-directory: ./src/Playwright.LocalNugetTest/

@@ -150,6 +150,12 @@ internal static class Driver
         {
             nodeExecutable = "node";
             platformId = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "darwin-arm64" : "darwin-x64";
+            var otherPlatformId = platformId == "darwin-arm64" ? "darwin-x64" : "darwin-arm64";
+            if (!File.Exists(Path.Combine(driversPath, ".playwright", "node", platformId, nodeExecutable)) &&
+                File.Exists(Path.Combine(driversPath, ".playwright", "node", otherPlatformId, nodeExecutable)))
+            {
+                platformId = otherPlatformId;
+            }
         }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
         {
