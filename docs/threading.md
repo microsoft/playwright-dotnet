@@ -51,6 +51,7 @@ Where user code runs:
 - Events that the driver sent before a reply have been handled when the call returns.
 - Blocking is safe everywhere except in the synchronous part of a handler: a synchronous wait on a Playwright call there stalls the connection until it times out.
 - A handler that throws closes the connection, as before.
+- The dispatcher thread starts with an empty `ExecutionContext`. The synchronous part of a handler does not see the `AsyncLocal` values, the `Activity.Current` or the NUnit `TestContext` of the code that called `Playwright.CreateAsync()`, nor of the code that subscribed. Capture what the handler needs in a variable before you subscribe.
 - `+=` and `-=` on an event take effect at once, as with any C# event. After `-=` has returned, the handler is not called for an event that is raised later; only an event that is being raised on the dispatcher thread at that very moment may still reach it. An event that the server sends only on request (`Console`, `Dialog`, `Request` and the like, see "Events" in [porting.md](porting.md)) starts to come when the subscription has reached the server: subscribe before the action that causes the event, not after it has started.
 - Arguments are read when the call is made or when it runs on the dispatcher thread, shortly after. Do not mutate an options object or a buffer that a call in flight still uses.
 

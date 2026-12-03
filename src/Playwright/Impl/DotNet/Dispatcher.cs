@@ -71,7 +71,23 @@ internal sealed class Dispatcher : IDisposable
             IsBackground = true,
             Name = ThreadName,
         };
-        _thread.Start();
+        // Thread.Start() captures the ExecutionContext of its caller, and every event handler would run with it.
+        var restoreFlow = !ExecutionContext.IsFlowSuppressed();
+        if (restoreFlow)
+        {
+            ExecutionContext.SuppressFlow();
+        }
+        try
+        {
+            _thread.Start();
+        }
+        finally
+        {
+            if (restoreFlow)
+            {
+                ExecutionContext.RestoreFlow();
+            }
+        }
     }
 
     internal event EventHandler<Exception>? UnhandledException;
