@@ -871,6 +871,118 @@ test.describe('LaunchOptions', () => {
     expect(result.total).toBe(1);
     expect(result.stdout).toContain("User-Agent: hello");
   });
+
+  // See https://github.com/microsoft/playwright-dotnet/issues/3423
+  test.describe('classes with different launch options', () => {
+    const files = {
+      'ExampleTests.cs': `
+      using System;
+      using System.Collections.Generic;
+      using System.Linq;
+      using System.Threading.Tasks;
+      using Microsoft.Playwright;
+      using Microsoft.Playwright.NUnit;
+      using NUnit.Framework;
+
+      namespace Playwright.TestingHarnessTest.NUnit;
+
+      public static class <class-name>Browsers
+      {
+          private static readonly HashSet<IBrowser> _browsers = new();
+
+          public static int CountOpen(IBrowser browser)
+          {
+              lock (_browsers)
+              {
+                  _browsers.Add(browser);
+                  return _browsers.Count(b => b.IsConnected);
+              }
+          }
+      }
+
+      public class <class-name>A : PageTest
+      {
+          [Test]
+          public async Task Test()
+          {
+              await Page.GotoAsync("about:blank");
+              Console.WriteLine("User-Agent of A: " + await Page.EvaluateAsync<string>("() => navigator.userAgent"));
+              Console.WriteLine("Open browsers: " + <class-name>Browsers.CountOpen(Browser));
+          }
+      }
+
+      public class <class-name>B : PageTest
+      {
+          [Test]
+          public async Task Test()
+          {
+              await Page.GotoAsync("about:blank");
+              Console.WriteLine("User-Agent of B: " + await Page.EvaluateAsync<string>("() => navigator.userAgent"));
+              Console.WriteLine("Open browsers: " + <class-name>Browsers.CountOpen(Browser));
+          }
+
+          public override Task<BrowserTypeLaunchOptions?> LaunchOptionsAsync()
+          {
+              return Task.FromResult<BrowserTypeLaunchOptions?>(new BrowserTypeLaunchOptions
+              {
+                  Args = new[] { "--user-agent=hello" },
+              });
+          }
+      }
+
+      public class <class-name>C : PageTest
+      {
+          [Test]
+          public async Task Test()
+          {
+              await Page.GotoAsync("about:blank");
+              Console.WriteLine("User-Agent of C: " + await Page.EvaluateAsync<string>("() => navigator.userAgent"));
+              Console.WriteLine("Open browsers: " + <class-name>Browsers.CountOpen(Browser));
+          }
+
+          public override Task<BrowserTypeLaunchOptions?> LaunchOptionsAsync()
+          {
+              return Task.FromResult<BrowserTypeLaunchOptions?>(new BrowserTypeLaunchOptions
+              {
+                  Args = new[] { "--user-agent=world" },
+              });
+          }
+      }`,
+    };
+    const openBrowsers = (stdout: string) => [...stdout.matchAll(/Open browsers: (\d+)/g)].map(match => +match[1]).sort();
+
+    test('should give each class a browser with its launch options and keep 1 browser per worker', async ({ runTest }) => {
+      const result = await runTest(files, 'dotnet test');
+      expect(result.passed).toBe(3);
+      expect(result.failed).toBe(0);
+      expect(result.total).toBe(3);
+      expect(result.stdout).toContain("User-Agent of A: Mozilla");
+      expect(result.stdout).toContain("User-Agent of B: hello");
+      expect(result.stdout).toContain("User-Agent of C: world");
+      expect(openBrowsers(result.stdout)).toEqual([1, 1, 1]);
+    });
+
+    test('should be able to set the number of browsers per worker via runsettings', async ({ runTest }) => {
+      const result = await runTest({
+        ...files,
+        '.runsettings': `
+        <?xml version="1.0" encoding="utf-8"?>
+        <RunSettings>
+          <Playwright>
+            <MaxBrowsersPerWorker>2</MaxBrowsersPerWorker>
+          </Playwright>
+        </RunSettings>
+        `,
+      }, 'dotnet test --settings=.runsettings');
+      expect(result.passed).toBe(3);
+      expect(result.failed).toBe(0);
+      expect(result.total).toBe(3);
+      expect(result.stdout).toContain("User-Agent of A: Mozilla");
+      expect(result.stdout).toContain("User-Agent of B: hello");
+      expect(result.stdout).toContain("User-Agent of C: world");
+      expect(openBrowsers(result.stdout)).toEqual([1, 2, 2]);
+    });
+  });
 });
 
 test('should be able to parse ContextOptions from runsettings', async ({ runTest, server }) => {

@@ -73,6 +73,14 @@ public class PlaywrightSettingsXmlTests
         Assert.That(settings.ContextOptions.ExtraHTTPHeaders.Single(header => header.Key == "X-Owner").Value, Is.EqualTo("O'Brien"));
     }
 
+    // See https://github.com/microsoft/playwright-dotnet/issues/3423
+    [DotNetTest]
+    public void ShouldParseMaxBrowsersPerWorker()
+    {
+        Assert.That(Parse("<Playwright><MaxBrowsersPerWorker>3</MaxBrowsersPerWorker></Playwright>").MaxBrowsersPerWorker, Is.EqualTo(3));
+        Assert.That(Parse("<Playwright></Playwright>").MaxBrowsersPerWorker, Is.Null);
+    }
+
     [DotNetTest]
     public void ShouldAcceptEnumValuesByTheirCSharpName()
     {

@@ -35,16 +35,38 @@ namespace Microsoft.Playwright.Xunit;
 
 internal class BrowserService : IWorkerService
 {
-    public IBrowser Browser { get; private set; }
+    // The browser that was used last is the last one.
+    private readonly List<(string Key, IBrowser Browser)> _browsers = [];
 
-    private BrowserService(IBrowser browser)
+    public IBrowser Browser { get; private set; } = null!;
+
+    public static async Task<BrowserService> Register(WorkerAwareTest test, IBrowserType browserType, (string, BrowserTypeConnectOptions?)? connectOptions, BrowserTypeLaunchOptions? launchOptions)
     {
-        Browser = browser;
+        var service = await test.RegisterService("Browser", () => Task.FromResult(new BrowserService())).ConfigureAwait(false);
+        var key = JsonSerializer.Serialize(new object?[] { browserType.Name, connectOptions?.Item1, connectOptions?.Item2, launchOptions ?? PlaywrightSettingsProvider.LaunchOptions });
+        await service.UseBrowser(key, () => CreateBrowser(browserType, connectOptions, launchOptions)).ConfigureAwait(false);
+        return service;
     }
 
-    public static Task<BrowserService> Register(WorkerAwareTest test, IBrowserType browserType, (string, BrowserTypeConnectOptions?)? connectOptions, BrowserTypeLaunchOptions? launchOptions)
+    private async Task UseBrowser(string key, Func<Task<IBrowser>> factory)
     {
-        return test.RegisterService("Browser", async () => new BrowserService(await CreateBrowser(browserType, connectOptions, launchOptions).ConfigureAwait(false)));
+        var index = _browsers.FindIndex(entry => entry.Key == key);
+        if (index != -1)
+        {
+            Browser = _browsers[index].Browser;
+            _browsers.RemoveAt(index);
+        }
+        else
+        {
+            while (_browsers.Count >= PlaywrightSettingsProvider.MaxBrowsersPerWorker)
+            {
+                var browser = _browsers[0].Browser;
+                _browsers.RemoveAt(0);
+                await browser.CloseAsync().ConfigureAwait(false);
+            }
+            Browser = await factory().ConfigureAwait(false);
+        }
+        _browsers.Add((key, Browser));
     }
 
     private static async Task<IBrowser> CreateBrowser(IBrowserType browserType, (string WSEndpoint, BrowserTypeConnectOptions? Options)? connectOptions, BrowserTypeLaunchOptions? launchOptions)
@@ -99,5 +121,10 @@ internal class BrowserService : IWorkerService
     }
 
     public Task ResetAsync() => Task.CompletedTask;
-    public Task DisposeAsync() => Browser.CloseAsync();
+    public Task DisposeAsync()
+    {
+        var browsers = _browsers.Select(entry => entry.Browser).ToArray();
+        _browsers.Clear();
+        return Task.WhenAll(browsers.Select(browser => browser.CloseAsync()));
+    }
 }
