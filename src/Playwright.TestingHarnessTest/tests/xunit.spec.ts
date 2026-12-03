@@ -118,8 +118,8 @@ test('should be able to set the browser via the runsettings file', async ({ runT
   expect(/User-Agent: .*WebKit.*/.test(result.stdout)).toBeTruthy()
 });
 
-test('should prioritize browser from env over the runsettings file', async ({ runTest }) => {
-  const result = await runTest({
+test.describe('browser from env', () => {
+  const files = {
     'ExampleTests.cs': `
       using System;
       using System.Threading.Tasks;
@@ -155,15 +155,30 @@ test('should prioritize browser from env over the runsettings file', async ({ ru
       </Playwright>
     </RunSettings>
     `,
-  }, 'dotnet test --settings=.runsettings', {
-    BROWSER: 'firefox'
+  };
+
+  test('should prioritize PLAYWRIGHT_BROWSER over the runsettings file', async ({ runTest }) => {
+    const result = await runTest(files, 'dotnet test --settings=.runsettings', {
+      PLAYWRIGHT_BROWSER: 'firefox',
+    });
+    expect(result.passed).toBe(1);
+    expect(result.failed).toBe(0);
+    expect(result.total).toBe(1);
+    expect(result.stdout).toContain("BrowserName: firefox")
+    expect(result.stdout).toContain("BrowserType: firefox")
+    expect(/User-Agent: .*Firefox.*/.test(result.stdout)).toBeTruthy()
   });
-  expect(result.passed).toBe(1);
-  expect(result.failed).toBe(0);
-  expect(result.total).toBe(1);
-  expect(result.stdout).toContain("BrowserName: firefox")
-  expect(result.stdout).toContain("BrowserType: firefox")
-  expect(/User-Agent: .*Firefox.*/.test(result.stdout)).toBeTruthy()
+
+  test('should throw when PLAYWRIGHT_BROWSER is not a browser name', async ({ runTest }) => {
+    const result = await runTest(files, 'dotnet test --settings=.runsettings', {
+      PLAYWRIGHT_BROWSER: 'wslview',
+    });
+    expect(result.passed).toBe(0);
+    expect(result.failed).toBe(1);
+    expect(result.total).toBe(1);
+    expect(result.rawStdout).toContain("Invalid browser name from 'PLAYWRIGHT_BROWSER' environment variable")
+    expect(result.rawStdout).toContain("Actual browser: 'wslview'")
+  });
 });
 
 test('should be able to make the browser headed via the env', async ({ runTest }) => {

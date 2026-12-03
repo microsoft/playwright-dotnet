@@ -56,17 +56,22 @@ public class PlaywrightSettingsProvider : ISettingsProvider
     {
         get
         {
-            var browserFromEnv = Environment.GetEnvironmentVariable("BROWSER")?.ToLowerInvariant();
-            // GitHub Codespaces and DevContainers sets the BROWSER environment variable, ignore it if its bogus.
-            if (!string.IsNullOrEmpty(browserFromEnv) && !browserFromEnv!.StartsWith("/vscode/"))
+            var browserFromEnv = Environment.GetEnvironmentVariable("PLAYWRIGHT_BROWSER")?.ToLowerInvariant();
+            if (!string.IsNullOrEmpty(browserFromEnv))
             {
-                ValidateBrowserName(browserFromEnv!, "'BROWSER' environment variable", "\nTry to remove 'BROWSER' environment variable for using default browser");
+                ValidateBrowserName(browserFromEnv!, "'PLAYWRIGHT_BROWSER' environment variable");
                 return browserFromEnv!;
+            }
+            // Other tools set BROWSER to the browser of the system, so only a browser name counts.
+            var legacyBrowserFromEnv = Environment.GetEnvironmentVariable("BROWSER")?.ToLowerInvariant();
+            if (legacyBrowserFromEnv != null && IsBrowserName(legacyBrowserFromEnv))
+            {
+                return legacyBrowserFromEnv;
             }
             if (_settings != null && !string.IsNullOrEmpty(_settings.BrowserName))
             {
                 var browser = _settings.BrowserName!.ToLowerInvariant();
-                ValidateBrowserName(browser, "run settings", string.Empty);
+                ValidateBrowserName(browser, "run settings");
                 return browser;
             }
             return BrowserType.Chromium;
@@ -144,15 +149,18 @@ public class PlaywrightSettingsProvider : ISettingsProvider
         }
     }
 
-    private static void ValidateBrowserName(string browserName, string fromText, string suffix)
+    private static bool IsBrowserName(string browserName) =>
+        browserName == BrowserType.Chromium ||
+        browserName == BrowserType.Firefox ||
+        browserName == BrowserType.Webkit;
+
+    private static void ValidateBrowserName(string browserName, string fromText)
     {
-        if (browserName != BrowserType.Chromium &&
-            browserName != BrowserType.Firefox &&
-            browserName != BrowserType.Webkit)
+        if (!IsBrowserName(browserName))
         {
             throw new ArgumentException($"Invalid browser name from {fromText}.\n" +
                 $"Supported browsers: '{BrowserType.Chromium}', '{BrowserType.Firefox}', and '{BrowserType.Webkit}'\n" +
-                $"Actual browser: '{browserName}'{suffix}");
+                $"Actual browser: '{browserName}'");
         }
     }
 
