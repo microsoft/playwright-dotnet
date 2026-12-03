@@ -21,6 +21,8 @@ variables:
   value: 'Release'
 - name: TeamName
   value: 'Playwright'
+- name: AGENT_USE_NODE24
+  value: 'true'
 
 resources:
   repositories:
@@ -96,7 +98,7 @@ extends:
         - task: UseNode@1
           displayName: 'Install Node.js'
           inputs:
-            version: '26.x'
+            version: '24.x'
         # Explicit ASCII encoding: Windows PowerShell redirection would write UTF-16,
         # which npm cannot read.
         - powershell: Add-Content -Path .npmrc -Encoding Ascii -Value "registry=https://devdiv.pkgs.visualstudio.com/DevDiv/_packaging/DevDiv_PublicPackages/npm/registry/"
