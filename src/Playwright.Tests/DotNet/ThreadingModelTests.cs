@@ -126,6 +126,27 @@ public class ThreadingModelTests : UpstreamPageTest
         Assert.That(onDispatcher, Is.True);
     }
 
+    // See https://github.com/microsoft/playwright-dotnet/issues/3497
+    [DotNetTest]
+    public async Task EventHandlersDoNotSeeTheAsyncLocalValuesOfTheCallerOfCreateAsync()
+    {
+        var local = new AsyncLocal<string>();
+        IPlaywright playwright = null;
+        await Task.Run(async () =>
+        {
+            local.Value = "the caller of CreateAsync";
+            playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+        });
+        using var _ = playwright;
+        local.Value = "the code that subscribes";
+        var browser = await playwright[BrowserName].LaunchAsync(LaunchOptions());
+        var page = await browser.NewPageAsync();
+        var seen = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        page.Console += (_, _) => seen.TrySetResult(local.Value);
+        await page.EvaluateAsync("console.log('hi')");
+        Assert.That(await seen.Task, Is.Null);
+    }
+
     [DotNetTest]
     public async Task AwaitingInsideAnEventHandlerResumesOffTheDispatcherThread()
     {
