@@ -24,6 +24,7 @@
 
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Microsoft.Playwright.Tests.Fixtures;
 
 namespace Microsoft.Playwright.Tests.DotNet;
@@ -89,6 +90,21 @@ public class CLITests : UpstreamPlaywrightTest
         var path = Path.Combine(Path.GetTempPath(), "John Smith");
         var result = ((string ExecutablePath, Func<string, string> GetArgs))method.Invoke(null, new object[] { path });
         Assert.That(result.GetArgs(null), Is.EqualTo($"\"{Path.Combine(path, ".playwright", "package", "cli.js")}\""));
+    }
+
+    // See https://github.com/microsoft/playwright-dotnet/issues/3428
+    [DotNetTest]
+    public void ShouldUseTheNodeOfTheOtherArchitectureOnMacOS()
+    {
+        Info.Skip(!RuntimeInformation.IsOSPlatform(OSPlatform.OSX), "macOS runs the binaries of both architectures");
+        var method = typeof(Microsoft.Playwright.Impl.Driver).GetMethod("GetPath", BindingFlags.NonPublic | BindingFlags.Static);
+        var path = Info.OutputPath("driver");
+        var otherPlatform = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "darwin-x64" : "darwin-arm64";
+        var node = Path.Combine(path, ".playwright", "node", otherPlatform, "node");
+        Directory.CreateDirectory(Path.GetDirectoryName(node));
+        File.WriteAllText(node, string.Empty);
+        var result = ((string ExecutablePath, Func<string, string> GetArgs))method.Invoke(null, new object[] { path });
+        Assert.That(result.ExecutablePath, Is.EqualTo(node));
     }
 
     // Out of process execution of playwright.ps1
