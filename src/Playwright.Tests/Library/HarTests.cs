@@ -1483,7 +1483,7 @@ public class HarTests : UpstreamBrowserTest
             var file = styleEntry.GetProperty("response").GetProperty("content").GetProperty("_file").GetString();
             Assert.That(file, Is.Not.Empty);
             // _file is relative to the har file directory.
-            var resourcePath = Path.Combine(Path.GetDirectoryName(harPath), file);
+            var resourcePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(harPath), file));
             Assert.That(resourcePath.StartsWith(resourcesDir + Path.DirectorySeparatorChar, StringComparison.Ordinal), Is.True);
             Assert.That(File.Exists(resourcePath), Is.True);
             Assert.That(File.ReadAllText(resourcePath), Does.Contain("pink"));

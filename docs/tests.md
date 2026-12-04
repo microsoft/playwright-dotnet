@@ -657,6 +657,7 @@ names, the options, the unions and the types. In a test:
 |---|---|
 | `fs.readFileSync(file, 'utf8')`, `fs.existsSync`, `fs.readdirSync(dir)` | `File.ReadAllText(file)`, `File.Exists` (`Directory.Exists` for a directory), `Directory.GetFileSystemEntries(dir)` with `Path.GetFileName` for the names |
 | `path.join(a, b)`, `path.join(__dirname, '..', 'assets', 'x')` | `Path.Combine(a, b)`, `Asset("x")` |
+| `path.join(a, b)` where a part can have a `/`, for example `_file` of a HAR entry | `Path.GetFullPath(Path.Combine(a, b))`: on Windows `path.join` changes each `/` to `\`, and `Path.Combine` does not |
 | `url.pathToFileURL(file).href` | `new Uri(file).AbsoluteUri` |
 | `Buffer.from('text')`, `buffer.toString()`, `buffer.equals(other)` | `Encoding.UTF8.GetBytes("text")`, `Encoding.UTF8.GetString(buffer)`, `a.SequenceEqual(b)` |
 | `PNG.sync.read(buffer)`, `utils.decodeWebp(buffer)` | `ImageComparator.Decode("image/png", buffer)` (`Fixtures/ImageComparator.cs`); a test may use `SixLabors.ImageSharp` too |

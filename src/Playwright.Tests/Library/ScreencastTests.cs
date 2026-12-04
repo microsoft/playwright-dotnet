@@ -423,11 +423,13 @@ public class ScreencastTests : UpstreamBrowserTest
         var context2 = await browser2.NewContextAsync(ContextOptions());
         var page1 = await context2.NewPageAsync();
         var page2 = await context2.NewPageAsync();
-        await page1.Screencast.StartAsync(new() { Path = Info.OutputPath("video3.mp4") });
-        await page2.Screencast.StartAsync(new() { Path = Info.OutputPath("video4.mp4") });
+        // Read artifactsDir only when no recording runs. The file of a running recording
+        // is open for writing, and it gets the video data before the recording stops.
         IEnumerable<string> savedVideos() => Directory.GetFiles(artifactsDir).Where(f => System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(f)).Contains("av01"));
+        await page1.Screencast.StartAsync(new() { Path = Info.OutputPath("video3.mp4") });
         await page1.CloseAsync();
         Assert.That(savedVideos().Count(), Is.EqualTo(1));
+        await page2.Screencast.StartAsync(new() { Path = Info.OutputPath("video4.mp4") });
         await context2.CloseAsync();
         Assert.That(savedVideos().Count(), Is.EqualTo(2));
         await browser2.CloseAsync();
