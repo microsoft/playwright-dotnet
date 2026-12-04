@@ -1067,7 +1067,7 @@ internal class WebSocketFrame : IWebSocketFrame
 
 internal class WebSocket : ChannelOwner<channels.WebSocketChannel, channels.WebSocketInitializer>, IWebSocket
 {
-    // .NET: no _page, it is for waitForEvent().
+    private readonly Page _page;
     private bool _isClosed;
 
     internal static WebSocket From(channels.WebSocketChannel webSocket)
@@ -1078,6 +1078,7 @@ internal class WebSocket : ChannelOwner<channels.WebSocketChannel, channels.WebS
     internal WebSocket(ChannelOwner parent, string type, string guid, channels.WebSocketInitializer initializer) : base(parent, type, guid, initializer)
     {
         _isClosed = false;
+        _page = (Page)parent;
         _channel.FrameSent += @event =>
         {
             if (@event.Opcode == 1)
@@ -1120,7 +1121,36 @@ internal class WebSocket : ChannelOwner<channels.WebSocketChannel, channels.WebS
 
     public bool IsClosed => _isClosed;
 
-    // .NET: no waitForEvent(), IWebSocket has no method that waits for an event.
+    // .NET: waitForEvent() is a pair of methods per event, with an action for RunAndWaitForXxxAsync().
+    private Task<IWebSocketFrame> WaitForEventAsync(PlaywrightEvent<IWebSocketFrame> @event, Func<IWebSocketFrame, bool>? predicate, float? timeout, Func<Task>? action = null) => WrapApiCallAsync(async () =>
+    {
+        var timeoutOptions = _page._timeoutSettings.Timeout(timeout);
+        var waiter = Waiter.CreateForEvent(this, @event.Name);
+        waiter.RejectOnTimeout(timeoutOptions, $"Timeout {timeoutOptions.Timeout.ToJsString()}ms exceeded while waiting for event \"{@event.Name}\"");
+        waiter.RejectOnEvent(this, Events.WebSocket.Error, new PlaywrightException("Socket error"));
+        waiter.RejectOnEvent(this, Events.WebSocket.Close, new PlaywrightException("Socket closed"));
+        waiter.RejectOnEvent(_page, Events.Page.Close, () => _page.CloseErrorWithReason());
+        var result = await waiter.WaitForEventAsync(this, @event, predicate, action).ConfigureAwait(false);
+        await waiter.WaitForActionAsync().ConfigureAwait(false);
+        waiter.Dispose();
+        return result;
+    });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task<IWebSocketFrame> WaitForFrameReceivedAsync(WebSocketWaitForFrameReceivedOptions? options = default)
+        => WaitForEventAsync(Events.WebSocket.FrameReceived, options?.Predicate, options?.Timeout);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task<IWebSocketFrame> RunAndWaitForFrameReceivedAsync(Func<Task> action, WebSocketRunAndWaitForFrameReceivedOptions? options = default)
+        => WaitForEventAsync(Events.WebSocket.FrameReceived, options?.Predicate, options?.Timeout, action);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task<IWebSocketFrame> WaitForFrameSentAsync(WebSocketWaitForFrameSentOptions? options = default)
+        => WaitForEventAsync(Events.WebSocket.FrameSent, options?.Predicate, options?.Timeout);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task<IWebSocketFrame> RunAndWaitForFrameSentAsync(Func<Task> action, WebSocketRunAndWaitForFrameSentOptions? options = default)
+        => WaitForEventAsync(Events.WebSocket.FrameSent, options?.Predicate, options?.Timeout, action);
 }
 
 internal static partial class Network

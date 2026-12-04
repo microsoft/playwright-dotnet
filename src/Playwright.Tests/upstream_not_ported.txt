@@ -43,7 +43,6 @@ library/chromium/css-coverage       page.coverage is not in the .NET API.
 library/logger                      The logger option is not in the .NET API.
 library/browsertype-launch-server   browserType.launchServer() is not in the .NET API.
 page/page-listeners                 removeAllListeners() is not in the .NET API.
-page/page-aria-snapshot-json        page.ariaSnapshotJSON() and locator.ariaSnapshotJSON() are not in the .NET API.
 
 # Features of the @playwright/test runner.
 page/expect-builtins                Generic matchers of @playwright/test, such as toBe().
@@ -118,7 +117,6 @@ page/page-evaluate-callback         The exposeFunctions option of evaluate() and
 page/page-evaluate-no-stall         Calls nonStallingRawEvaluateInExistingMainContext() of the server frame through toImpl(), which only the Node.js tests can reach.
 # page/page-event-console
 CM-003      Checks util.inspect() of Node.js on a ConsoleMessage.
-CM-020      The filter option of page.pageErrors() is not in the .NET API: PageErrorsAsync() takes no options.
 # page/page-expose-function
 # page/page-filechooser
 FC-003      prependListener() is not in the .NET API: a .NET event has no way to add a handler before the others.
@@ -176,13 +174,9 @@ IS-034      The arg parameter and the exposeFunctions option of addInitScript() 
 BC-030      Reads the expected user agent with browser._channel.defaultUserAgentForTest(), an internal command of the protocol for tests. The .NET API has no call that sends it, so the test would have to reach into the channel of the .NET client.
 BC-084      The locateOnlyVisible option of browser.newContext() is not in the .NET API (langs: js in docs/src/api/params.md).
 # library/browsercontext-credentials
-AU-002      browserContext.setHTTPCredentials() is not in the .NET API.
-AU-003      browserContext.setHTTPCredentials() is not in the .NET API.
 # library/browsercontext-events
 # library/browsercontext-fetch
 FE-097      Passes a function as the __testHookLookup option of get(), a DNS lookup hook that the Node.js client hands to the driver in the same process; the .NET API has no such option, and my.playwright.dev does not resolve without it.
-FE-119      BrowserContext.setHTTPCredentials() is not in the .NET API.
-FE-120      BrowserContext.setHTTPCredentials() is not in the .NET API.
 FE-160      A ReadStream (fs.createReadStream) as a multipart value is not in the .NET API: FormData takes a string, a bool, an int or a FilePayload.
 FE-164      Passes a function as the data option of post(); DataObject of .NET takes any object and has no unsupported type to report.
 # library/browsercontext-fetch-happy-eyeballs
@@ -267,7 +261,6 @@ CR-034      browserType.launchServer() is not in the .NET API.
 # library/chromium/session
 CD-040      Passes a context and a plain object to newCDPSession() (@ts-expect-error): NewCDPSessionAsync takes an IPage or an IFrame only.
 CD-041      page.coverage is not in the .NET API.
-CD-049      The 'event' event of CDPSession, for every CDP event, is not in the .NET API: Event(name) gives the events of one CDP method.
 # library/chromium/tracing
 library/chromium/tracing            browser.startTracing() and browser.stopTracing() are not in the .NET API.
 # library/client-certificates
@@ -306,8 +299,6 @@ FE-083      Passes a function as the __testHookLookup option of get(), a DNS loo
 FE-085      Passes a function as the __testHookLookup option of get(), a DNS lookup hook that the Node.js client hands to the driver in the same process; the .NET API has no such option, and www.a.b.one.com does not resolve without it.
 # library/har
 HA-006      dotnet: race: the response of /delayed-fetch can come before the test waits for it. Upstream blocks the event loop of Node.js with a busy loop, so that the client and the driver, which run in the test process, see the request late; in .NET the busy loop blocks neither the driver nor the dispatcher thread of the client.
-HA-066      The resourcesDir option of tracing.startHar() is not in the .NET API.
-HA-067      The resourcesDir option of tracing.startHar() is not in the .NET API.
 HA-115      Replaces response.internalBody() of the server with toImpl(context), which only the Node.js tests have.
 # library/har-websocket
 HA-105      dotnet: race: frameSent and frameReceived of the WebSocket can come before the test subscribes to them. The driver sends the 'webSocket' event and the four frames in a row, and the test waits for them one after the other.

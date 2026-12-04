@@ -86,16 +86,27 @@ internal class Screencast : IScreencast
         {
             _onFrame = options.OnFrame;
         }
-        var result = await _page._channel.ScreencastStartAsync(
-            new()
-            {
-                Size = options?.Size != null ? new channels.PageScreencastStartParamsSize { Width = options.Size.Width, Height = options.Size.Height } : null,
-                Quality = options?.Quality,
-                Fps = options?.Fps,
-                SendFrames = options?.OnFrame != null,
-                Record = !string.IsNullOrEmpty(options?.Path),
-            },
-            TimeoutSettings.NoTimeout).ConfigureAwait(false);
+        channels.PageScreencastStartResult result;
+        try
+        {
+            result = await _page._channel.ScreencastStartAsync(
+                new()
+                {
+                    Size = options?.Size != null ? new channels.PageScreencastStartParamsSize { Width = options.Size.Width, Height = options.Size.Height } : null,
+                    Quality = options?.Quality,
+                    Fps = options?.Fps,
+                    SendFrames = options?.OnFrame != null,
+                    Record = !string.IsNullOrEmpty(options?.Path),
+                    Format = options?.Path?.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) == true ? "mp4" : null,
+                },
+                TimeoutSettings.NoTimeout).ConfigureAwait(false);
+        }
+        catch
+        {
+            _started = false;
+            _onFrame = null;
+            throw;
+        }
         if (result.Artifact != null)
         {
             _artifact = Artifact.From(result.Artifact);

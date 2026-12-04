@@ -978,6 +978,103 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         }
     }
 
+    [UpstreamTest("CD-058 should click in a background page with noDefaults")]
+    public async Task ShouldClickInABackgroundPageWithNoDefaults()
+    {
+        var port = 9339 + Info.WorkerIndex;
+        var browserServer = await BrowserType.LaunchAsync(new(LaunchOptions()) { Args = ["--remote-debugging-port=" + port] });
+        try
+        {
+            var browser = await BrowserType.ConnectOverCDPAsync($"http://127.0.0.1:{port}/", new() { NoDefaults = true });
+            var defaultContext = browser.Contexts[0];
+            var page = await defaultContext.NewPageAsync();
+            await page.SetContentAsync("<button onclick=\"this.textContent = 'Clicked'\">Click me</button>");
+            var otherPage = await defaultContext.NewPageAsync();
+            await otherPage.BringToFrontAsync();
+
+            await page.GetByRole(AriaRole.Button).ClickAsync(new() { Timeout = 5000 });
+            await Expect(page.GetByRole(AriaRole.Button)).ToHaveTextAsync("Clicked");
+
+            await browser.CloseAsync();
+        }
+        finally
+        {
+            await browserServer.CloseAsync();
+        }
+    }
+
+    [UpstreamTest("CD-057 should connect to an existing page that activated a prerender")]
+    public async Task ShouldConnectToAnExistingPageThatActivatedAPrerender()
+    {
+        Info.Skip(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PWTEST_CHANNEL")), "Test default channel only");
+
+        // Chromium does not prerender in a tab with a DevTools session attached, so the tab
+        // must prerender and activate before anything connects to it. Launch the browser
+        // without Playwright and open the tab through the http endpoint.
+        Server.SetRoute("/prerender-a.html", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/html");
+            res.End(@"
+      <script type=""speculationrules"">{""prerender"":[{""source"":""list"",""urls"":[""/prerender-b.html""]}]}</script>
+      <a id=""go"" href=""/prerender-b.html"">go</a>
+      <script>setTimeout(() => go.click(), 1000)</script>
+    ");
+        });
+        Server.SetRoute("/prerender-b.html", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/html");
+            res.End("<title>Page B</title><button onclick=\"alert('hi')\">button</button>");
+        });
+
+        var browserProcess = ChildProcess(new()
+        {
+            Command =
+            [
+                BrowserType.ExecutablePath,
+                .. (Headless ? new[] { "--headless=new" } : Array.Empty<string>()),
+                "--remote-debugging-port=0",
+                "--user-data-dir=" + await CreateUserDataDir(),
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--no-sandbox",
+                // Without these, the browser can wait for the system key storage and never load the page.
+                "--password-store=basic",
+                "--use-mock-keychain",
+            ],
+        });
+        // The browser prints the endpoint when it starts to listen.
+        var endpointRegex = new Regex(@"DevTools listening on ws://([^/]+)/");
+        await Expect(() => Assert.That(browserProcess.Stderr, Does.Match(endpointRegex.ToString()))).ToPassAsync();
+        var endpointURL = $"http://{endpointRegex.Match(browserProcess.Stderr).Groups[1].Value}/";
+        // .NET: fetch() is HttpClient and a parsed JSON response.
+        using var http = new HttpClient();
+        using var newTargetResponse = await http.PutAsync(endpointURL + "json/new?" + Server.Prefix + "/prerender-a.html", null);
+        var targetId = JsonSerializer.Deserialize<JsonElement>(await newTargetResponse.Content.ReadAsStringAsync()).GetProperty("id").GetString();
+        // Wait for the tab to activate the prerendered page.
+        await Expect(async () =>
+        {
+            var targets = JsonSerializer.Deserialize<JsonElement>(await http.GetStringAsync(endpointURL + "json/list"));
+            Assert.That(targets.EnumerateArray().FirstOrDefault(t => t.GetProperty("id").GetString() == targetId).GetProperty("url").GetString(), Is.EqualTo(Server.Prefix + "/prerender-b.html"));
+        }).ToPassAsync();
+
+        var cdpBrowser = await BrowserType.ConnectOverCDPAsync(endpointURL);
+        var page = cdpBrowser.Contexts[0].Pages.FirstOrDefault(p => p.Url == Server.Prefix + "/prerender-b.html");
+        Assert.That(page, Is.Not.Null);
+        Assert.That(await page.TitleAsync(), Is.EqualTo("Page B"));
+        // Make sure the page was actually prerendered, otherwise this test is not testing anything.
+        Assert.That(await page.EvaluateAsync<double>("() => performance.getEntriesByType('navigation')[0].activationStart"), Is.GreaterThan(0));
+        Assert.That(await page.Locator("button").BoundingBoxAsync(), Is.Not.Null);
+        var session = await page.Context.NewCDPSessionAsync(page.MainFrame);
+        Assert.That((await session.SendAsync("Runtime.evaluate", new Dictionary<string, object> { ["expression"] = "document.title" })).Value.GetProperty("result").GetProperty("value").GetString(), Is.EqualTo("Page B"));
+        var dialogPromise = Once<IDialog>(h => page.Dialog += h, h => page.Dialog -= h);
+        var clickPromise = page.Locator("button").ClickAsync();
+        var dialog = await dialogPromise;
+        Assert.That(dialog.Message, Is.EqualTo("hi"));
+        await dialog.DismissAsync();
+        await clickPromise;
+        await cdpBrowser.CloseAsync();
+    }
+
     [UpstreamTest("CD-053 should connect when another client inspects a terminated shared worker")]
     [Ignore("fixme")]
     public async Task ShouldConnectWhenAnotherClientInspectsATerminatedSharedWorker()

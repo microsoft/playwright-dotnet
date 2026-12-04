@@ -28,7 +28,7 @@ public class LocatorIsVisibleTests : UpstreamPageTest
     [UpstreamTest("LO-115 isVisible and isHidden should work")]
     public async Task IsVisibleAndIsHiddenShouldWork()
     {
-        await Page.SetContentAsync("<div>Hi</div><span></span>");
+        await Page.SetContentAsync("<div>Hi</div><span></span><form><input name=\"checkVisibility\"></form>");
 
         var div = Page.Locator("div");
         Assert.That(await div.IsVisibleAsync(), Is.EqualTo(true));
@@ -44,6 +44,8 @@ public class LocatorIsVisibleTests : UpstreamPageTest
 
         Assert.That(await Page.IsVisibleAsync("no-such-element"), Is.EqualTo(false));
         Assert.That(await Page.IsHiddenAsync("no-such-element"), Is.EqualTo(true));
+
+        Assert.That(await Page.Locator("form").IsVisibleAsync(), Is.True);
     }
 
     [UpstreamTest("LO-116 isVisible should be true for opacity:0")]

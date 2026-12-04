@@ -32,13 +32,14 @@ namespace Microsoft.Playwright.Impl;
 
 // Port of packages/playwright-core/src/client/connect.ts.
 
-// .NET: ConnectOptions of types.ts, the params of connectToBrowser(). Without "launchOptions":
-// BrowserTypeConnectOptions has none.
+// .NET: ConnectOptions of types.ts, the params of connectToBrowser().
 internal class ConnectOptions
 {
     public required string Endpoint { get; set; }
 
     public string? BrowserName { get; set; }
+
+    public ConnectLaunchOptions? LaunchOptions { get; set; }
 
     public IEnumerable<KeyValuePair<string, string>>? Headers { get; set; }
 

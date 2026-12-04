@@ -734,7 +734,13 @@ internal class Locator : ILocator
         return result.Snapshot;
     }
 
-    // .NET: no ariaSnapshotJSON().
+    // .NET: the free-form JSON result is a JSON string in the API.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public async Task<string> AriaSnapshotJSONAsync(LocatorAriaSnapshotJSONOptions? options = default)
+    {
+        var result = await _frame._channel.AriaSnapshotJSONAsync(new() { Mode = options?.Mode.ToValueString(), Selector = SelectorForQuery(), Depth = options?.Depth, Boxes = options?.Boxes }, _frame.Timeout(options?.Timeout)).ConfigureAwait(false);
+        return ((JsonElement)result.Snapshot!).GetRawText();
+    }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public Task ScrollIntoViewIfNeededAsync(LocatorScrollIntoViewIfNeededOptions? options = default) => WrapApiCallAsync(

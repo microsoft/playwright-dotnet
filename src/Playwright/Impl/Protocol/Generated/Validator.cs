@@ -3341,6 +3341,7 @@ internal static partial class ValidatorPrimitives
             ("fps", TInt),
             ("sendFrames", TBoolean),
             ("record", TBoolean),
+            ("format", TEnum(["webm", "mp4"])),
         ]);
         Scheme["PageScreencastStartResult"] = TObject(_ => new PageScreencastStartResult(), [], [
             ("artifact", TChannel(["Artifact"])),

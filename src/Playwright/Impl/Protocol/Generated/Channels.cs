@@ -15917,6 +15917,9 @@ internal class PageScreencastStartParams : IProtocolObject
 
     public bool? Record { get; set; }
 
+    // 'webm' | 'mp4'
+    public string? Format { get; set; }
+
     object? IProtocolObject.this[string key]
     {
         get => key switch
@@ -15926,6 +15929,7 @@ internal class PageScreencastStartParams : IProtocolObject
             "fps" => Fps,
             "sendFrames" => SendFrames,
             "record" => Record,
+            "format" => Format,
             _ => null,
         };
         set
@@ -15937,6 +15941,7 @@ internal class PageScreencastStartParams : IProtocolObject
                 case "fps": Fps = (int?)value; break;
                 case "sendFrames": SendFrames = (bool?)value; break;
                 case "record": Record = (bool?)value; break;
+                case "format": Format = (string?)value; break;
             }
         }
     }

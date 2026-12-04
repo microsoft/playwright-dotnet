@@ -415,4 +415,24 @@ public class PageEventConsoleTests : UpstreamPageTest
         Assert.That(sinceNav.Select(m => m.Text), Does.Not.Contain("before navigation"));
         Assert.That(sinceNav.Select(m => m.Text), Does.Contain("after navigation"));
     }
+
+    [UpstreamTest("CM-020 pageErrors since-navigation filter should work")]
+    public async Task PageErrorsSinceNavigationFilterShouldWork()
+    {
+        Server.SetContent("/page1", "<script>throw new Error('page1 error');</script>", "text/html");
+        Server.SetContent("/page2", "<script>throw new Error('page2 error');</script>", "text/html");
+
+        await Page.GotoAsync(Server.Prefix + "/page1");
+        await Page.GotoAsync(Server.Prefix + "/page2");
+
+        var all = await Page.PageErrorsAsync(new() { Filter = PageErrorsFilter.All });
+        // .NET: page errors are stacks, not Error objects with a message.
+        Assert.That(all.Any(e => e.Contains("page1 error")), Is.True);
+        Assert.That(all.Any(e => e.Contains("page2 error")), Is.True);
+
+        // since-navigation is the default
+        var sinceNav = await Page.PageErrorsAsync();
+        Assert.That(sinceNav.Any(e => e.Contains("page1 error")), Is.False);
+        Assert.That(sinceNav.Any(e => e.Contains("page2 error")), Is.True);
+    }
 }

@@ -736,20 +736,17 @@ public class BrowsercontextStorageStateTests : UpstreamBrowserTest
                                 {
                                     new
                                     {
-                                        valueEncoded = new
+                                        valueEncoded = new object[]
                                         {
-                                            id = 1,
-                                            o = new object[]
-                                            {
-                                                new { k = "taskTitle", v = "Pet the cat" },
-                                                new { k = "hours", v = "1" },
-                                                new { k = "minutes", v = "1" },
-                                                new { k = "day", v = "01" },
-                                                new { k = "month", v = "January" },
-                                                new { k = "year", v = "2025" },
-                                                new { k = "notified", v = "no" },
-                                                new { k = "binaryTitle", v = new { ab = new { b = "UGV0IHRoZSBjYXQ=" } } },
-                                            },
+                                            "o",
+                                            "taskTitle", "Pet the cat",
+                                            "hours", "1",
+                                            "minutes", "1",
+                                            "day", "01",
+                                            "month", "January",
+                                            "year", "2025",
+                                            "notified", "no",
+                                            "binaryTitle", new { ab = new { b = "UGV0IHRoZSBjYXQ=" } },
                                         },
                                     },
                                 },
@@ -897,6 +894,91 @@ public class BrowsercontextStorageStateTests : UpstreamBrowserTest
             new object[] { "null", null },
             new object[] { "set", new { set = new[] { 1, 2 } } },
             new object[] { "zero", 0 },
+        });
+    }
+
+    [UpstreamTest("ST-033 should read IndexedDB values in the encoding of older versions")]
+    public async Task ShouldReadIndexedDBValuesInTheEncodingOfOlderVersions()
+    {
+        var storageState = new
+        {
+            cookies = Array.Empty<object>(),
+            origins = new[]
+            {
+                new
+                {
+                    origin = Server.Prefix,
+                    localStorage = Array.Empty<object>(),
+                    indexedDB = new[]
+                    {
+                        new
+                        {
+                            name = "db",
+                            version = 1,
+                            stores = new[]
+                            {
+                                new
+                                {
+                                    name = "store",
+                                    autoIncrement = false,
+                                    indexes = Array.Empty<object>(),
+                                    records = new[]
+                                    {
+                                        new
+                                        {
+                                            key = "key",
+                                            // The ids are not the numbers in the order of serialization.
+                                            valueEncoded = new
+                                            {
+                                                id = 1,
+                                                o = new object[]
+                                                {
+                                                    new { k = "list", v = new { id = 3, a = new object[] { 1, new { d = "2020-01-01T00:00:00.000Z" } } } },
+                                                    new { k = "self", v = new { @ref = 1 } },
+                                                    new { k = "map", v = new { id = 5, m = new[] { new { k = "mk", v = new { @ref = 3 } } } } },
+                                                    new { k = "set", v = new { id = 6, s = new[] { "item" } } },
+                                                    new { k = "sameSet", v = new { @ref = 6 } },
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        };
+        var context = await ContextFactory(new() { StorageState = JsonStringify(storageState) });
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Server.EmptyPage);
+        var result = await page.EvaluateAsync<object>(@"async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('db', 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    const request = db.transaction('store', 'readonly').objectStore('store').get('key');
+    const value = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return {
+      list: [value.list[0], value.list[1].toISOString()],
+      self: value.self === value,
+      map: value.map.get('mk') === value.list,
+      set: [...value.set],
+      sameSet: value.sameSet === value.set,
+    };
+  }");
+        ExpectToEqual(result, new
+        {
+            list = new object[] { 1, "2020-01-01T00:00:00.000Z" },
+            self = true,
+            map = true,
+            set = new[] { "item" },
+            sameSet = true,
         });
     }
 

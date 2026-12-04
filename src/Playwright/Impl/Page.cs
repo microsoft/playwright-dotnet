@@ -1364,11 +1364,14 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
         await _channel.ClearPageErrorsAsync(new(), TimeoutSettings.NoTimeout).ConfigureAwait(false);
     }
 
-    // .NET: no "filter" option in the API.
+    // .NET: keep the parameterless overload for binary compatibility.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public async Task<IReadOnlyList<string>> PageErrorsAsync()
+    public Task<IReadOnlyList<string>> PageErrorsAsync() => PageErrorsAsync(null);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public async Task<IReadOnlyList<string>> PageErrorsAsync(PagePageErrorsOptions? options = default)
     {
-        var result = await _channel.PageErrorsAsync(new(), TimeoutSettings.NoTimeout).ConfigureAwait(false);
+        var result = await _channel.PageErrorsAsync(new() { Filter = options?.Filter.ToValueString() }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
         return result.Errors.Select(error => ParsePageError(error)).ToList();
     }
 
@@ -1737,7 +1740,15 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
         return result.Snapshot;
     }
 
-    // .NET: no ariaSnapshotJSON() and no _setDockTile().
+    // .NET: the free-form JSON result is a JSON string in the API.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public async Task<string> AriaSnapshotJSONAsync(PageAriaSnapshotJSONOptions? options = default)
+    {
+        var result = await _mainFrame._channel.AriaSnapshotJSONAsync(new() { Mode = options?.Mode.ToValueString(), Depth = options?.Depth, Boxes = options?.Boxes }, _timeoutSettings.Timeout(options?.Timeout)).ConfigureAwait(false);
+        return ((JsonElement)result.Snapshot!).GetRawText();
+    }
+
+    // .NET: no _setDockTile().
 
     // .NET: trimUrl() of upstream, a function of the module.
     private static string? TrimUrl(URLMatch? param)

@@ -40,6 +40,7 @@ public class TracingStartHarOptions
 
         Content = clone.Content;
         Mode = clone.Mode;
+        ResourcesDir = clone.ResourcesDir;
         UrlFilter = clone.UrlFilter;
         UrlFilterRegex = clone.UrlFilterRegex;
         UrlFilterString = clone.UrlFilterString;
@@ -66,6 +67,16 @@ public class TracingStartHarOptions
     /// </summary>
     [JsonPropertyName("mode")]
     public HarMode? Mode { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Only used together with <c>content: 'attach'</c>. When set, response bodies are
+    /// placed in this directory instead of next to the HAR file. Not compatible with a
+    /// <c>.zip</c> HAR file.
+    /// </para>
+    /// </summary>
+    [JsonPropertyName("resourcesDir")]
+    public string? ResourcesDir { get; set; }
 
     /// <summary>
     /// <para>

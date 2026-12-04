@@ -583,6 +583,21 @@ public class PageNetworkRequestTests : UpstreamPageTest
         Assert.That(cookie, Is.EqualTo("myCookie=myValue; myOtherCookie=myOtherValue"));
     }
 
+    [UpstreamTest("NE-146 should report cookie header when a route that does not match is registered")]
+    public async Task ShouldReportCookieHeaderWhenARouteThatDoesNotMatchIsRegistered()
+    {
+        Info.Fixme(BrowserName == "webkit", "WebKit reports the provisional headers, without cookies, when a route is registered");
+
+        await Page.GotoAsync(Server.EmptyPage);
+        await Page.EvaluateAsync("() => document.cookie = 'myCookie=myValue'");
+        await Page.RouteAsync("**/never-match", route => route.ContinueAsync());
+        var (serverRequest, response) = await PromiseAll(
+            Server.WaitForRequest("/empty.html"),
+            Page.GotoAsync(Server.EmptyPage));
+        Assert.That(serverRequest.Headers["cookie"], Is.EqualTo("myCookie=myValue"));
+        Assert.That((await response.Request.AllHeadersAsync())["cookie"], Is.EqualTo("myCookie=myValue"));
+    }
+
     [UpstreamTest("NE-027 should not allow to access frame on popup main request")]
     public async Task ShouldNotAllowToAccessFrameOnPopupMainRequest()
     {

@@ -419,6 +419,7 @@ public class WorkersTests : UpstreamPageTest
         Assert.That(await worker.EvaluateAsync<string>("() => fetch('/one-style.css').catch(e => 'error')"), Is.EqualTo("error"));
         await Page.Context.SetOfflineAsync(false);
         await Expect(async () => Assert.That(await worker.EvaluateAsync<bool>("() => navigator.onLine"), Is.EqualTo(true))).ToPassAsync();
+        Assert.That(await worker.EvaluateAsync<object>("() => fetch('/one-style.css').then(response => response.status, e => 'error')"), Is.EqualTo(200));
     }
 
     [UpstreamTest("WO-023 should resolve worker script allHeaders in main frame")]

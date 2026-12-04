@@ -1464,5 +1464,40 @@ public class HarTests : UpstreamBrowserTest
             var entry = log.GetProperty("entries").EnumerateArray().First(e => e.GetProperty("request").GetProperty("url").GetString().EndsWith("/post", StringComparison.Ordinal));
             Assert.That(entry.GetProperty("request").GetProperty("postData").GetProperty("mimeType").GetString(), Is.EqualTo("application/json"));
         }
+
+        [UpstreamTest("HA-066 should record a HAR with resourcesDir")]
+        public async Task ShouldRecordAHARWithResourcesDir()
+        {
+            var context = await ContextFactory();
+            var harPath = Info.OutputPath("tracing.har");
+            var resourcesDir = Info.OutputPath("har-resources");
+            // Relative paths resolve against the current directory.
+            await context.Tracing.StartHarAsync(Path.GetRelativePath(Environment.CurrentDirectory, harPath), new() { Content = HarContentPolicy.Attach, ResourcesDir = Path.GetRelativePath(Environment.CurrentDirectory, resourcesDir) });
+            var page = await context.NewPageAsync();
+            await page.GotoAsync(Server.Prefix + "/one-style.html");
+            await context.Tracing.StopHarAsync();
+            await context.CloseAsync();
+
+            var log = JsonDocument.Parse(File.ReadAllText(harPath)).RootElement.GetProperty("log");
+            var styleEntry = log.GetProperty("entries").EnumerateArray().First(e => e.GetProperty("request").GetProperty("url").GetString().EndsWith("/one-style.css", StringComparison.Ordinal));
+            var file = styleEntry.GetProperty("response").GetProperty("content").GetProperty("_file").GetString();
+            Assert.That(file, Is.Not.Empty);
+            // _file is relative to the har file directory.
+            var resourcePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(harPath), file));
+            Assert.That(resourcePath.StartsWith(resourcesDir + Path.DirectorySeparatorChar, StringComparison.Ordinal), Is.True);
+            Assert.That(File.Exists(resourcePath), Is.True);
+            Assert.That(File.ReadAllText(resourcePath), Does.Contain("pink"));
+        }
+
+        [UpstreamTest("HA-067 should reject resourcesDir together with a .zip har file")]
+        public async Task ShouldRejectResourcesDirTogetherWithAZipHarFile()
+        {
+            var context = await ContextFactory();
+            var harPath = Info.OutputPath("tracing.har.zip");
+            var resourcesDir = Info.OutputPath("har-resources");
+            var error = await ThrowsAsync<PlaywrightException>(() => context.Tracing.StartHarAsync(harPath, new() { Content = HarContentPolicy.Attach, ResourcesDir = resourcesDir }));
+            Assert.That(error.Message, Does.Match(@"ResourcesDir option is not compatible with a \.zip har file"));
+            await context.CloseAsync();
+        }
     }
 }

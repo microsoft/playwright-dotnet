@@ -504,6 +504,11 @@ public class OopifTests : UpstreamBrowserTest
 
         var browser = await BrowserType.ConnectOverCDPAsync($"http://localhost:{cdpPort}");
         var page = browser.Contexts[0].Pages[0];
+        // Oopif frames are reported asynchronously.
+        while (page.Frames.Count < 2)
+        {
+            await Once<IFrame>(h => page.FrameAttached += h, h => page.FrameAttached -= h);
+        }
         Assert.That(page.Frames.Count, Is.EqualTo(2));
         await AssertOOPIFCount(browser, 1);
         Assert.That(await page.Frames[1].EvaluateAsync<string>("() => '' + location.href"), Is.EqualTo(Server.CrossProcessPrefix + "/grid.html"));
@@ -545,6 +550,11 @@ public class OopifTests : UpstreamBrowserTest
         var browser = await BrowserType.ConnectOverCDPAsync($"http://localhost:{cdpPort}");
         await AssertOOPIFCount(browser, 2);
         var page = browser.Contexts[0].Pages[0];
+        // Oopif frames are reported asynchronously.
+        while (page.Frames.Count < 4)
+        {
+            await Once<IFrame>(h => page.FrameAttached += h, h => page.FrameAttached -= h);
+        }
 
         var expectedTree = new[]
         {
@@ -573,6 +583,26 @@ public class OopifTests : UpstreamBrowserTest
 
         await browser.CloseAsync();
         await hostBrowser.CloseAsync();
+    }
+
+    [UpstreamTest("OO-030 should detach an oopif that was removed right after it went cross-process")]
+    public async Task ShouldDetachAnOopifThatWasRemovedRightAfterItWentCrossProcess()
+    {
+        var page = await PageFixture();
+        Info.Skip(Environment.GetEnvironmentVariable("PW_CLOCK") == "frozen", "The page waits for timers and measures real time.");
+        await page.GotoAsync(Server.EmptyPage);
+        await page.EvaluateAsync(@"async url => {
+    for (let delay = 0; delay < 20; delay += 0.5) {
+      const iframe = document.createElement('iframe');
+      iframe.src = url;
+      document.body.appendChild(iframe);
+      await new Promise(f => setTimeout(f, 0));
+      const start = performance.now();
+      while (performance.now() - start < delay) {}
+      iframe.remove();
+    }
+  }", Server.CrossProcessPrefix + "/grid.html");
+        await Expect(() => Assert.That(page.Frames.Count, Is.EqualTo(1))).ToPassAsync();
     }
 
     private static async Task AssertOOPIFCount(IBrowser browser, int count)

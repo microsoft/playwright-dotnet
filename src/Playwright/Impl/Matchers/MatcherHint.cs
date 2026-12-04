@@ -127,6 +127,10 @@ internal static class MatcherHint
     // length: not end
     internal static string PrintReceivedStringContainExpectedSubstring(string received, int start, int length)
     {
+        if (start == -1)
+        {
+            return MatcherUtils.PrintReceived(received);
+        }
         return "\"" +
             PrintSubstring(Slice(received, 0, start)) +
             PrintSubstring(Slice(received, start, start + length)) +

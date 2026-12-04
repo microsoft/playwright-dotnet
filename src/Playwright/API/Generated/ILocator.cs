@@ -167,6 +167,44 @@ public partial interface ILocator
     Task<string> AriaSnapshotAsync(LocatorAriaSnapshotOptions? options = default);
 
     /// <summary>
+    /// <para>Captures the aria snapshot of the given element as a free form JSON object.</para>
+    /// <para>**Usage**</para>
+    /// <code>await page.GetByRole(AriaRole.List).AriaSnapshotJSONAsync();</code>
+    /// <para>**Details**</para>
+    /// <para>
+    /// This method returns the same tree as <see cref="ILocator.AriaSnapshotAsync"/>, serialized
+    /// as a JSON value instead of YAML markup. The result is a list of nodes, each node
+    /// being an object with the following properties:
+    /// </para>
+    /// <list type="bullet">
+    /// <item><description><c>role</c> Aria role of the element, or <c>"text"</c> for a static text fragment.</description></item>
+    /// <item><description><c>name</c> Accessible name of the element, if any.</description></item>
+    /// <item><description>
+    /// <c>text</c> Text content of the element when it is the only child, or the content
+    /// of a static text fragment.
+    /// </description></item>
+    /// <item><description><c>children</c> Child nodes and text fragments.</description></item>
+    /// <item><description>
+    /// Boolean and value properties for element state flags: <c>checked</c>, <c>disabled</c>,
+    /// <c>expanded</c>, <c>active</c>, <c>invalid</c>, <c>level</c>, <c>pressed</c>, <c>required</c>
+    /// and <c>selected</c>.
+    /// </description></item>
+    /// <item><description>
+    /// Additional element properties, for example <c>url</c> for links and <c>placeholder</c>
+    /// for text boxes.
+    /// </description></item>
+    /// <item><description><c>ref</c> Element reference for AI-optimized snapshots.</description></item>
+    /// <item><description><c>cursor</c> Set to <c>"pointer"</c> for clickable elements in AI-optimized snapshots.</description></item>
+    /// <item><description>
+    /// <c>box</c> Bounding box of the element when <see cref="ILocator.AriaSnapshotJSONAsync"/>
+    /// is set.
+    /// </description></item>
+    /// </list>
+    /// </summary>
+    /// <param name="options">Call options</param>
+    Task<string> AriaSnapshotJSONAsync(LocatorAriaSnapshotJSONOptions? options = default);
+
+    /// <summary>
     /// <para>
     /// Calls <a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/blur">blur</a>
     /// on the element.

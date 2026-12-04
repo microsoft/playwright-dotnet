@@ -65,6 +65,16 @@ public partial interface ICDPSession : IAsyncDisposable
 
     /// <summary>
     /// <para>
+    /// Emitted for every CDP event received from the session. Allows subscribing to all
+    /// CDP events at once without knowing their names ahead of time.
+    /// </para>
+    /// <para>**Usage**</para>
+    /// <code>session.AnyEvent += (_, e) =&gt; Console.WriteLine($"CDP event: {e.Method} {e.Params}");</code>
+    /// </summary>
+    event EventHandler<CDPEvent> AnyEvent;
+
+    /// <summary>
+    /// <para>
     /// Detaches the CDPSession from the target. Once detached, the CDPSession object won't
     /// emit any events and can't be used to send messages.
     /// </para>

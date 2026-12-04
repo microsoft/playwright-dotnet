@@ -40,6 +40,7 @@ public class BrowserTypeConnectOptions
 
         ExposeNetwork = clone.ExposeNetwork;
         Headers = clone.Headers;
+        LaunchOptions = clone.LaunchOptions;
         SlowMo = clone.SlowMo;
         Timeout = clone.Timeout;
     }
@@ -77,6 +78,16 @@ public class BrowserTypeConnectOptions
     /// <summary><para>Additional HTTP headers to be sent with web socket connect request. Optional.</para></summary>
     [JsonPropertyName("headers")]
     public IEnumerable<KeyValuePair<string, string>>? Headers { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Options used to launch the browser. These options have the same meaning as the options
+    /// of <see cref="IBrowserType.LaunchAsync"/>. Only applies when the server launches
+    /// a browser for each connection. The server ignores the options that it does not allow.
+    /// </para>
+    /// </summary>
+    [JsonPropertyName("launchOptions")]
+    public ConnectLaunchOptions? LaunchOptions { get; set; }
 
     /// <summary>
     /// <para>
