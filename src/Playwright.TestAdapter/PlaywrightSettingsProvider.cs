@@ -117,6 +117,24 @@ public class PlaywrightSettingsProvider : ISettingsProvider
         }
     }
 
+    /// <summary>
+    /// The number of browsers that a worker keeps open, one for each set of launch and connect options
+    /// that its tests use. When a test needs one more, the worker closes the browser that was not used
+    /// for the longest time.
+    /// </summary>
+    public static int MaxBrowsersPerWorker
+    {
+        get
+        {
+            var value = _settings?.MaxBrowsersPerWorker ?? 1;
+            if (value < 1)
+            {
+                throw new ArgumentException($"Invalid MaxBrowsersPerWorker from run settings: {value}. The minimum is 1.");
+            }
+            return value;
+        }
+    }
+
     public static BrowserTypeLaunchOptions LaunchOptions
     {
         get

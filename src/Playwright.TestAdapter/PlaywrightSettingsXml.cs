@@ -74,6 +74,10 @@ public class PlaywrightSettingsXml
                     reader.Read();
                     NavigationTimeout = float.Parse(reader.Value, CultureInfo.InvariantCulture);
                     break;
+                case "MaxBrowsersPerWorker":
+                    reader.Read();
+                    MaxBrowsersPerWorker = int.Parse(reader.Value, CultureInfo.InvariantCulture);
+                    break;
                 case "TestIdAttribute":
                     reader.Read();
                     TestIdAttribute = reader.Value;
@@ -220,5 +224,6 @@ public class PlaywrightSettingsXml
     public float? ActionTimeout { get; set; }
     public float? NavigationTimeout { get; set; }
     public string? TestIdAttribute { get; set; }
+    public int? MaxBrowsersPerWorker { get; set; }
 }
 
