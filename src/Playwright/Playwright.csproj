@@ -62,10 +62,17 @@
     <None Remove=".drivers\**" />
     <!-- The .drivers directory (built by utils/build_driver.js) mirrors the .playwright
          layout shipped in the package: package/** plus node/<platform>/node binaries. -->
-    <None Include=".drivers\**" Exclude=".drivers\.stamp" Link=".playwright\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath=".playwright" />
-    <None Include="build\playwright.ps1" Link="playwright.ps1" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="build\**" Pack="true" PackagePath="buildTransitive" />
-    <None Include="build\**" Pack="true" PackagePath="build" />
+    <None Include=".drivers\**" Exclude=".drivers\.stamp;.drivers\**\*.ps1" Link=".playwright\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath=".playwright" />
+    <None Include="build\**" Exclude="build\playwright.ps1" Pack="true" PackagePath="buildTransitive" />
+    <None Include="build\**" Exclude="build\playwright.ps1" Pack="true" PackagePath="build" />
+    <!-- The release signs the PowerShell scripts in the output directory, where MicroBuild needs the
+         files to be, and the package takes them from there. Every build copies them again, so
+         that a script is not signed twice. -->
+    <_PlaywrightScript Include="build\playwright.ps1" OutputFile="playwright.ps1" PackagePath="build;buildTransitive" />
+    <_PlaywrightScript Include=".drivers\**\*.ps1" OutputFile=".playwright\%(RecursiveDir)%(Filename)%(Extension)" PackagePath=".playwright\%(RecursiveDir)" />
+    <None Include="@(_PlaywrightScript)" Link="%(OutputFile)" CopyToOutputDirectory="Always" />
+    <None Include="@(_PlaywrightScript->'$(OutputPath)%(OutputFile)')" Pack="true" Visible="false" />
+    <FilesToSign Include="@(_PlaywrightScript->'$(OutputPath)%(OutputFile)')" Authenticode="Microsoft400" />
     <None Include="..\Common\icon.png" Pack="true" Visible="false" PackagePath="icon.png" />
     <None Include="..\..\README.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>

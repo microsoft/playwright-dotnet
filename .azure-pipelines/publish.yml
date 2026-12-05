@@ -21,6 +21,8 @@ variables:
   value: 'Release'
 - name: TeamName
   value: 'Playwright'
+- name: AGENT_USE_NODE24
+  value: 'true'
 
 resources:
   repositories:

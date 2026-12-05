@@ -18,6 +18,10 @@ parameters:
   - stable
   - canary
 
+variables:
+- name: AGENT_USE_NODE24
+  value: 'true'
+
 resources:
   repositories:
   - repository: 1esPipelines
