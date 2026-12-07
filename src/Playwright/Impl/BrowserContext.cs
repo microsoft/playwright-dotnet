@@ -466,13 +466,17 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
     public bool IsClosed => _closingStatus != "none";
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public async Task<IPage> NewPageAsync()
+    // .NET: keep the parameterless overload for binary compatibility.
+    public Task<IPage> NewPageAsync() => NewPageAsync(null);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public async Task<IPage> NewPageAsync(BrowserContextNewPageOptions? options = default)
     {
         if (_ownerPage != null)
         {
             throw new PlaywrightException("Please use Browser.NewContextAsync()");
         }
-        return Impl.Page.From((await _channel.NewPageAsync(new(), TimeoutSettings.NoTimeout).ConfigureAwait(false)).Page);
+        return Impl.Page.From((await _channel.NewPageAsync(new() { Background = options?.Background }, TimeoutSettings.NoTimeout).ConfigureAwait(false)).Page);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

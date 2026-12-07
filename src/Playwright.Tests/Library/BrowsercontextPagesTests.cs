@@ -16,6 +16,7 @@
  */
 
 using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Assertions;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.Library;
@@ -207,5 +208,16 @@ public class BrowsercontextPagesTests : UpstreamBrowserTest
     }");
             ExpectToEqual(range, new { rangeCount = 1, startOffset = 6, endOffset = 11 });
         }
+    }
+
+    [UpstreamTest("BC-089 should click in a page opened in the background")]
+    public async Task ShouldClickInAPageOpenedInTheBackground()
+    {
+        var context = await ContextFactory();
+        await context.NewPageAsync();
+        var page = await context.NewPageAsync(new() { Background = true });
+        await page.SetContentAsync("<button onclick=\"this.textContent = 'clicked'\">click me</button>");
+        await page.GetByRole(AriaRole.Button).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button)).ToHaveTextAsync("clicked");
     }
 }

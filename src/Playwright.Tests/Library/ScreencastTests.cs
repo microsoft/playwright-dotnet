@@ -359,6 +359,23 @@ public class ScreencastTests : UpstreamBrowserTest
         await context.CloseAsync();
     }
 
+    [UpstreamTest("SC-040 start should record a page opened in the background")]
+    public async Task StartShouldRecordAPageOpenedInTheBackground()
+    {
+        Info.Fixme(BrowserName == "firefox" && !IsBidi, "Firefox records the selected tab, see https://github.com/microsoft/playwright-browsers/issues/2779");
+        var size = (width: 800, height: 800);
+        var context = await Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = new() { Width = size.width, Height = size.height } });
+        await context.NewPageAsync();
+        var page = await context.NewPageAsync(new() { Background = true });
+        var videoPath = Info.OutputPath("background-video.webm");
+        await page.Screencast.StartAsync(new() { Path = videoPath, Size = new() { Width = size.width, Height = size.height } });
+        await page.EvaluateAsync("() => document.body.style.backgroundColor = 'red'");
+        await EnsureSomeFrames(page);
+        await page.Screencast.StopAsync();
+        ExpectRedFrames(videoPath, size);
+        await context.CloseAsync();
+    }
+
     [UpstreamTest("SC-039 start should record mp4 video in Chromium")]
     public async Task StartShouldRecordMp4VideoInChromium()
     {

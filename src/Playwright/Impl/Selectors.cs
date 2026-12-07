@@ -74,20 +74,6 @@ internal class Selectors : ISelectors
         _selectorEngines.Add(selectorEngine);
     });
 
-    internal async Task RegisterOnContextAsync(BrowserContext context)
-    {
-        // .NET: a List can not change while it is enumerated. An array of JavaScript can: the
-        // loop gets to an engine that was added meanwhile.
-        for (int i = 0; i < _selectorEngines.Count; i++)
-        {
-            await context._channel.RegisterSelectorEngineAsync(new() { SelectorEngine = _selectorEngines[i] }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
-        }
-        if (_testIdAttributeName != null)
-        {
-            await context._channel.SetTestIdAttributeNameAsync(new() { TestIdAttributeName = _testIdAttributeName }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
-        }
-    }
-
     public void SetTestIdAttribute(string attributeName)
     {
         // .NET: a synchronous method runs on the thread of the caller, where GetByTestId() reads
@@ -108,6 +94,13 @@ internal class Selectors : ISelectors
     // .NET: an options class can not get two more properties, so this fills the params that
     // prepareBrowserContextParams() made from the options. They get there through "...options" upstream.
     internal void WithSelectorOptions(channels.IContextOptionsMixin @params)
+    {
+        @params.SelectorEngines = _selectorEngines;
+        @params.TestIdAttributeName = _testIdAttributeName;
+    }
+
+    // .NET: the CDP params have the same selector properties, but not the context mixin.
+    internal void WithSelectorOptions(channels.BrowserTypeConnectOverCDPParams @params)
     {
         @params.SelectorEngines = _selectorEngines;
         @params.TestIdAttributeName = _testIdAttributeName;

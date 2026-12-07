@@ -351,6 +351,7 @@ public class TracingTests : UpstreamBrowserTest
     {
         var context = await ContextFixture();
         var page = await PageFixture();
+        // .NET: toImplInWorkerScope(page) and its server-side lifecycle listeners are not accessible.
         await context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
         await page.GotoAsync(Server.EmptyPage);
         await page.SetContentAsync("<button>Click</button>");
