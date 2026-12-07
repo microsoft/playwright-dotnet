@@ -241,16 +241,18 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
             throw new ArgumentException("Connecting over CDP is only supported in Chromium and WebKit.");
         }
 
+        var @params = new channels.BrowserTypeConnectOverCDPParams
+        {
+            EndpointURL = endpointURL,
+            Headers = options?.Headers != null ? Headers.HeadersObjectToArray(options.Headers) : null,
+            SlowMo = options?.SlowMo.ToDouble(),
+            IsLocal = options?.IsLocal,
+            NoDefaults = options?.NoDefaults,
+            ArtifactsDir = options?.ArtifactsDir,
+        };
+        _playwright.Selectors.WithSelectorOptions(@params);
         var result = await _channel.ConnectOverCDPAsync(
-            new()
-            {
-                EndpointURL = endpointURL,
-                Headers = options?.Headers != null ? Headers.HeadersObjectToArray(options.Headers) : null,
-                SlowMo = options?.SlowMo.ToDouble(),
-                IsLocal = options?.IsLocal,
-                NoDefaults = options?.NoDefaults,
-                ArtifactsDir = options?.ArtifactsDir,
-            },
+            @params,
             new TimeoutSettings().Timeout(options?.Timeout)).ConfigureAwait(false);
         return await BrowserFromConnectResultAsync(result).ConfigureAwait(false);
     });
@@ -261,9 +263,7 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
         browser.ConnectToBrowserType(this, new());
         if (result.DefaultContext != null)
         {
-            var context = BrowserContext.From(result.DefaultContext);
-            await _playwright.Selectors.RegisterOnContextAsync(context).ConfigureAwait(false);
-            await _instrumentation.RunAfterCreateBrowserContextAsync(context).ConfigureAwait(false);
+            await _instrumentation.RunAfterCreateBrowserContextAsync(BrowserContext.From(result.DefaultContext)).ConfigureAwait(false);
         }
         return browser;
     }

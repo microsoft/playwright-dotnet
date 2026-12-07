@@ -330,4 +330,17 @@ public class PageExposeFunctionTests : UpstreamPageTest
     window.bar();
   }");
     }
+
+    [UpstreamTest("EF-029 should not crash when the page closes during exposeBinding")]
+    public async Task ShouldNotCrashWhenThePageClosesDuringExposeBinding()
+    {
+        var exposed = Page.ExposeBindingAsync("foo", () => { });
+        IgnoreErrors(Page.EvaluateAsync("() => window.close()"));
+        // The binding is either installed before the page closes, or the call fails.
+        var error = await Catch(() => exposed);
+        if (error != null)
+        {
+            Assert.That(error.Message, Does.Contain(TargetClosedErrorMessage));
+        }
+    }
 }

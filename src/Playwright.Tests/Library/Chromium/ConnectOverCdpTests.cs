@@ -567,6 +567,9 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         });
         try
         {
+            var existingPage = await browserServer.NewPageAsync(NewPageOptions());
+            await existingPage.SetContentAsync("<div>existing</div>");
+            await existingPage.EvaluateAsync("() => console.log(document.querySelector('div'))");
             await Playwright.Selectors.RegisterAsync("cdpTag", new()
             {
                 Script = "(" + @"() => ({
@@ -575,6 +578,7 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
     })" + ")()",
             });
             var cdpBrowser = await BrowserType.ConnectOverCDPAsync($"http://127.0.0.1:{port}/");
+            Assert.That(await cdpBrowser.Contexts[0].Pages[0].Locator("cdpTag=div").TextContentAsync(), Is.EqualTo("existing"));
             var page = await cdpBrowser.Contexts[0].NewPageAsync();
             await page.SetContentAsync("<div>hello</div>");
             Assert.That(await page.Locator("cdpTag=div").TextContentAsync(), Is.EqualTo("hello"));

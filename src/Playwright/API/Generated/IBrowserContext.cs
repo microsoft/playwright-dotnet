@@ -575,7 +575,8 @@ public partial interface IBrowserContext : IAsyncDisposable
     Task<ICDPSession> NewCDPSessionAsync(IFrame page);
 
     /// <summary><para>Creates a new page in the browser context.</para></summary>
-    Task<IPage> NewPageAsync();
+    /// <param name="options">Call options</param>
+    Task<IPage> NewPageAsync(BrowserContextNewPageOptions? options = default);
 
     /// <summary><para>Returns all open pages in the context.</para></summary>
     IReadOnlyList<IPage> Pages { get; }

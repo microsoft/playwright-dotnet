@@ -41,7 +41,8 @@ library/playwright-client           Tests the @playwright/client package.
 library/chromium/js-coverage        page.coverage is not in the .NET API.
 library/chromium/css-coverage       page.coverage is not in the .NET API.
 library/logger                      The logger option is not in the .NET API.
-library/browsertype-launch-server   browserType.launchServer() is not in the .NET API.
+BT-022..BT-033                      browserType.launchServer() is not in the .NET API.
+BT-104                             browserType.launchServer() and its __testHookBeforeCreateBrowser option are not in the .NET API.
 page/page-listeners                 removeAllListeners() is not in the .NET API.
 
 # Features of the @playwright/test runner.
@@ -241,6 +242,7 @@ CR-024      Sets process.env.PLAYWRIGHT_DISABLE_SERVICE_WORKER_NETWORK of the No
 CR-025      The serviceworker event of BrowserContext is not in the .NET API.
 CR-026      The serviceworker event of BrowserContext is not in the .NET API.
 CR-032      Counts the CDP sessions of the server browser through toImpl(browser)._connection._sessions, which only the Node.js tests can reach.
+CR-047      Disables focus emulation through toImpl(page).delegate._mainFrameSession._client; only the server's existing CDP session can disable it.
 # library/chromium/connect-over-cdp
 CD-005      Reads options.artifactsDir of the server browser through toImpl(), which only the Node.js tests can reach.
 CD-007      Checks options.artifactsDir and options.tracesDir of the server browser through toImpl(), which only the Node.js tests can reach.

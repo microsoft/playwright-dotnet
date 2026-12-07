@@ -1390,7 +1390,9 @@ internal static partial class ValidatorPrimitives
             ("origin", TString),
         ]);
         Scheme["BrowserContextGrantPermissionsResult"] = TOptional(TObject([]));
-        Scheme["BrowserContextNewPageParams"] = TOptional(TObject(_ => new BrowserContextNewPageParams(), []));
+        Scheme["BrowserContextNewPageParams"] = TObject(_ => new BrowserContextNewPageParams(), [], [
+            ("background", TBoolean),
+        ]);
         Scheme["BrowserContextNewPageResult"] = TObject(w => new BrowserContextNewPageResult(w), [
             ("page", TChannel(["Page"])),
         ]);
@@ -1712,6 +1714,8 @@ internal static partial class ValidatorPrimitives
             ("maxPageAttachTime", TFloat),
             ("artifactsDir", TString),
             ("transport", TBinary),
+            ("selectorEngines", TArray<SelectorEngine>(TType("SelectorEngine"))),
+            ("testIdAttributeName", TString),
         ]);
         Scheme["BrowserTypeConnectOverCDPResult"] = TObject(w => new BrowserTypeConnectOverCDPResult(w), [
             ("browser", TChannel(["Browser"])),

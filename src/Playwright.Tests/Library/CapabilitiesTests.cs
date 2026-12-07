@@ -358,6 +358,7 @@ public class CapabilitiesTests : UpstreamBrowserTest
             page.WaitForPopupAsync(),
             page.EvaluateAsync("url => window.open(url, 'popup', 'popup')", Server.EmptyPage));
         await popup.WaitForLoadStateAsync();
+        await popup.Mouse.ClickAsync(10, 10);
         await popup.EvaluateAsync(@"() => {
     document.addEventListener('keydown', event => {
       if (event.key === 'f')

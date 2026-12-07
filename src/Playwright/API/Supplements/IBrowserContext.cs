@@ -41,6 +41,9 @@ namespace Microsoft.Playwright;
 /// </summary>
 public partial interface IBrowserContext
 {
+    /// <inheritdoc cref="NewPageAsync(BrowserContextNewPageOptions?)"/>
+    Task<IPage> NewPageAsync();
+
     /// <inheritdoc cref="ExposeBindingAsync(string, Action)"/>
     Task<IAsyncDisposable> ExposeBindingAsync(string name, Action<BindingSource> callback);
 

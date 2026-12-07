@@ -4183,10 +4183,22 @@ internal class BrowserContextGrantPermissionsParams : IProtocolObject
 
 internal class BrowserContextNewPageParams : IProtocolObject
 {
+    public bool? Background { get; set; }
+
     object? IProtocolObject.this[string key]
     {
-        get => null;
-        set { }
+        get => key switch
+        {
+            "background" => Background,
+            _ => null,
+        };
+        set
+        {
+            switch (key)
+            {
+                case "background": Background = (bool?)value; break;
+            }
+        }
     }
 }
 
@@ -5656,6 +5668,10 @@ internal class BrowserTypeConnectOverCDPParams : IProtocolObject
 
     public byte[]? Transport { get; set; }
 
+    public List<SelectorEngine>? SelectorEngines { get; set; }
+
+    public string? TestIdAttributeName { get; set; }
+
     object? IProtocolObject.this[string key]
     {
         get => key switch
@@ -5669,6 +5685,8 @@ internal class BrowserTypeConnectOverCDPParams : IProtocolObject
             "maxPageAttachTime" => MaxPageAttachTime,
             "artifactsDir" => ArtifactsDir,
             "transport" => Transport,
+            "selectorEngines" => SelectorEngines,
+            "testIdAttributeName" => TestIdAttributeName,
             _ => null,
         };
         set
@@ -5684,6 +5702,8 @@ internal class BrowserTypeConnectOverCDPParams : IProtocolObject
                 case "maxPageAttachTime": MaxPageAttachTime = (double?)value; break;
                 case "artifactsDir": ArtifactsDir = (string?)value; break;
                 case "transport": Transport = (byte[]?)value; break;
+                case "selectorEngines": SelectorEngines = (List<SelectorEngine>?)value; break;
+                case "testIdAttributeName": TestIdAttributeName = (string?)value; break;
             }
         }
     }
