@@ -18,6 +18,10 @@ parameters:
   - stable
   - canary
 
+# variables:
+# - name: AGENT_USE_NODE24
+#   value: 'true'
+
 resources:
   repositories:
   - repository: 1esPipelines
@@ -36,6 +40,8 @@ extends:
         name: DevDivPlaywrightAzurePipelinesWindows2022
         # The image must be windows-based due to restrictions of the SDL tools. See: https://aka.ms/AAo6v8e
         os: windows
+      eslint:
+        nodeVersion: '24.x'
       suppression:
         suppressionFile: $(Build.SourcesDirectory)\.azure-pipelines\guardian\SDL\.gdnsuppress
     stages:
