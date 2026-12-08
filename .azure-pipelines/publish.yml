@@ -21,8 +21,8 @@ variables:
   value: 'Release'
 - name: TeamName
   value: 'Playwright'
-- name: AGENT_USE_NODE24
-  value: 'true'
+# - name: AGENT_USE_NODE24
+#   value: 'true'
 
 resources:
   repositories:
@@ -39,6 +39,8 @@ extends:
       name: VSEng-MicroBuildVSStable
       os: windows
     sdl:
+      eslint:
+        nodeVersion: '24.x'
       suppression:
         suppressionFile: $(Build.SourcesDirectory)\.azure-pipelines\guardian\SDL\.gdnsuppress
     stages:
