@@ -2,10 +2,6 @@
   <PropertyGroup>
     <AssemblyVersion>1.65.0</AssemblyVersion>
     <PackageVersion>$(AssemblyVersion)</PackageVersion>
-    <DriverVersion>01d957d00167a1b8c6f43c90299e804747facca1</DriverVersion>
-    <!-- The exact Node.js version bundled with the driver. The roll script sets it to the
-         latest release of the same major version. -->
-    <DriverNodeVersion>26.15.0</DriverNodeVersion>
     <ReleaseVersion>$(AssemblyVersion)</ReleaseVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <NoDefaultExcludes>true</NoDefaultExcludes>

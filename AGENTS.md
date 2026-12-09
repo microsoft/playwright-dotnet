@@ -18,14 +18,15 @@ here, in the same file and in the same method. What .NET does in its own way is 
 
 ## Upstream
 
-Everything comes from `microsoft/playwright` at the commit in `DriverVersion`
-(`src/Common/Version.props`): the driver, the generated API, the generated protocol channels,
-and the code and the tests that we port. `.upstream/` is a full clone of it (gitignored). Read
-upstream code there. Do not edit, commit or switch branches in it.
+Everything comes from `microsoft/playwright` at the commit in the `DRIVER_VERSION` file: the
+driver, the generated API, the generated protocol channels, and the code and the tests that we
+port. `.upstream/` is a full clone of it (gitignored). Read upstream code there. Do not edit,
+commit or switch branches in it. The `NODE_VERSION` file has the exact version of the Node.js
+that the driver bundles.
 
 ```sh
-./build.sh --build-driver   # clone .upstream/, or move it to DriverVersion, and build the driver
-./build.sh --changes        # the upstream commits since DriverVersion at HEAD
+./build.sh --build-driver   # clone .upstream/, or move it to DRIVER_VERSION, and build the driver
+./build.sh --changes        # the upstream commits since DRIVER_VERSION at HEAD
 ```
 
 The client talks to the Node.js driver that is built from `.upstream/`. When the same calls
@@ -40,7 +41,7 @@ client. Write and run an upstream test in another checkout of `microsoft/playwri
 You need the .NET SDK 8 and 10, git, tar, and Node.js with npm.
 
 ```sh
-./build.sh --build-driver      # once, and again when DriverVersion changes, for example after a pull
+./build.sh --build-driver      # once, and again when DRIVER_VERSION or NODE_VERSION changes, for example after a pull
 dotnet build ./src             # every project; src/Playwright treats analyzer warnings as errors
 pwsh src/Playwright/bin/Debug/netstandard2.0/playwright.ps1 install --with-deps chromium
 BROWSER=chromium dotnet test ./src/Playwright.Tests/Playwright.Tests.csproj -c Debug -f net8.0 \

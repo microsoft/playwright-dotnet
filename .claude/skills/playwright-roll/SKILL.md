@@ -5,7 +5,7 @@ description: Roll Playwright .NET to a new microsoft/playwright commit. Pins the
 
 # Rolling Playwright
 
-Read [AGENTS.md](../../../AGENTS.md) first. A roll moves `DriverVersion` to a new upstream
+Read [AGENTS.md](../../../AGENTS.md) first. A roll moves `DRIVER_VERSION` to a new upstream
 commit and copies the upstream diff of the client and of the tests into their ports, file by
 file and hunk by hunk.
 
@@ -13,12 +13,12 @@ file and hunk by hunk.
 
 ```sh
 ./build.sh --roll main      # or a branch, a tag, a commit
-old=$(git show HEAD:src/Common/Version.props | sed -n 's|.*<DriverVersion>\(.*\)</DriverVersion>.*|\1|p')
+old=$(git show HEAD:DRIVER_VERSION)
 new=$(git -C .upstream rev-parse HEAD)
 ```
 
-It sets `DriverVersion`, builds the driver and generates the API and the protocol channels.
-It also sets `DriverNodeVersion` to the latest Node.js release of the same major version: for
+It sets `DRIVER_VERSION`, builds the driver and generates the API and the protocol channels.
+It also sets `NODE_VERSION` to the latest Node.js release of the same major version: for
 a new major version, edit it by hand.
 `dotnet build ./src` can fail now, until step 2 ports what the generated code needs.
 

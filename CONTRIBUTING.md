@@ -87,7 +87,7 @@ Before building the solution, build the driver:
 ./build.sh --build-driver
 ```
 
-The driver comes from [microsoft/playwright](https://github.com/microsoft/playwright), at the commit in `DriverVersion` of `src/Common/Version.props`. The script clones that repository into `.upstream/` (gitignored), checks out the commit and builds the driver from it into `src/Playwright/.drivers`, together with the Node.js release of `DriverNodeVersion`. Run it again when `DriverVersion` or `DriverNodeVersion` changes, for example after a pull. Do not commit, branch or edit in `.upstream/`.
+The driver comes from [microsoft/playwright](https://github.com/microsoft/playwright), at the commit in the `DRIVER_VERSION` file. The script clones that repository into `.upstream/` (gitignored), checks out the commit and builds the driver from it into `src/Playwright/.drivers`, together with the Node.js release in the `NODE_VERSION` file. Run it again when `DRIVER_VERSION` or `NODE_VERSION` changes, for example after a pull. Do not commit, branch or edit in `.upstream/`.
 
 #### Dotnet Format
 
@@ -136,7 +136,7 @@ To move to a new upstream commit, pass a `microsoft/playwright` branch, tag or c
 ./build.sh --roll <ref>
 ```
 
-This will set `DriverVersion`, build the driver and re-generate the necessary files. The roll then ports what changed upstream: see [the roll skill](./.claude/skills/playwright-roll/SKILL.md).
+This will set `DRIVER_VERSION`, build the driver and re-generate the necessary files. The roll then ports what changed upstream: see [the roll skill](./.claude/skills/playwright-roll/SKILL.md).
 
 ### Collecting coverage when running tests
 

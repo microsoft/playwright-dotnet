@@ -68,7 +68,7 @@ jobs:
           echo "::error::branch must be main or release-1.xx, got '$BRANCH'"
           exit 1
         fi
-        task="Roll the $BRANCH branch of Playwright .NET to $REF of microsoft/playwright, as the playwright-roll skill, .claude/skills/playwright-roll/SKILL.md, says. Your checkout is the $BRANCH branch, not main: the old pin is DriverVersion in its src/Common/Version.props. The pull request goes to the $BRANCH branch. In the pull-request call, base is $BRANCH, commit is the output of git rev-parse origin/$BRANCH, and the patch is against that commit. When the roll is not complete, open the pull request anyway: the pin and the generated files are a start for a maintainer. Say in it what is left."
+        task="Roll the $BRANCH branch of Playwright .NET to $REF of microsoft/playwright, as the playwright-roll skill, .claude/skills/playwright-roll/SKILL.md, says. Your checkout is the $BRANCH branch, not main: the old pin is in its DRIVER_VERSION file. The pull request goes to the $BRANCH branch. In the pull-request call, base is $BRANCH, commit is the output of git rev-parse origin/$BRANCH, and the patch is against that commit. When the roll is not complete, open the pull request anyway: the pin and the generated files are a start for a maintainer. Say in it what is left."
         gh workflow run task.yml --repo microsoft/devops.playwright.dev --ref main \
           -f repo="$GITHUB_REPOSITORY" -f branch="$BRANCH" -f task="$task"
         echo "Started the roll of $BRANCH to $REF of microsoft/playwright." >> "$GITHUB_STEP_SUMMARY"

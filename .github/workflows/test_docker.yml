@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/test_docker.yml'
       - 'src/Common/Version.props'
+      - 'DRIVER_VERSION'
+      - 'NODE_VERSION'
       - '**/*.csproj'
       - '**/*Dockerfile.*'
     branches:

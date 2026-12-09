@@ -82,7 +82,7 @@ internal static class Env
     /// <summary>The root of the repository.</summary>
     public static string RepoRoot { get; } = FindRepoRoot();
 
-    /// <summary><c>.upstream/tests</c>: the upstream tests at <c>DriverVersion</c>, with the assets and the snapshots.</summary>
+    /// <summary><c>.upstream/tests</c>: the upstream tests at <c>DRIVER_VERSION</c>, with the assets and the snapshots.</summary>
     public static string UpstreamTestsDir { get; } = Path.Combine(RepoRoot, ".upstream", "tests");
 
     public static string AssetsDir { get; } = Path.Combine(UpstreamTestsDir, "assets");

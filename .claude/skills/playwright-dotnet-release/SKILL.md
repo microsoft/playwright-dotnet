@@ -7,7 +7,7 @@ Use this skill once the roll PR has merged into `main` and the upstream JS `v1.X
 
 Throughout this doc, replace `X` with the minor version (e.g. `64` for `1.64.0`) and `<user>` with the fork owner (`gh api user --jq .login`).
 
-Check that the driver is rolled. `DriverVersion` in `src/Common/Version.props` on `main` must be a commit of the upstream `release-1.X` branch: the tag `v1.X.0`, or the tip of the branch, as the user says. The driver reports the version of `playwright-core` at that commit, so it must be `1.X.0`:
+Check that the driver is rolled. The `DRIVER_VERSION` file on `main` must have a commit of the upstream `release-1.X` branch: the tag `v1.X.0`, or the tip of the branch, as the user says. The driver reports the version of `playwright-core` at that commit, so it must be `1.X.0`:
 
 ```bash
 ./build.sh --build-driver

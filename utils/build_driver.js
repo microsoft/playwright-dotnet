@@ -23,9 +23,9 @@
  */
 
 // Builds the Playwright driver into src/Playwright/.drivers. The driver is the
-// playwright-core package of microsoft/playwright at the commit in DriverVersion
-// (src/Common/Version.props), plus the official Node.js binaries of
-// DriverNodeVersion. This:
+// playwright-core package of microsoft/playwright at the commit in the
+// DRIVER_VERSION file, plus the official Node.js binaries of the version in the
+// NODE_VERSION file. This:
 //   1. clones microsoft/playwright into .upstream/ (gitignored) the first time,
 //      and checks out the commit;
 //   2. builds it with `npm ci` and `npm run build` (once per commit);
@@ -36,8 +36,8 @@
 //   .drivers/package/**                  - playwright-core npm package contents
 //   .drivers/node/LICENSE                - Node.js license
 //   .drivers/node/<platform>/node[.exe]  - per-platform Node.js binary.
-// A driver that is built is not built again until DriverVersion or
-// DriverNodeVersion changes. Do not commit, branch or edit in .upstream/: the
+// A driver that is built is not built again until DRIVER_VERSION or
+// NODE_VERSION changes. Do not commit, branch or edit in .upstream/: the
 // driver is built only from a checkout with no local changes.
 //
 // This needs git, npm and tar on PATH, and no `npm install`.
@@ -128,7 +128,7 @@ async function untar(directory, archive, ...args) {
     throw new Error(`tar failed to extract ${path.join(directory, archive)} with exit code ${exitCode}`);
 }
 
-// Checks out DriverVersion in .upstream/, after cloning microsoft/playwright there the first time.
+// Checks out the commit of DRIVER_VERSION in .upstream/, after cloning microsoft/playwright there the first time.
 async function checkoutUpstream(driverVersion) {
   let cloned = false;
   if (!fs.existsSync(path.join(upstreamPath, '.git'))) {
@@ -248,14 +248,14 @@ function updateBrowserVersions() {
 }
 
 async function main() {
-  const propsPath = path.join(basePath, 'src', 'Common', 'Version.props');
-  const props = fs.readFileSync(propsPath, 'utf8');
-  const driverVersion = props.match(/<DriverVersion>(.*?)<\/DriverVersion>/)?.[1].trim() ?? '';
-  const nodeVersion = props.match(/<DriverNodeVersion>(.*?)<\/DriverNodeVersion>/)?.[1].trim() ?? '';
+  const driverVersionPath = path.join(basePath, 'DRIVER_VERSION');
+  const nodeVersionPath = path.join(basePath, 'NODE_VERSION');
+  const driverVersion = fs.readFileSync(driverVersionPath, 'utf8').trim();
+  const nodeVersion = fs.readFileSync(nodeVersionPath, 'utf8').trim();
   if (!/^[0-9a-f]{40}$/.test(driverVersion))
-    throw new Error(`DriverVersion in ${propsPath} must be a microsoft/playwright commit (40 hex digits), got "${driverVersion}"`);
+    throw new Error(`${driverVersionPath} must have a microsoft/playwright commit (40 hex digits), got "${driverVersion}"`);
   if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(nodeVersion))
-    throw new Error(`DriverNodeVersion in ${propsPath} must be an exact Node.js version such as 26.13.1, got "${nodeVersion}"`);
+    throw new Error(`${nodeVersionPath} must have an exact Node.js version such as 26.13.1, got "${nodeVersion}"`);
 
   await checkoutUpstream(driverVersion);
 
