@@ -37,7 +37,6 @@ internal class StdIOTransport : IDisposable
     private const int DefaultBufferSize = 64 * 1024;
     private readonly Process _process;
     private readonly CancellationTokenSource _readerCancellationSource = new();
-    private readonly Task _getResponseTask;
     private readonly List<byte> _data = new();
     private int? _currentMessageSize;
 
@@ -45,11 +44,10 @@ internal class StdIOTransport : IDisposable
     {
         _process = GetProcess("run-driver");
         StartProcessWithUTF8IOEncoding(_process);
-        _process.Exited += OnProcessExited;
         _process.ErrorDataReceived += OnProcessErrorDataReceived;
         _process.BeginErrorReadLine();
 
-        _getResponseTask = ScheduleTransportTaskAsync(GetResponseAsync, _readerCancellationSource.Token);
+        _ = Task.Run(() => GetResponseAsync(_readerCancellationSource.Token));
     }
 
     ~StdIOTransport() => Dispose(false);
@@ -195,9 +193,6 @@ internal class StdIOTransport : IDisposable
         }
     }
 
-    private static Task ScheduleTransportTaskAsync(Func<CancellationToken, Task> func, CancellationToken cancellationToken)
-        => Task.Factory.StartNew(() => func(cancellationToken), cancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-
     private void Dispose(bool disposing)
     {
         if (!disposing)
@@ -207,16 +202,11 @@ internal class StdIOTransport : IDisposable
 
         if (_process != null)
         {
-            _process.Exited -= OnProcessExited;
             _process.ErrorDataReceived -= OnProcessErrorDataReceived;
             _process.Dispose();
         }
         _readerCancellationSource?.Dispose();
-        _getResponseTask?.Dispose();
     }
-
-    private void OnProcessExited(object? sender, EventArgs e)
-        => Close(new TargetClosedException("Process exited"));
 
     private void OnProcessErrorDataReceived(object? sender, DataReceivedEventArgs e)
     {
@@ -233,15 +223,21 @@ internal class StdIOTransport : IDisposable
             var stream = _process.StandardOutput;
             byte[] buffer = new byte[DefaultBufferSize];
 
-            while (!token.IsCancellationRequested && !_process.HasExited)
+            while (!token.IsCancellationRequested)
             {
                 int read = await stream.BaseStream.ReadAsync(buffer, 0, DefaultBufferSize, token).ConfigureAwait(false);
-                if (!token.IsCancellationRequested)
+                if (token.IsCancellationRequested)
                 {
-                    _data.AddRange(new ArraySegment<byte>(buffer, 0, read));
-
-                    ProcessStream(token);
+                    break;
                 }
+                if (read == 0)
+                {
+                    Close(new TargetClosedException("Process exited"));
+                    break;
+                }
+                _data.AddRange(new ArraySegment<byte>(buffer, 0, read));
+
+                ProcessStream(token);
             }
         }
         catch (OperationCanceledException)

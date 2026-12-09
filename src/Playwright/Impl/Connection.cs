@@ -468,9 +468,10 @@ internal class Connection
         Close(new TargetClosedException(cause));
     }
 
-    // .NET: the transport reports its closing on the reader thread or on the thread that noticed
-    // the driver exit, and a message that fails is an exception. The connection closes with the
-    // message of that exception. Closing fails the pending calls: dispatcher work, so this hops.
+    // .NET: the transport reports its closing from its reader, when the output of the driver
+    // ends, or from a send that failed, and a message that fails is an exception. The connection
+    // closes with the message of that exception. Closing fails the pending calls: dispatcher
+    // work, so this hops.
     internal void Close(Exception cause)
         => Dispatcher.RunOrPost(() =>
         {
