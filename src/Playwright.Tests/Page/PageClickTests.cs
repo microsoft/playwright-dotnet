@@ -448,6 +448,22 @@ public class PageClickTests : UpstreamPageTest
         await Page.GotoAsync(Server.Prefix + "/input/rotatedButton.html");
         await Page.ClickAsync("button");
         Assert.That(await Page.EvaluateAsync<string>("result"), Is.EqualTo("Clicked"));
+
+        await Page.SetContentAsync(@"
+    <button onclick=""window['clicked'] = event.isTrusted"">Click target</button>
+    <style>
+      button {
+        position: fixed;
+        left: -280px;
+        top: 80px;
+        width: 360px;
+        height: 80px;
+        transform: rotate(45deg);
+      }
+    </style>
+  ");
+        await Page.Locator("button").ClickAsync();
+        Assert.That(await Page.EvaluateAsync<bool>("() => window['clicked']"), Is.True);
     }
 
     [UpstreamTest("CL-031 should fire contextmenu event on right click")]
