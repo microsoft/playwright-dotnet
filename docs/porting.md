@@ -622,9 +622,9 @@ the classes call.
 - **`sdkLanguage` is `csharp`** in `initialize`, in `asLocatorDescription` and where a
   locator is turned into a selector for an error.
 - **`Connection.Dispatch(message)` is upstream `dispatch()`**, and runs on the dispatcher
-  thread. `Connection.PostMessage(message)` is what the transport calls from its thread: it
-  reads and parses on the thread pool and posts each message. Writes go through a queue
-  (`TaskQueue`) and are not awaited by the caller.
+  thread. `Connection.PostMessage(message)` is what the transport calls: it reads and parses
+  on the thread pool and posts each message. Writes go through a queue (`TaskQueue`) and are
+  not awaited by the caller.
 - **`BrowserType.ConnectAsync`** asks `LocalUtils` for a `JsonPipe` and makes a second
   `Connection` over it (`Connect.cs`). `JsonPipe` has no events of its own, as upstream:
   `Connect.cs` listens to the `channels.JsonPipeChannel` that `LocalUtils` returns. The second

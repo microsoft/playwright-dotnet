@@ -89,7 +89,7 @@ public class PlaywrightDisposeTests : UpstreamBrowserTest
             }
             try
             {
-                // The handler runs on the thread that reads the driver output.
+                // The handler runs on the dispatcher thread.
                 localPlaywright.Dispose();
                 disposed.TrySetResult(true);
             }
