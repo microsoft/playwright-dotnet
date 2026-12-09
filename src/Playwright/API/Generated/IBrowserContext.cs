@@ -129,13 +129,15 @@ public partial interface IBrowserContext : IAsyncDisposable
     /// </code>
     /// <para>
     /// When no <see cref="IPage.Dialog"/> or <see cref="IBrowserContext.Dialog"/> listeners
-    /// are present, all dialogs are automatically dismissed.
+    /// are present, all dialogs are automatically dismissed, except <c>beforeunload</c>
+    /// dialogs, which are automatically accepted.
     /// </para>
     /// </summary>
     /// <remarks>
     /// <para>
     /// When no <see cref="IPage.Dialog"/> or <see cref="IBrowserContext.Dialog"/> listeners
-    /// are present, all dialogs are automatically dismissed.
+    /// are present, all dialogs are automatically dismissed, except <c>beforeunload</c>
+    /// dialogs, which are automatically accepted.
     /// </para>
     /// </remarks>
     event EventHandler<IDialog> Dialog;

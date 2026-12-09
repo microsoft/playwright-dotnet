@@ -622,8 +622,7 @@ names, the options, the unions and the types. In a test:
   rather than guessing a name. A call that is `[Obsolete]` in .NET is ported as it is.
 - Options are the options object of the call: `{ waitUntil: 'load', timeout: 5000 }` is
   `new() { WaitUntil = WaitUntilState.Load, Timeout = 5000 }`. `viewport: null` is
-  `ViewportSize = ViewportSize.NoViewport`, and `viewport: 'maximized'` is
-  `ViewportSize = ViewportSize.Maximized`. A string that the API takes as an enum is the enum
+  `ViewportSize = ViewportSize.NoViewport`. A string that the API takes as an enum is the enum
   value.
 - Some members have another shape in .NET. A test has them so:
 

@@ -463,27 +463,19 @@ public class BrowserNewContextOptions
     /// Emulates consistent viewport for each page. Defaults to an 1280x720 viewport. Use
     /// <c>ViewportSize.NoViewport</c> to disable the consistent viewport emulation. Learn
     /// more about <a href="https://playwright.dev/dotnet/docs/emulation#viewport">viewport
-    /// emulation</a>. Use <c>ViewportSize.Maximized</c> to disable viewport emulation and
-    /// maximize native browser windows.  This is only supported in headed mode and does
-    /// not enter fullscreen mode or trigger the web Fullscreen API.
+    /// emulation</a>.
     /// </para>
     /// <para>
-    /// On Linux with X11, native window maximization requires a window manager.  Xvfb alone
-    /// does not provide one.  Use a fixed viewport if you need consistent page dimensions
-    /// without a window manager.
-    /// </para>
-    /// <para>
-    /// The <c>ViewportSize.NoViewport</c> and <c>ViewportSize.Maximized</c> values opt
-    /// out from the default presets and make viewport depend on the host window size defined
-    /// by the operating system.  It makes the execution of the tests non-deterministic.
+    /// The <c>ViewportSize.NoViewport</c> value opts out from the default presets, makes
+    /// viewport depend on the host window size defined by the operating system. It makes
+    /// the execution of the tests non-deterministic.
     /// </para>
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The <c>ViewportSize.NoViewport</c> and <c>ViewportSize.Maximized</c> values opt
-    /// out from the default presets and make viewport depend on the host window size defined
-    /// by the operating system.  It makes the execution of the tests non-deterministic.
-    ///
+    /// The <c>ViewportSize.NoViewport</c> value opts out from the default presets, makes
+    /// viewport depend on the host window size defined by the operating system. It makes
+    /// the execution of the tests non-deterministic.
     /// </para>
     /// </remarks>
     [JsonPropertyName("viewport")]

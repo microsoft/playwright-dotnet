@@ -727,11 +727,11 @@ internal static partial class ValidatorPrimitives
         ]);
         Scheme["AndroidDeviceInputDragResult"] = TOptional(TObject([]));
         Scheme["AndroidDeviceLaunchBrowserParams"] = TObject(_ => new AndroidDeviceLaunchBrowserParams(), [], [
+            ("noDefaultViewport", TBoolean),
             ("viewport", TObject(w => new ContextOptionsViewport(w), [
                 ("width", TInt),
                 ("height", TInt),
             ])),
-            ("viewportMode", TEnum(["none", "maximized", "fixed"])),
             ("screen", TObject(w => new ContextOptionsScreen(w), [
                 ("width", TInt),
                 ("height", TInt),
@@ -1007,11 +1007,11 @@ internal static partial class ValidatorPrimitives
             ("userAgent", TString),
         ]);
         Scheme["BrowserNewContextParams"] = TObject(_ => new BrowserNewContextParams(), [], [
+            ("noDefaultViewport", TBoolean),
             ("viewport", TObject(w => new ContextOptionsViewport(w), [
                 ("width", TInt),
                 ("height", TInt),
             ])),
-            ("viewportMode", TEnum(["none", "maximized", "fixed"])),
             ("screen", TObject(w => new ContextOptionsScreen(w), [
                 ("width", TInt),
                 ("height", TInt),
@@ -1090,11 +1090,11 @@ internal static partial class ValidatorPrimitives
             ("context", TChannel(["BrowserContext"])),
         ]);
         Scheme["BrowserNewContextForReuseParams"] = TObject(_ => new BrowserNewContextForReuseParams(), [], [
+            ("noDefaultViewport", TBoolean),
             ("viewport", TObject(w => new ContextOptionsViewport(w), [
                 ("width", TInt),
                 ("height", TInt),
             ])),
-            ("viewportMode", TEnum(["none", "maximized", "fixed"])),
             ("screen", TObject(w => new ContextOptionsScreen(w), [
                 ("width", TInt),
                 ("height", TInt),
@@ -1199,11 +1199,11 @@ internal static partial class ValidatorPrimitives
             ("requestContext", TChannel(["APIRequestContext"])),
             ("tracing", TChannel(["Tracing"])),
             ("options", TObject(_ => new BrowserContextInitializerOptions(), [], [
+                ("noDefaultViewport", TBoolean),
                 ("viewport", TObject(w => new ContextOptionsViewport(w), [
                     ("width", TInt),
                     ("height", TInt),
                 ])),
-                ("viewportMode", TEnum(["none", "maximized", "fixed"])),
                 ("screen", TObject(w => new ContextOptionsScreen(w), [
                     ("width", TInt),
                     ("height", TInt),
@@ -1632,11 +1632,11 @@ internal static partial class ValidatorPrimitives
             ("chromiumSandbox", TBoolean),
             ("firefoxUserPrefs", TAny),
             ("cdpPort", TInt),
+            ("noDefaultViewport", TBoolean),
             ("viewport", TObject(w => new ContextOptionsViewport(w), [
                 ("width", TInt),
                 ("height", TInt),
             ])),
-            ("viewportMode", TEnum(["none", "maximized", "fixed"])),
             ("screen", TObject(w => new ContextOptionsScreen(w), [
                 ("width", TInt),
                 ("height", TInt),

@@ -159,7 +159,12 @@ public partial interface ILocator
     /// the locator, and throws when no elements match. 3. Includes snapshots of <c>&lt;iframe&gt;</c>s
     /// inside the target. 4. Can omit names that repeat printed descendants, such as a
     /// heading containing a link. Names that identify dialogs, landmarks, groups, tables
-    /// and table headers are retained.
+    /// and table headers are retained. 5. Shortens link URLs relative to <c>document.baseURI</c>
+    /// when possible, otherwise uses a path starting with <c>/</c> for links on the same
+    /// origin, or a full URL. Query strings and fragments are preserved, so resolving the
+    /// printed URL against <c>document.baseURI</c> gives the original target. 6. Includes
+    /// <c>/baseURI</c> on iframe nodes for resolving links inside each iframe. For the
+    /// top-level document, the base URI is normally the page URL.
     /// </description></item>
     /// </list>
     /// </summary>
@@ -192,6 +197,10 @@ public partial interface ILocator
     /// <item><description>
     /// Additional element properties, for example <c>url</c> for links and <c>placeholder</c>
     /// for text boxes.
+    /// </description></item>
+    /// <item><description>
+    /// <c>baseURI</c> Base URI of an iframe document in AI-optimized snapshots, used to
+    /// resolve links in its children.
     /// </description></item>
     /// <item><description><c>ref</c> Element reference for AI-optimized snapshots.</description></item>
     /// <item><description><c>cursor</c> Set to <c>"pointer"</c> for clickable elements in AI-optimized snapshots.</description></item>

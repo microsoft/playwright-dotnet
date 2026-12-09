@@ -408,10 +408,9 @@ The shape of the API:
   without its directory, so .NET has a check of its own:
   `"RecordVideoSize" option requires "RecordVideoDir" to be specified`, and the same for
   `RecordVideoFps`.
-- **`ViewportSize.NoViewport`** stands for `viewport: null`, and **`ViewportSize.Maximized`**
-  for `viewport: 'maximized'`. They are sizes with a width of `-1` and of `-2`, and the client
-  sends `viewportMode: 'none'` and `viewportMode: 'maximized'` for them, without a viewport. A
-  C# `null` is the default viewport.
+- **`ViewportSize.NoViewport`** stands for `viewport: null`. It is a size with a width of
+  `-1`, and the client sends `noDefaultViewport: true` for it, without a viewport. A C# `null`
+  is the default viewport.
 - **A storage state is a JSON string** (`StorageState`) or a file (`StorageStatePath`), and
   `StorageStateAsync` returns the string, without indentation. It becomes the protocol object
   through the validator of the params (`Browser.newContext`, `Playwright.newRequest`), and

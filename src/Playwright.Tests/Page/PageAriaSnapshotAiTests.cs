@@ -109,6 +109,7 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
         ExpectToContainYaml(snapshot, @"
     - navigation [ref=e2]:
       - iframe [ref=e3]:
+        - /baseURI: about:blank
         - list [ref=f1e2]:
           - listitem [ref=f1e3]
   ");
@@ -120,15 +121,19 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
     {
         await Page.GotoAsync(Server.Prefix + "/frames/nested-frames.html");
         var snapshot = await SnapshotForAI(Page);
-        ExpectToContainYaml(snapshot, @"
+        ExpectToContainYaml(snapshot, $@"
     - generic [active] [ref=e1]:
       - iframe [ref=e2]:
+        - /baseURI: {Server.Prefix}/frames/two-frames.html
         - generic [ref=f1e1]:
           - iframe [ref=f1e2]:
+            - /baseURI: {Server.Prefix}/frames/frame.html
             - generic [ref=f3e1]: Hi, I'm frame
           - iframe [ref=f1e3]:
+            - /baseURI: {Server.Prefix}/frames/frame.html
             - generic [ref=f4e1]: Hi, I'm frame
       - iframe [ref=e3]:
+        - /baseURI: {Server.Prefix}/frames/frame.html
         - generic [ref=f2e1]: Hi, I'm frame
   ");
 
@@ -165,6 +170,17 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
       iframe.textContent = 'Your browser does not support frames';
   }");
         Assert.That(await SnapshotForAI(Page), Is.EqualTo(snapshot));
+
+        await Page.FrameLocator("iframe[name=\"2frames\"]").Locator("body").EvaluateAsync(@"(body, baseURI) => {
+    body.innerHTML = `<base href=""${baseURI}""><a style=""cursor: pointer"" href=""${baseURI}guide?query=1#section"">Guide</a>`;
+  }", Server.CrossProcessPrefix + "/docs/");
+        ExpectToContainYaml(await SnapshotForAI(Page), $@"
+    - generic [active] [ref=e1]:
+      - iframe [ref=e2]:
+        - /baseURI: {Server.CrossProcessPrefix}/docs/
+        - link ""Guide"" [ref=f1e4] [cursor=pointer]:
+          - /url: guide?query=1#section
+  ");
     }
 
     [UpstreamTest("AR-053 should re-number refs across navigations but not same-document navigations")]
@@ -214,9 +230,11 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
     - list [ref=e2]:
       - listitem [ref=e3]:
         - iframe [ref=e4]:
+          - /baseURI: about:blank
           - button ""button1"" [ref=f1e2]
       - listitem [ref=e5]:
         - iframe [ref=e6]:
+          - /baseURI: about:blank
           - button ""button2"" [ref=f2e2]
   ");
 
@@ -226,6 +244,7 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
       - listitem [ref=e3]
       - listitem [ref=e5]:
         - iframe [ref=e6]:
+          - /baseURI: about:blank
           - button ""button2"" [ref=f2e2]
   ");
         await Expect(Page.GetByRef("f2e2")).ToHaveTextAsync("button2");
@@ -239,9 +258,11 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
     - list [ref=e2]:
       - listitem [ref=e3]:
         - iframe [ref=e7]:
+          - /baseURI: about:blank
           - button ""button1"" [ref=f3e2]
       - listitem [ref=e5]:
         - iframe [ref=e6]:
+          - /baseURI: about:blank
           - button ""button2"" [ref=f2e2]
   ");
         await Expect(Page.GetByRef("f3e2")).ToHaveTextAsync("button1");
@@ -641,6 +662,47 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
         Assert.That(snapshot, Does.Not.Contain(base64));
     }
 
+    [UpstreamTest("AR-174 should shorten links without changing their targets in ai mode")]
+    public async Task ShouldShortenLinksWithoutChangingTheirTargetsInAiMode()
+    {
+        await Page.GotoAsync(Server.EmptyPage);
+        await Page.SetContentAsync($@"
+    <base href=""{Server.Prefix}/docs/"">
+    <style>a {{ cursor: pointer; }}</style>
+    <a href=""{Server.Prefix}/docs/guide?query=1#section"">Guide</a>
+    <a href=""{Server.Prefix}/other?query=2#section"">Other</a>
+    <a href=""{Server.CrossProcessPrefix}/docs/guide?query=3#section"">External</a>
+    <a href=""{Server.Prefix}/docs/part:one"">Colon</a>
+    <a href=""{Server.Prefix}//other/path"">Double slash</a>
+    <a href=""?query=4#section"">Query</a>
+    <a href=""#section"">Fragment</a>
+    <a href=""mailto:hello@example.com"">Email</a>
+  ");
+        ExpectToContainYaml(await SnapshotForAI(Page), $@"
+    - generic [active] [ref=e1]:
+      - link ""Guide"" [ref=e2] [cursor=pointer]:
+        - /url: guide?query=1#section
+      - link ""Other"" [ref=e3] [cursor=pointer]:
+        - /url: /other?query=2#section
+      - link ""External"" [ref=e4] [cursor=pointer]:
+        - /url: {Server.CrossProcessPrefix}/docs/guide?query=3#section
+      - link ""Colon"" [ref=e5] [cursor=pointer]:
+        - /url: /docs/part:one
+      - link ""Double slash"" [ref=e6] [cursor=pointer]:
+        - /url: {Server.Prefix}//other/path
+      - link ""Query"" [ref=e7] [cursor=pointer]:
+        - /url: ""?query=4#section""
+      - link ""Fragment"" [ref=e8] [cursor=pointer]:
+        - /url: ""#section""
+      - link ""Email"" [ref=e9] [cursor=pointer]:
+        - /url: mailto:hello@example.com
+  ");
+        Assert.That(await Page.Locator("body").AriaSnapshotAsync(), Does.Contain($"/url: {Server.Prefix}/docs/guide?query=1#section"));
+
+        await Page.Locator("base").EvaluateAsync("base => base.setAttribute('href', location.href)");
+        Assert.That(await SnapshotForAI(Page), Does.Contain("/url: /docs/guide?query=1#section"));
+    }
+
     [UpstreamTest("AR-073 should gracefully fallback when child frame cant be captured")]
     public async Task ShouldGracefullyFallbackWhenChildFrameCantBeCaptured()
     {
@@ -778,6 +840,7 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
     - generic [ref=e1]:
       - textbox ""Regular input"" [ref=e2]
       - iframe [active] [ref=e3]:
+        - /baseURI: data:text/html,<input id='iframe-input' placeholder='Input in iframe'>
         - textbox ""Input in iframe"" [active] [ref=f1e2]
   ");
     }
@@ -820,6 +883,7 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
     - generic [ref=e1]:
       - textbox ""Regular input"" [ref=e2]
       - iframe [active] [ref=e3] [cursor=pointer]:
+        - /baseURI: data:text/html,<input id='iframe-input' placeholder='Input in iframe'/>
         - textbox ""Input in iframe"" [active] [ref=f1e2]
   ");
     }
@@ -843,14 +907,17 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
         await Page.GotoAsync(Server.Prefix + "/frameset.html");
 
         var snapshot = await SnapshotForAI(Page, new() { Timeout = 3000 });
-        ExpectToContainYaml(snapshot, @"
+        ExpectToContainYaml(snapshot, $@"
     - generic [active] [ref=e1]:
       - generic [ref=e2]:
         - iframe [ref=e3]:
+          - /baseURI: {Server.Prefix}/frame-one.html
           - button ""Button one"" [ref=f1e2]
         - iframe [ref=e4]:
+          - /baseURI: {Server.Prefix}/frame-two.html
           - button ""Button two"" [ref=f2e2]
       - iframe [ref=e5]:
+        - /baseURI: {Server.Prefix}/frame-three.html
         - button ""Button three"" [ref=f3e2]
   ");
         await Expect(Page.GetByRef("f2e2")).ToHaveTextAsync("Button two");
@@ -886,11 +953,13 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
         });
         await Page.GotoAsync(Server.Prefix + "/frameset-with-iframe.html");
 
-        ExpectToContainYaml(await SnapshotForAI(Page), @"
+        ExpectToContainYaml(await SnapshotForAI(Page), $@"
     - iframe [ref=e2]:
+      - /baseURI: {Server.Prefix}/frame-with-iframe.html
       - generic [ref=f1e1]:
         - button ""In frame"" [ref=f1e2]
         - iframe [ref=f1e3]:
+          - /baseURI: {Server.Prefix}/frame-with-iframe.html
           - button ""In iframe"" [ref=f2e2]
   ");
         await Expect(Page.GetByRef("f1e2")).ToHaveTextAsync("In frame");
@@ -920,9 +989,11 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
         });
         await Page.GotoAsync(Server.Prefix + "/outer-frameset.html");
 
-        ExpectToContainYaml(await SnapshotForAI(Page), @"
+        ExpectToContainYaml(await SnapshotForAI(Page), $@"
     - iframe [ref=e2]:
+      - /baseURI: {Server.Prefix}/inner-frameset.html
       - iframe [ref=f1e3]:
+        - /baseURI: {Server.Prefix}/leaf.html
         - button ""Leaf button"" [ref=f2e2]
   ");
         await Expect(Page.GetByRef("f2e2")).ToHaveTextAsync("Leaf button");
@@ -1124,6 +1195,7 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
         var snapshot = await SnapshotForAI(Page);
         ExpectToContainYaml(snapshot, @"
     - iframe [ref=e2]:
+      - /baseURI: about:blank
       - button ""Visible"" [ref=f1e2]
   ");
         Assert.That(snapshot, Does.Not.Contain("Hidden"));

@@ -323,6 +323,7 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
         [UpstreamTest("BT-046 should send extra headers with connect request")]
         public async Task ShouldSendExtraHeadersWithConnectRequest()
         {
+            Server.OnceWebSocketConnection(ws => ws.Close());
             var (request, _) = await PromiseAll(
                 Server.WaitForWebSocketConnectionRequest(),
                 Catch(() => Connect($"ws://localhost:{Server.Port}/ws", new()
@@ -332,7 +333,6 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
                         ["User-Agent"] = "Playwright",
                         ["foo"] = "bar",
                     },
-                    Timeout = 100,
                 })));
             Assert.That(request.Headers["user-agent"], Is.EqualTo("Playwright"));
             Assert.That(request.Headers["foo"], Is.EqualTo("bar"));
@@ -1122,6 +1122,26 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
         await server.WaitForOutput("Listening on ");
         server.Process.StandardInput.Close();
         Assert.That(await server.Exited, Is.EqualTo(new ProcessExit(0, null)));
+    }
+
+    [UpstreamTest("BT-108 run-server should accept only the Host headers from --allowed-hosts")]
+    public async Task RunServerShouldAcceptOnlyTheHostHeadersFromAllowedHosts()
+    {
+        var server = new RunServer();
+        await server.Start(ChildProcess, new() { AllowedHosts = ["playwright:3000", "pw.example.com"] });
+        foreach (var host in new[] { "playwright:3000", "pw.example.com" })
+        {
+            var browser = await Connect(server.WsEndpoint(), new() { Headers = new Dictionary<string, string> { ["Host"] = host } });
+            var page = await browser.NewPageAsync(NewPageOptions());
+            Assert.That(await page.EvaluateAsync<int>("1 + 2"), Is.EqualTo(3));
+            await browser.CloseAsync();
+        }
+        var hostError = await Catch(() => Connect(server.WsEndpoint(), new() { Headers = new Dictionary<string, string> { ["Host"] = "other:3000" } }));
+        Assert.That(hostError.Message, Does.Contain("403 Forbidden"));
+        // The list replaces the default one.
+        var defaultHostError = await Catch(() => Connect(server.WsEndpoint()));
+        Assert.That(defaultHostError.Message, Does.Contain("403 Forbidden"));
+        await server.Close();
     }
 
     [UpstreamTest("BT-094 should filter local paths from unsafe launch options")]

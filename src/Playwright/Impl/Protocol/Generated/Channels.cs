@@ -941,10 +941,9 @@ internal class AndroidDeviceInputDragParams : IProtocolObject
 
 internal class AndroidDeviceLaunchBrowserParams : IProtocolObject, IContextOptionsMixin
 {
-    public ContextOptionsViewport? Viewport { get; set; }
+    public bool? NoDefaultViewport { get; set; }
 
-    // 'none' | 'maximized' | 'fixed'
-    public string? ViewportMode { get; set; }
+    public ContextOptionsViewport? Viewport { get; set; }
 
     public ContextOptionsScreen? Screen { get; set; }
 
@@ -1018,8 +1017,8 @@ internal class AndroidDeviceLaunchBrowserParams : IProtocolObject, IContextOptio
     {
         get => key switch
         {
+            "noDefaultViewport" => NoDefaultViewport,
             "viewport" => Viewport,
-            "viewportMode" => ViewportMode,
             "screen" => Screen,
             "ignoreHTTPSErrors" => IgnoreHTTPSErrors,
             "clientCertificates" => ClientCertificates,
@@ -1057,8 +1056,8 @@ internal class AndroidDeviceLaunchBrowserParams : IProtocolObject, IContextOptio
         {
             switch (key)
             {
+                case "noDefaultViewport": NoDefaultViewport = (bool?)value; break;
                 case "viewport": Viewport = (ContextOptionsViewport?)value; break;
-                case "viewportMode": ViewportMode = (string?)value; break;
                 case "screen": Screen = (ContextOptionsScreen?)value; break;
                 case "ignoreHTTPSErrors": IgnoreHTTPSErrors = (bool?)value; break;
                 case "clientCertificates": ClientCertificates = (List<ContextOptionsClientCertificates>?)value; break;
@@ -2470,10 +2469,9 @@ internal class BrowserDefaultUserAgentForTestResult : IProtocolObject
 
 internal class BrowserNewContextParams : IProtocolObject, IContextOptionsMixin
 {
-    public ContextOptionsViewport? Viewport { get; set; }
+    public bool? NoDefaultViewport { get; set; }
 
-    // 'none' | 'maximized' | 'fixed'
-    public string? ViewportMode { get; set; }
+    public ContextOptionsViewport? Viewport { get; set; }
 
     public ContextOptionsScreen? Screen { get; set; }
 
@@ -2545,8 +2543,8 @@ internal class BrowserNewContextParams : IProtocolObject, IContextOptionsMixin
     {
         get => key switch
         {
+            "noDefaultViewport" => NoDefaultViewport,
             "viewport" => Viewport,
-            "viewportMode" => ViewportMode,
             "screen" => Screen,
             "ignoreHTTPSErrors" => IgnoreHTTPSErrors,
             "clientCertificates" => ClientCertificates,
@@ -2583,8 +2581,8 @@ internal class BrowserNewContextParams : IProtocolObject, IContextOptionsMixin
         {
             switch (key)
             {
+                case "noDefaultViewport": NoDefaultViewport = (bool?)value; break;
                 case "viewport": Viewport = (ContextOptionsViewport?)value; break;
-                case "viewportMode": ViewportMode = (string?)value; break;
                 case "screen": Screen = (ContextOptionsScreen?)value; break;
                 case "ignoreHTTPSErrors": IgnoreHTTPSErrors = (bool?)value; break;
                 case "clientCertificates": ClientCertificates = (List<ContextOptionsClientCertificates>?)value; break;
@@ -2715,10 +2713,9 @@ internal class BrowserNewContextResult : IProtocolObject
 
 internal class BrowserNewContextForReuseParams : IProtocolObject, IContextOptionsMixin
 {
-    public ContextOptionsViewport? Viewport { get; set; }
+    public bool? NoDefaultViewport { get; set; }
 
-    // 'none' | 'maximized' | 'fixed'
-    public string? ViewportMode { get; set; }
+    public ContextOptionsViewport? Viewport { get; set; }
 
     public ContextOptionsScreen? Screen { get; set; }
 
@@ -2790,8 +2787,8 @@ internal class BrowserNewContextForReuseParams : IProtocolObject, IContextOption
     {
         get => key switch
         {
+            "noDefaultViewport" => NoDefaultViewport,
             "viewport" => Viewport,
-            "viewportMode" => ViewportMode,
             "screen" => Screen,
             "ignoreHTTPSErrors" => IgnoreHTTPSErrors,
             "clientCertificates" => ClientCertificates,
@@ -2828,8 +2825,8 @@ internal class BrowserNewContextForReuseParams : IProtocolObject, IContextOption
         {
             switch (key)
             {
+                case "noDefaultViewport": NoDefaultViewport = (bool?)value; break;
                 case "viewport": Viewport = (ContextOptionsViewport?)value; break;
-                case "viewportMode": ViewportMode = (string?)value; break;
                 case "screen": Screen = (ContextOptionsScreen?)value; break;
                 case "ignoreHTTPSErrors": IgnoreHTTPSErrors = (bool?)value; break;
                 case "clientCertificates": ClientCertificates = (List<ContextOptionsClientCertificates>?)value; break;
@@ -3124,10 +3121,9 @@ internal class BrowserContextInitializer : IProtocolObject
 
 internal class BrowserContextInitializerOptions : IProtocolObject, IContextOptionsMixin
 {
-    public ContextOptionsViewport? Viewport { get; set; }
+    public bool? NoDefaultViewport { get; set; }
 
-    // 'none' | 'maximized' | 'fixed'
-    public string? ViewportMode { get; set; }
+    public ContextOptionsViewport? Viewport { get; set; }
 
     public ContextOptionsScreen? Screen { get; set; }
 
@@ -3195,8 +3191,8 @@ internal class BrowserContextInitializerOptions : IProtocolObject, IContextOptio
     {
         get => key switch
         {
+            "noDefaultViewport" => NoDefaultViewport,
             "viewport" => Viewport,
-            "viewportMode" => ViewportMode,
             "screen" => Screen,
             "ignoreHTTPSErrors" => IgnoreHTTPSErrors,
             "clientCertificates" => ClientCertificates,
@@ -3231,8 +3227,8 @@ internal class BrowserContextInitializerOptions : IProtocolObject, IContextOptio
         {
             switch (key)
             {
+                case "noDefaultViewport": NoDefaultViewport = (bool?)value; break;
                 case "viewport": Viewport = (ContextOptionsViewport?)value; break;
-                case "viewportMode": ViewportMode = (string?)value; break;
                 case "screen": Screen = (ContextOptionsScreen?)value; break;
                 case "ignoreHTTPSErrors": IgnoreHTTPSErrors = (bool?)value; break;
                 case "clientCertificates": ClientCertificates = (List<ContextOptionsClientCertificates>?)value; break;
@@ -5434,10 +5430,9 @@ internal class BrowserTypeLaunchPersistentContextParams : IProtocolObject, ILaun
 
     public int? CdpPort { get; set; }
 
-    public ContextOptionsViewport? Viewport { get; set; }
+    public bool? NoDefaultViewport { get; set; }
 
-    // 'none' | 'maximized' | 'fixed'
-    public string? ViewportMode { get; set; }
+    public ContextOptionsViewport? Viewport { get; set; }
 
     public ContextOptionsScreen? Screen { get; set; }
 
@@ -5526,8 +5521,8 @@ internal class BrowserTypeLaunchPersistentContextParams : IProtocolObject, ILaun
             "chromiumSandbox" => ChromiumSandbox,
             "firefoxUserPrefs" => FirefoxUserPrefs,
             "cdpPort" => CdpPort,
+            "noDefaultViewport" => NoDefaultViewport,
             "viewport" => Viewport,
-            "viewportMode" => ViewportMode,
             "screen" => Screen,
             "ignoreHTTPSErrors" => IgnoreHTTPSErrors,
             "clientCertificates" => ClientCertificates,
@@ -5581,8 +5576,8 @@ internal class BrowserTypeLaunchPersistentContextParams : IProtocolObject, ILaun
                 case "chromiumSandbox": ChromiumSandbox = (bool?)value; break;
                 case "firefoxUserPrefs": FirefoxUserPrefs = value; break;
                 case "cdpPort": CdpPort = (int?)value; break;
+                case "noDefaultViewport": NoDefaultViewport = (bool?)value; break;
                 case "viewport": Viewport = (ContextOptionsViewport?)value; break;
-                case "viewportMode": ViewportMode = (string?)value; break;
                 case "screen": Screen = (ContextOptionsScreen?)value; break;
                 case "ignoreHTTPSErrors": IgnoreHTTPSErrors = (bool?)value; break;
                 case "clientCertificates": ClientCertificates = (List<ContextOptionsClientCertificates>?)value; break;

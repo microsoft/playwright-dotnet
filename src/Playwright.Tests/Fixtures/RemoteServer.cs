@@ -65,6 +65,8 @@ public sealed class RunServerOptions
     public string ArtifactsDir { get; set; }
 
     public bool Unsafe { get; set; }
+
+    public string[] AllowedHosts { get; set; }
 }
 
 /// <summary>The 'run-server' kind: <c>cli.js run-server</c> of the driver.</summary>
@@ -87,6 +89,10 @@ public sealed class RunServer : PlaywrightServer
         if (options?.Unsafe == true)
         {
             command.Add("--unsafe");
+        }
+        if (options?.AllowedHosts != null)
+        {
+            command.Add($"--allowed-hosts={string.Join(",", options.AllowedHosts)}");
         }
         var env = new Dictionary<string, string> { ["NODE_OPTIONS"] = Environment.GetEnvironmentVariable("NODE_OPTIONS") };
         if (options?.Env != null)

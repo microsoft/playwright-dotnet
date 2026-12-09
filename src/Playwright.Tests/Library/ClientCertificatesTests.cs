@@ -453,8 +453,8 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             await page.CloseAsync();
         }
 
-        [UpstreamTest("CC-015 should pass through to non-matching origin with self-signed cert")]
-        public async Task ShouldPassThroughToNonMatchingOriginWithSelfSignedCert()
+        [UpstreamTest("CC-015 should load non-matching origin with self-signed cert when ignoreHTTPSErrors is set")]
+        public async Task ShouldLoadNonMatchingOriginWithSelfSignedCertWhenIgnoreHTTPSErrorsIsSet()
         {
             HttpsServer.SetRoute("/hello.html", (req, res) =>
             {
@@ -463,6 +463,7 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             });
             var page = await Browser.NewPageAsync(new(NewPageOptions())
             {
+                IgnoreHTTPSErrors = true,
                 ClientCertificates =
                 [
                     new()
@@ -473,16 +474,21 @@ public class ClientCertificatesTests : UpstreamBrowserTest
                     }
                 ],
             });
-            await page.GotoAsync(HttpsServer.Prefix + "/hello.html");
+            var prefix = BrowserName == "webkit" && IsMac ? HttpsServer.Prefix.Replace("localhost", "local.playwright") : HttpsServer.Prefix;
+            await page.GotoAsync(prefix + "/hello.html");
             await Expect(page.GetByTestId("message")).ToHaveTextAsync("hello");
             await page.CloseAsync();
         }
 
-        [UpstreamTest("CC-016 should not intercept TLS for origins without a client certificate")]
-        public async Task ShouldNotInterceptTLSForOriginsWithoutAClientCertificate()
+        [UpstreamTest("CC-042 should reject self-signed cert of non-matching origin by default")]
+        public async Task ShouldRejectSelfSignedCertOfNonMatchingOriginByDefault()
         {
-            // If the proxy intercepted this origin, the browser would see its self-signed cert (CN=localhost)
-            // instead of the real server cert (CN=playwright-test).
+            var requestCount = 0;
+            HttpsServer.SetRoute("/empty.html", (req, res) =>
+            {
+                ++requestCount;
+                res.End();
+            });
             var page = await Browser.NewPageAsync(new(NewPageOptions())
             {
                 ClientCertificates =
@@ -495,10 +501,42 @@ public class ClientCertificatesTests : UpstreamBrowserTest
                     }
                 ],
             });
-            var response = await page.GotoAsync(HttpsServer.EmptyPage);
-            Assert.That(response.Ok, Is.EqualTo(true));
-            var securityDetails = await response.SecurityDetailsAsync();
-            Assert.That(securityDetails.SubjectName, Does.Contain("playwright-test"));
+            var url = BrowserName == "webkit" && IsMac ? HttpsServer.EmptyPage.Replace("localhost", "local.playwright") : HttpsServer.EmptyPage;
+            var response = await page.GotoAsync(url);
+            Assert.That(response.Status, Is.EqualTo(503));
+            await Expect(page.GetByText("Playwright client-certificate error: self-signed certificate")).ToBeVisibleAsync();
+            Assert.That(requestCount, Is.EqualTo(0));
+            await page.CloseAsync();
+        }
+
+        [UpstreamTest("CC-043 should reject request to server with self-signed cert by default")]
+        public async Task ShouldRejectRequestToServerWithSelfSignedCertByDefault()
+        {
+            var requestCount = 0;
+            HttpsServer.SetRoute("/data.json", (req, res) =>
+            {
+                ++requestCount;
+                res.End("{}");
+            });
+            var page = await Browser.NewPageAsync(new(NewPageOptions())
+            {
+                ClientCertificates =
+                [
+                    new()
+                    {
+                        Origin = "https://not-matching.com",
+                        CertPath = Asset("client-certificates/client/trusted/cert.pem"),
+                        KeyPath = Asset("client-certificates/client/trusted/key.pem"),
+                    }
+                ],
+            });
+            await page.GotoAsync(Server.EmptyPage);
+            var prefix = BrowserName == "webkit" && IsMac ? HttpsServer.Prefix.Replace("localhost", "local.playwright") : HttpsServer.Prefix;
+            var (response, _) = await PromiseAll(
+                page.WaitForResponseAsync(prefix + "/data.json"),
+                page.EvaluateAsync("url => fetch(url, { mode: 'no-cors' }).catch(() => {})", prefix + "/data.json"));
+            Assert.That(response.Status, Is.EqualTo(503));
+            Assert.That(requestCount, Is.EqualTo(0));
             await page.CloseAsync();
         }
 
