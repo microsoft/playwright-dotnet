@@ -110,7 +110,7 @@ extends:
           inputs:
             workingFile: .npmrc
         # We need to build the driver first, so we can build. This clones
-        # microsoft/playwright into .upstream/ at DriverVersion of src/Common/Version.props.
+        # microsoft/playwright into .upstream/ at the commit in DRIVER_VERSION.
         - script: node $(Build.SourcesDirectory)/utils/build_driver.js
           displayName: Build the driver
         - task: DotNetCoreCLI@2

@@ -352,7 +352,7 @@ MigrationBackup/
 .ionide/
 .idea
 src/Playwright.sln.DotSettings
-# The microsoft/playwright checkout at DriverVersion of src/Common/Version.props
+# The microsoft/playwright checkout at the commit in DRIVER_VERSION
 # (./build.sh --build-driver).
 /.upstream/
 src/Playwright/.drivers

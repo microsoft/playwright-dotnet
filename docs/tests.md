@@ -1,8 +1,8 @@
 # How to port the upstream tests to .NET
 
 These rules say how to write `src/Playwright.Tests/{Page,Library}` from `tests/page` and
-`tests/library` in `microsoft/playwright`, at the commit in `DriverVersion`
-(`src/Common/Version.props`). Use them at each roll, for every new or changed upstream test.
+`tests/library` in `microsoft/playwright`, at the commit in `DRIVER_VERSION`. Use them at
+each roll, for every new or changed upstream test.
 The upstream tests are in `.upstream/tests/`, the checkout at that commit. Nothing of it is
 copied here: the registry (`.upstream/tests/registry.md`), the assets and the screenshots are
 read from `.upstream/`.

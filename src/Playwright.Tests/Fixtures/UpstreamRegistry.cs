@@ -52,7 +52,7 @@ internal sealed class UpstreamTest
 }
 
 /// <summary>
-/// The registry of the upstream tests, <c>tests/registry.md</c> at <c>DriverVersion</c>, and the names
+/// The registry of the upstream tests, <c>tests/registry.md</c> at <c>DRIVER_VERSION</c>, and the names
 /// that the port of a test has. The rules are in <c>docs/tests.md</c>.
 /// </summary>
 internal static class UpstreamRegistry

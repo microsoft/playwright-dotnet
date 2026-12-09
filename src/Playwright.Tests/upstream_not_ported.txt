@@ -1,7 +1,7 @@
 # Upstream tests that the .NET port does not run, with the reason.
 #
 # The registry of upstream tests is .upstream/tests/registry.md, tests/registry.md of
-# microsoft/playwright at DriverVersion. UpstreamRegistryTests checks that every test in it
+# microsoft/playwright at DRIVER_VERSION. UpstreamRegistryTests checks that every test in it
 # is ported under src/Playwright.Tests/{Page,Library} or matches a rule here. One rule per
 # line: a selector, then the reason. A selector is a test identifier (CH-017), a range of
 # them (TV-005..TV-065), a subsystem code (CG), or an upstream file glob without ".spec.ts"

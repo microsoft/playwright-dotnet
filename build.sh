@@ -9,13 +9,13 @@ if [[ ($1 == '--help') || ($1 == '-h') ]]; then
   echo "usage: build.sh <command>"
   echo "commands:"
   echo "  --build-driver        - clone microsoft/playwright into .upstream/ at the commit in"
-  echo "                          src/Common/Version.props (DriverVersion), and build the driver from it"
+  echo "                          DRIVER_VERSION, and build the driver from it"
   echo "  --generate            - generate the API and the protocol channels from .upstream/"
-  echo "  --roll <ref>          - roll to a microsoft/playwright branch, tag or commit: set DriverVersion,"
+  echo "  --roll <ref>          - roll to a microsoft/playwright branch, tag or commit: set DRIVER_VERSION,"
   echo "                          roll Node.js, build the driver and generate"
-  echo "  --roll-node           - set DriverNodeVersion to the latest Node.js release of the same major"
+  echo "  --roll-node           - set NODE_VERSION to the latest Node.js release of the same major"
   echo "                          version, and build the driver"
-  echo "  --changes [<from>]    - list the upstream commits to port since <from> (default: DriverVersion at HEAD)"
+  echo "  --changes [<from>]    - list the upstream commits to port since <from> (default: DRIVER_VERSION at HEAD)"
   echo "  --help                - show this help"
   echo
   exit 0
@@ -28,9 +28,12 @@ if [[ $# == 0 ]]; then
 fi
 
 upstream_url="https://github.com/microsoft/playwright.git"
-# The microsoft/playwright clone at DriverVersion (gitignored). --build-driver manages it.
+# The microsoft/playwright clone at DRIVER_VERSION (gitignored). --build-driver manages it.
 upstream_repo_path=".upstream"
-version_props_path="./src/Common/Version.props"
+# The microsoft/playwright commit that the driver is built from.
+driver_version_path="DRIVER_VERSION"
+# The exact Node.js version bundled with the driver.
+node_version_path="NODE_VERSION"
 
 # The upstream paths that can change the .NET client: the API docs, the JS client that
 # the .NET client ports, the code that the JS client shares with the server, the
@@ -51,13 +54,9 @@ client_paths=(
   'utils/generate_channels.js'
 )
 
-function read_driver_version() {
-  sed -n 's|.*<DriverVersion>\(.*\)</DriverVersion>.*|\1|p'
-}
-
-# Sets DriverNodeVersion to the latest Node.js release of the same major version.
+# Sets NODE_VERSION to the latest Node.js release of the same major version.
 function update_node_version() {
-  local old_node_version=$(sed -n 's|.*<DriverNodeVersion>\(.*\)</DriverNodeVersion>.*|\1|p' "${version_props_path}")
+  local old_node_version=$(cat "${node_version_path}")
   local node_major_version="${old_node_version%%.*}"
   # The checksum list of the latest release names every file after the release, e.g.
   #   d38bd5e5...  node-v26.13.0-darwin-arm64.tar.gz
@@ -68,9 +67,7 @@ function update_node_version() {
     exit 1
   fi
   echo "Rolling Node.js from ${old_node_version} to ${new_node_version}"
-  local xml_file_contents=$(cat "${version_props_path}")
-  xml_file_contents=$(echo "${xml_file_contents}" | sed "s|<DriverNodeVersion>.*</DriverNodeVersion>|<DriverNodeVersion>${new_node_version}</DriverNodeVersion>|")
-  echo "${xml_file_contents}" > "${version_props_path}"
+  echo "${new_node_version}" > "${node_version_path}"
 }
 
 function build_driver() {
@@ -80,9 +77,9 @@ function build_driver() {
 }
 
 function require_upstream() {
-  local driver_version=$(read_driver_version < "${version_props_path}")
+  local driver_version=$(cat "${driver_version_path}")
   if [[ "$(git -C "${upstream_repo_path}" rev-parse HEAD 2>/dev/null)" != "${driver_version}" ]]; then
-    echo "${upstream_repo_path}/ is not at ${driver_version}, the commit in ${version_props_path}. Run: ./build.sh --build-driver"
+    echo "${upstream_repo_path}/ is not at ${driver_version}, the commit in ${driver_version_path}. Run: ./build.sh --build-driver"
     exit 1
   fi
 }
@@ -138,14 +135,12 @@ function roll() {
     echo "missing <ref>: a microsoft/playwright branch (main, release-1.66), tag (v1.66.0) or commit"
     exit 1
   fi
-  local old_driver_version=$(read_driver_version < "${version_props_path}")
+  local old_driver_version=$(cat "${driver_version_path}")
   local new_driver_version
   new_driver_version=$(resolve_ref "$1")
   echo "Rolling from microsoft/playwright ${old_driver_version} to ${new_driver_version}..."
 
-  local xml_file_contents=$(cat "${version_props_path}")
-  xml_file_contents=$(echo "${xml_file_contents}" | sed "s|<DriverVersion>.*</DriverVersion>|<DriverVersion>${new_driver_version}</DriverVersion>|")
-  echo "${xml_file_contents}" > "${version_props_path}"
+  echo "${new_driver_version}" > "${driver_version_path}"
   update_node_version
 
   # The channels generator loads the protocol with the dependencies that the driver build installs.
@@ -158,13 +153,13 @@ function roll() {
 
 function changes() {
   require_upstream
-  local new_driver_version=$(read_driver_version < "${version_props_path}")
+  local new_driver_version=$(cat "${driver_version_path}")
   local old_driver_version="$1"
   if [[ -z "${old_driver_version}" ]]; then
-    old_driver_version=$(git show "HEAD:${version_props_path}" | read_driver_version)
+    old_driver_version=$(git show "HEAD:${driver_version_path}")
   fi
   if [[ "${old_driver_version}" == "${new_driver_version}" ]]; then
-    echo "DriverVersion is ${new_driver_version} at HEAD too; pass the commit to compare with."
+    echo "DRIVER_VERSION is ${new_driver_version} at HEAD too; pass the commit to compare with."
     exit 1
   fi
   # A commit that no branch or tag reaches any more, for example on a deleted branch.

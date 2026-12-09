@@ -1,7 +1,7 @@
 # Porting the upstream client
 
 `src/Playwright/Impl/` is the line-by-line port of the JavaScript client,
-`packages/playwright-core/src/client/` in `microsoft/playwright`, at `DriverVersion`. Read this
+`packages/playwright-core/src/client/` in `microsoft/playwright`, at `DRIVER_VERSION`. Read this
 before you port code into it, for a roll or for a fix.
 
 Sections 1 to 3 are how the port maps onto upstream: where a file goes, what a name becomes,
