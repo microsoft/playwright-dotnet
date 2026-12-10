@@ -24,21 +24,19 @@
 
 // Builds the Playwright driver into src/Playwright/.drivers. The driver is the
 // playwright-core package of microsoft/playwright at the commit in the
-// DRIVER_VERSION file, plus the official Node.js binaries of the version in the
-// NODE_VERSION file. This:
+// DRIVER_VERSION file. It has no Node.js: `playwright.ps1 install` downloads the
+// Node.js of the NODE_VERSION file, see src/Playwright/Impl/DotNet/NodeInstaller.cs.
+// This:
 //   1. clones microsoft/playwright into .upstream/ (gitignored) the first time,
 //      and checks out the commit;
 //   2. builds it with `npm ci` and `npm run build` (once per commit);
-//   3. packs packages/playwright-core with `npm pack`, and adds the Node.js
-//      binary of each platform.
+//   3. packs packages/playwright-core with `npm pack`.
 // The resulting directory layout matches the .playwright folder shipped in the
 // NuGet package:
-//   .drivers/package/**                  - playwright-core npm package contents
-//   .drivers/node/LICENSE                - Node.js license
-//   .drivers/node/<platform>/node[.exe]  - per-platform Node.js binary.
-// A driver that is built is not built again until DRIVER_VERSION or
-// NODE_VERSION changes. Do not commit, branch or edit in .upstream/: the
-// driver is built only from a checkout with no local changes.
+//   .drivers/package/**  - playwright-core npm package contents
+// A driver that is built is not built again until DRIVER_VERSION changes. Do not
+// commit, branch or edit in .upstream/: the driver is built only from a checkout
+// with no local changes.
 //
 // This needs git, npm and tar on PATH, and no `npm install`.
 
@@ -50,16 +48,6 @@ const upstreamUrl = 'https://github.com/microsoft/playwright.git';
 const basePath = path.join(__dirname, '..');
 const upstreamPath = path.join(basePath, '.upstream');
 const isWindows = process.platform === 'win32';
-
-// Directory names under .drivers/node/ are the platform ids that Driver.cs
-// resolves at runtime; the suffixes name the Node.js download for that platform.
-const platforms = [
-  ['darwin-x64', 'darwin-x64'],
-  ['darwin-arm64', 'darwin-arm64'],
-  ['linux-x64', 'linux-x64'],
-  ['linux-arm64', 'linux-arm64'],
-  ['win32_x64', 'win-x64'],
-];
 
 // Resolves with the exit code and, with `captureOutput`, the standard output.
 function run(command, args, options) {
@@ -185,47 +173,6 @@ async function buildPlaywrightPackage(driversDirectory, driverVersion) {
   console.log(`Built playwright-core at ${driverVersion}`);
 }
 
-async function download(url, destination) {
-  const maxAttempts = 3;
-  for (let attempt = 1; ; attempt++) {
-    try {
-      console.log(`Downloading ${url}`);
-      const response = await fetch(url);
-      if (!response.ok)
-        throw new Error(`status ${response.status} and content ${await response.text()}`);
-      fs.writeFileSync(destination, Buffer.from(await response.arrayBuffer()));
-      return;
-    } catch (error) {
-      if (attempt === maxAttempts)
-        throw new Error(`Unable to download ${url}`, { cause: error });
-      // fetch() reports "fetch failed", and the reason as the cause.
-      const reason = error.cause ? `${error.message}: ${error.cause.message}` : error.message;
-      console.log(`Attempt ${attempt} to download ${url} failed: ${reason}, retrying...`);
-      await new Promise(resolve => setTimeout(resolve, attempt * 1000));
-    }
-  }
-}
-
-async function downloadNode(driversDirectory, nodeVersion, platformId, nodeSuffix) {
-  const nodeDirectory = path.join(driversDirectory, 'node');
-  fs.mkdirSync(path.join(nodeDirectory, platformId), { recursive: true });
-  const distUrl = `https://nodejs.org/dist/v${nodeVersion}`;
-  if (nodeSuffix.startsWith('win-')) {
-    // The binary alone, the same one as in the .zip of the platform.
-    await download(`${distUrl}/${nodeSuffix}/node.exe`, path.join(nodeDirectory, platformId, 'node.exe'));
-  } else {
-    const archiveDir = `node-v${nodeVersion}-${nodeSuffix}`;
-    const archive = `${archiveDir}.tar.gz`;
-    await download(`${distUrl}/${archive}`, path.join(nodeDirectory, archive));
-    await untar(nodeDirectory, archive, '-C', platformId, '--strip-components=2', `${archiveDir}/bin/node`);
-    // Every Node.js archive carries the same LICENSE; take it from one platform.
-    if (platformId === 'linux-x64')
-      await untar(nodeDirectory, archive, '--strip-components=1', `${archiveDir}/LICENSE`);
-    fs.rmSync(path.join(nodeDirectory, archive));
-  }
-  console.log(`Extracted Node.js ${nodeVersion} for ${platformId}`);
-}
-
 // Copies the browser versions from the README of .upstream/ to the README here.
 function updateBrowserVersions() {
   try {
@@ -249,33 +196,21 @@ function updateBrowserVersions() {
 
 async function main() {
   const driverVersionPath = path.join(basePath, 'DRIVER_VERSION');
-  const nodeVersionPath = path.join(basePath, 'NODE_VERSION');
   const driverVersion = fs.readFileSync(driverVersionPath, 'utf8').trim();
-  const nodeVersion = fs.readFileSync(nodeVersionPath, 'utf8').trim();
   if (!/^[0-9a-f]{40}$/.test(driverVersion))
     throw new Error(`${driverVersionPath} must have a microsoft/playwright commit (40 hex digits), got "${driverVersion}"`);
-  if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(nodeVersion))
-    throw new Error(`${nodeVersionPath} must have an exact Node.js version such as 26.13.1, got "${nodeVersion}"`);
 
   await checkoutUpstream(driverVersion);
 
   const driversDirectory = path.join(basePath, 'src', 'Playwright', '.drivers');
-  const stamp = `driver ${driverVersion} node ${nodeVersion}`;
+  const stamp = `driver ${driverVersion}`;
   const stampFile = path.join(driversDirectory, '.stamp');
   if (fs.existsSync(stampFile) && fs.readFileSync(stampFile, 'utf8') === stamp) {
     console.log('The driver is up-to-date');
   } else {
     fs.rmSync(driversDirectory, { recursive: true, force: true });
     fs.mkdirSync(driversDirectory, { recursive: true });
-    // Wait for all of them also when one fails, to not leave npm running behind.
-    const results = await Promise.allSettled([
-      buildPlaywrightPackage(driversDirectory, driverVersion),
-      ...platforms.map(([platformId, nodeSuffix]) => downloadNode(driversDirectory, nodeVersion, platformId, nodeSuffix)),
-    ]);
-    for (const result of results) {
-      if (result.status === 'rejected')
-        throw result.reason;
-    }
+    await buildPlaywrightPackage(driversDirectory, driverVersion);
     fs.writeFileSync(stampFile, stamp);
   }
 

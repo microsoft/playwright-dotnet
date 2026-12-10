@@ -27,7 +27,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Microsoft.Playwright.Impl;
@@ -43,6 +42,48 @@ internal static class Driver
 
     internal static (string ExecutablePath, Func<string?, string> GetArgs) GetExecutablePath()
     {
+        var packagePath = GetPackagePath();
+        var nodePath = Environment.GetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH");
+        if (string.IsNullOrEmpty(nodePath))
+        {
+            nodePath = NodeInstaller.GetExecutablePath(packagePath);
+            if (!File.Exists(nodePath))
+            {
+                throw new PlaywrightException(
+                    $"Node.js that runs the Playwright driver is not installed: {nodePath} does not exist.\n" +
+                    "Run the following command to download it, together with the browsers:\n\n" +
+                    "    pwsh bin/Debug/netX/playwright.ps1 install\n\n" +
+                    "To use another Node.js, set the PLAYWRIGHT_NODEJS_PATH environment variable.");
+            }
+        }
+        else if (!File.Exists(nodePath))
+        {
+            throw new PlaywrightException($"Node.js not found: PLAYWRIGHT_NODEJS_PATH is \"{nodePath}\"");
+        }
+
+        var cliEntrypoint = Path.Combine(packagePath, "cli.js");
+        string GetArgs(string? args)
+        {
+            return !string.IsNullOrEmpty(args) ? $"{QuoteArgument(cliEntrypoint)} {args}" : QuoteArgument(cliEntrypoint);
+        }
+        return (nodePath, GetArgs);
+    }
+
+    /// <summary>The directory of the driver package, <c>.playwright/package</c>.</summary>
+    internal static string GetPackagePath()
+    {
+        // When loading the Assembly via the memory we don't have any references where the driver might be located.
+        // To workaround this we pass this env from the .ps1 wrapper over to the Assembly.
+        var driverSearchPath = Environment.GetEnvironmentVariable("PLAYWRIGHT_DRIVER_SEARCH_PATH");
+        if (!string.IsNullOrEmpty(driverSearchPath))
+        {
+            if (!TryGetPackagePath(driverSearchPath, out var searchResult))
+            {
+                throw new PlaywrightException("Couldn't find driver in \"PLAYWRIGHT_DRIVER_SEARCH_PATH\"");
+            }
+            return searchResult;
+        }
+
         DirectoryInfo? assemblyDirectory = null;
         if (!string.IsNullOrEmpty(AppContext.BaseDirectory))
         {
@@ -65,36 +106,18 @@ internal static class Driver
             }
         }
 
-        string executableFile;
-        Func<string?, string> getArgs;
-
-        // When loading the Assembly via the memory we don't have any references where the driver might be located.
-        // To workaround this we pass this env from the .ps1 wrapper over to the Assembly.
-        var driverSearchPath = Environment.GetEnvironmentVariable("PLAYWRIGHT_DRIVER_SEARCH_PATH");
-        if (!string.IsNullOrEmpty(driverSearchPath))
+        if (TryGetPackagePath(assemblyDirectory.FullName, out var result))
         {
-            (executableFile, getArgs) = GetPath(driverSearchPath);
-            if (!File.Exists(executableFile))
-            {
-                throw new PlaywrightException("Couldn't find driver in \"PLAYWRIGHT_DRIVER_SEARCH_PATH\"");
-            }
-            return (executableFile, getArgs);
-        }
-
-        (executableFile, getArgs) = GetPath(assemblyDirectory.FullName);
-        if (File.Exists(executableFile))
-        {
-            return (executableFile, getArgs);
+            return result;
         }
 
         // if the above fails, we can assume we're in the nuget registry
-        (executableFile, getArgs) = GetPath(assemblyDirectory.Parent.Parent.FullName);
-        if (File.Exists(executableFile))
+        if (TryGetPackagePath(assemblyDirectory.Parent.Parent.FullName, out var registryResult))
         {
-            return (executableFile, getArgs);
+            return registryResult;
         }
 
-        throw new PlaywrightException($"Driver not found: {executableFile}");
+        throw new PlaywrightException($"Driver not found: {result}");
     }
 
     internal static string QuoteArgument(string argument)
@@ -137,44 +160,9 @@ internal static class Driver
         }
     }
 
-    private static (string ExecutablePath, Func<string?, string> GetArgs) GetPath(string driversPath)
+    private static bool TryGetPackagePath(string driversPath, out string packagePath)
     {
-        string platformId;
-        string nodeExecutable;
-        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-        {
-            platformId = "win32_x64";
-            nodeExecutable = "node.exe";
-        }
-        else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-        {
-            nodeExecutable = "node";
-            platformId = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "darwin-arm64" : "darwin-x64";
-            var otherPlatformId = platformId == "darwin-arm64" ? "darwin-x64" : "darwin-arm64";
-            if (!File.Exists(Path.Combine(driversPath, ".playwright", "node", platformId, nodeExecutable)) &&
-                File.Exists(Path.Combine(driversPath, ".playwright", "node", otherPlatformId, nodeExecutable)))
-            {
-                platformId = otherPlatformId;
-            }
-        }
-        else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-        {
-            nodeExecutable = "node";
-            platformId = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "linux-arm64" : "linux-x64";
-        }
-        else
-        {
-            throw new PlaywrightException("Unknown platform");
-        }
-
-        var cliEntrypoint = Path.Combine(driversPath, ".playwright", "package", "cli.js");
-        string getArgs(string? args)
-        {
-            return !string.IsNullOrEmpty(args) ? $"{QuoteArgument(cliEntrypoint)} {args}" : QuoteArgument(cliEntrypoint);
-        }
-        var nodePath = Environment.GetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH");
-        return (
-            !string.IsNullOrEmpty(nodePath) ? nodePath : Path.GetFullPath(Path.Combine(driversPath, ".playwright", "node", platformId, nodeExecutable)),
-            getArgs);
+        packagePath = Path.GetFullPath(Path.Combine(driversPath, ".playwright", "package"));
+        return File.Exists(Path.Combine(packagePath, "cli.js"));
     }
 }

@@ -24,6 +24,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Text;
 using Microsoft.Playwright.Impl;
 
@@ -39,14 +40,27 @@ public class Program
 
     public int Run(string[] args)
     {
-        Process pwProcess;
         try
         {
-            pwProcess = CreateDriverProcess(args, captureOutput: false);
+            Driver.GetPackagePath();
         }
         catch
         {
             return PrintError("Microsoft.Playwright assembly was found, but is missing required assets. Please ensure to build your project before running Playwright tool.");
+        }
+        Process pwProcess;
+        try
+        {
+            var driverArgs = InstallNode(args, Console.WriteLine);
+            if (driverArgs == null)
+            {
+                return 0;
+            }
+            pwProcess = CreateDriverProcess(driverArgs, captureOutput: false);
+        }
+        catch (Exception e)
+        {
+            return PrintError(e.Message);
         }
         using (pwProcess)
         {
@@ -65,10 +79,15 @@ public class Program
     /// <returns>The captured <see cref="RunResult"/>.</returns>
     public RunResult RunWithResult(string[] args)
     {
-        using var pwProcess = CreateDriverProcess(args, captureOutput: true);
-
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
+        var driverArgs = InstallNode(args, line => stdout.AppendLine(line));
+        if (driverArgs == null)
+        {
+            return new RunResult(0, stdout.ToString(), stderr.ToString());
+        }
+        using var pwProcess = CreateDriverProcess(driverArgs, captureOutput: true);
+
         pwProcess.OutputDataReceived += (_, e) =>
         {
             if (e.Data != null)
@@ -90,6 +109,45 @@ public class Program
         pwProcess.WaitForExit();
 
         return new RunResult(pwProcess.ExitCode, stdout.ToString(), stderr.ToString());
+    }
+
+    /// <summary>
+    /// Does the part of the <c>install</c> and <c>install-deps</c> commands that the driver cannot do:
+    /// it downloads the Node.js that runs the driver. <c>driver</c> in the list of the browsers names
+    /// Node.js alone.
+    /// </summary>
+    /// <returns>The arguments for the driver, or null when the driver has nothing to do.</returns>
+    internal static string[]? InstallNode(string[] args, Action<string> log)
+    {
+        if (args.Length == 0 || (args[0] != "install" && args[0] != "install-deps") || args.Contains("--help") || args.Contains("-h") || args.Contains("--list"))
+        {
+            return args;
+        }
+        var browsers = args.Skip(1).Where(arg => !arg.StartsWith("-", StringComparison.Ordinal)).ToArray();
+        var packagePath = Driver.GetPackagePath();
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH")))
+        {
+            if (browsers.Contains("driver"))
+            {
+                log($"Skipping the download of {NodeInstaller.Title}: PLAYWRIGHT_NODEJS_PATH is set.");
+            }
+        }
+        else if (args.Contains("--dry-run"))
+        {
+            log(NodeInstaller.Title);
+            log($"  Install location:    {NodeInstaller.GetDirectory(packagePath, NodeInstaller.Platform)}");
+            log($"  Download url:        {NodeInstaller.DownloadUrl}");
+            log(string.Empty);
+        }
+        else
+        {
+            NodeInstaller.Install(packagePath, log);
+        }
+        if (browsers.Length > 0 && browsers.All(browser => browser == "driver"))
+        {
+            return null;
+        }
+        return args.Where(arg => arg != "driver").ToArray();
     }
 
     private static Process CreateDriverProcess(string[] args, bool captureOutput)

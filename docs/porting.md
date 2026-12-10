@@ -610,15 +610,23 @@ the classes call.
 ## 11. The connection, the driver and the transport
 
 - **The driver is another process.** `Playwright.CreateAsync()` (`API/Playwright.cs`) starts
-  the bundled Node.js with `package/cli.js run-driver`, talks over its stdin and stdout
+  Node.js with `package/cli.js run-driver`, talks over its stdin and stdout
   (`Impl/DotNet/StdIOTransport.cs`, length-prefixed JSON) and connects the transport to the
   `Connection`. There is no in-process connection, so `toImpl`, `useRawBuffers`, the `buffer`
   mode of the binary validator and the `headers` of a connection have no use.
 - **Every `CreateAsync` is a new driver** and a new connection. The NUnit, MSTest and xUnit
   packages keep one per test process.
 - **The driver is found** next to the assembly in `.playwright/`, or under
-  `PLAYWRIGHT_DRIVER_SEARCH_PATH`; `PLAYWRIGHT_NODEJS_PATH` names another Node.js
-  (`Impl/DotNet/Driver.cs`). The client sets `PW_LANG_NAME=csharp` and `PW_LANG_NAME_VERSION`.
+  `PLAYWRIGHT_DRIVER_SEARCH_PATH` (`Impl/DotNet/Driver.cs`). The client sets
+  `PW_LANG_NAME=csharp` and `PW_LANG_NAME_VERSION`.
+- **Node.js is not in the package.** `playwright.ps1 install` and `install-deps` download the
+  release in the `NODE_VERSION` file for the platform of the process, check its SHA-256
+  against the `NODE_SHA256` file and put it in the directory of the browsers,
+  `node-v<version>-<platform>/`
+  (`Impl/DotNet/NodeInstaller.cs`, `Program.InstallNode`). `install driver` downloads only
+  that: `driver` is not passed to the driver. No other command downloads.
+  `PLAYWRIGHT_NODEJS_PATH` names another Node.js, and then nothing is downloaded.
+  `CreateAsync` does not download: without Node.js it throws with the command to run.
 - **`sdkLanguage` is `csharp`** in `initialize`, in `asLocatorDescription` and where a
   locator is turned into a selector for an error.
 - **`Connection.Dispatch(message)` is upstream `dispatch()`**, and runs on the dispatcher
