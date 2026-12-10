@@ -1,57 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Target Name="CopyPlaywrightFilesToOutput" AfterTargets="ResolveAssemblyReferences">
-    <PropertyGroup>
-      <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == ''">%(RuntimePack.RuntimeIdentifier)</PlaywrightPlatform>
-      <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == ''">$(RuntimeIdentifier)</PlaywrightPlatform>
-      <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == ''">$(RuntimeIdentifiers)</PlaywrightPlatform>
-      <!-- Without a runtime identifier the project runs on the .NET of the SDK, which can have another architecture than the OS. -->
-      <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == ''">$(NETCoreSdkRuntimeIdentifier)</PlaywrightPlatform>
-      <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' AND $([MSBuild]::IsOSPlatform('Linux')) AND '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64'">linux-x64</PlaywrightPlatform>
-      <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' AND $([MSBuild]::IsOSPlatform('Linux')) AND '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">linux-arm64</PlaywrightPlatform>
-      <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' AND $([MSBuild]::IsOSPlatform('Windows'))">win</PlaywrightPlatform>
-      <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' AND $([MSBuild]::IsOSPlatform('OSX')) AND '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64'">osx-x64</PlaywrightPlatform>
-      <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' AND $([MSBuild]::IsOSPlatform('OSX')) AND '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">osx-arm64</PlaywrightPlatform>
-    </PropertyGroup>
-    <!-- The Node.js folder of each platform. A runtime identifier can have a version or a flavor of
-         the OS (osx.13-arm64, linux-musl-x64), and every Windows uses the x64 binary. 'win', 'linux'
-         and 'osx' stay backwards compatible. -->
+    <!-- The package has the driver and no Node.js: `playwright.ps1 install` downloads the Node.js
+         that runs it. PlaywrightPlatform 'none' keeps the driver out of the output directory. -->
     <ItemGroup Condition="'$(PlaywrightPlatform)' != 'none'">
-      <_PlaywrightPlatforms Include="$(PlaywrightPlatform)" />
-      <_PlaywrightPlatforms Condition="$([System.String]::new('%(Identity)').StartsWith('win'))">
-        <NodeFolder>win32_x64</NodeFolder>
-      </_PlaywrightPlatforms>
-      <_PlaywrightPlatforms Condition="$([System.String]::new('%(Identity)').StartsWith('linux')) AND ('%(Identity)' == 'linux' OR $([System.String]::new('%(Identity)').EndsWith('-x64')))">
-        <NodeFolder>linux-x64</NodeFolder>
-      </_PlaywrightPlatforms>
-      <_PlaywrightPlatforms Condition="$([System.String]::new('%(Identity)').StartsWith('linux')) AND $([System.String]::new('%(Identity)').EndsWith('-arm64'))">
-        <NodeFolder>linux-arm64</NodeFolder>
-      </_PlaywrightPlatforms>
-      <_PlaywrightPlatforms Condition="$([System.String]::new('%(Identity)').StartsWith('osx')) AND ('%(Identity)' == 'osx' OR $([System.String]::new('%(Identity)').EndsWith('-x64')))">
-        <NodeFolder>darwin-x64</NodeFolder>
-      </_PlaywrightPlatforms>
-      <_PlaywrightPlatforms Condition="$([System.String]::new('%(Identity)').StartsWith('osx')) AND $([System.String]::new('%(Identity)').EndsWith('-arm64'))">
-        <NodeFolder>darwin-arm64</NodeFolder>
-      </_PlaywrightPlatforms>
-      <_PlaywrightNodeFolders Include="@(_PlaywrightPlatforms->'%(NodeFolder)'->Distinct())" />
-      <_PlaywrightUnknownPlatforms Include="@(_PlaywrightPlatforms)" Condition="'%(_PlaywrightPlatforms.NodeFolder)' == ''" />
-    </ItemGroup>
-    <ItemGroup Condition="'$(PlaywrightPlatform)' != 'none'">
-      <_PlaywrightCopyItems Include="$(MSBuildThisFileDirectory)..\.playwright\node\%(_PlaywrightNodeFolders.Identity)\**" Condition="'@(_PlaywrightUnknownPlatforms)' == '' AND '%(_PlaywrightNodeFolders.Identity)' != ''">
-        <PlaywrightFolder>node\%(_PlaywrightNodeFolders.Identity)\</PlaywrightFolder>
-      </_PlaywrightCopyItems>
-      <!-- Fallback: copy every platform's binaries when a platform is not recognized, for example 'all'.
-           LICENSE is excluded here because it is added exactly once below. -->
-      <_PlaywrightCopyItems Include="$(MSBuildThisFileDirectory)..\.playwright\node\**" Exclude="$(MSBuildThisFileDirectory)..\.playwright\node\LICENSE" Condition="'@(_PlaywrightUnknownPlatforms)' != ''">
-        <PlaywrightFolder>node\</PlaywrightFolder>
-      </_PlaywrightCopyItems>
-    </ItemGroup>
-    <!-- LICENSE and the JS package are platform independent. Declare them outside the batched
-         group above so they are added exactly once, regardless of how many platforms are listed. -->
-    <ItemGroup Condition="'$(PlaywrightPlatform)' != 'none'">
-      <_PlaywrightCopyItems Include="$(MSBuildThisFileDirectory)..\.playwright\node\LICENSE">
-        <PlaywrightFolder>node\</PlaywrightFolder>
-      </_PlaywrightCopyItems>
       <_PlaywrightCopyItems Include="$(MSBuildThisFileDirectory)..\.playwright\package\**">
         <PlaywrightFolder>package\</PlaywrightFolder>
       </_PlaywrightCopyItems>
@@ -87,12 +39,5 @@
         <Pack>false</Pack>
       </Content>
     </ItemGroup>
-  </Target>
-  <Target Name="PlaywrightChmodExecutables" AfterTargets="CopyFilesToOutputDirectory;CopyFilesToPublishDirectory" Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
-    <ItemGroup>
-      <_PlaywrightChmodItems Include="$([MSBuild]::EnsureTrailingSlash('$(OutputPath)')).playwright\node\*\node" />
-      <_PlaywrightChmodItems Include="$([MSBuild]::EnsureTrailingSlash('$(PublishDir)')).playwright\node\*\node" />
-    </ItemGroup>
-    <Exec Command="chmod +x &quot;%(_PlaywrightChmodItems.FullPath)&quot;" Condition="'@(_PlaywrightChmodItems->Count())' != '0'" />
   </Target>
 </Project>

@@ -85,9 +85,3 @@ jobs:
           grep -q '"name": "playwright-core"' "$driver/package.json"
           if grep -q "stale driver" "$driver/cli.js"; then exit 1; fi
         working-directory: ./src/Playwright.LocalNugetTest/
-      # See https://github.com/microsoft/playwright-dotnet/issues/3429
-      # See https://github.com/microsoft/playwright-dotnet/issues/3428
-      - name: Copy the Node.js of the platform only
-        shell: bash
-        run: ./check_node_folders.sh
-        working-directory: ./src/Playwright.LocalNugetTest/

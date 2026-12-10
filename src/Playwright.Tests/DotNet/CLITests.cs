@@ -23,8 +23,13 @@
  */
 
 using System.Diagnostics;
+using System.Formats.Tar;
+using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Playwright.Impl;
 using Microsoft.Playwright.Tests.Fixtures;
 
 namespace Microsoft.Playwright.Tests.DotNet;
@@ -64,47 +69,160 @@ public class CLITests : UpstreamPlaywrightTest
     [NonParallelizable]
     public void ShouldPreserveCLIArguments(string argument, string expected)
     {
-        var previousNode = Environment.GetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH");
-        var previousSearch = Environment.GetEnvironmentVariable("PLAYWRIGHT_DRIVER_SEARCH_PATH");
-        try
+        var entrypoint = CreateDriver("driver");
+        WithEnvironment(new() { ["PLAYWRIGHT_NODEJS_PATH"] = Environment.ProcessPath, ["PLAYWRIGHT_DRIVER_SEARCH_PATH"] = Info.OutputPath("driver") }, () =>
         {
-            Environment.SetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH", Environment.ProcessPath);
-            Environment.SetEnvironmentVariable("PLAYWRIGHT_DRIVER_SEARCH_PATH", Path.GetTempPath());
             var method = typeof(Program).GetMethod("CreateDriverProcess", BindingFlags.NonPublic | BindingFlags.Static);
             using var process = (Process)method.Invoke(null, new object[] { new[] { argument }, true });
-            var entrypoint = Path.Combine(Path.GetTempPath(), ".playwright", "package", "cli.js");
+            Assert.That(process.StartInfo.FileName, Is.EqualTo(Environment.ProcessPath));
             Assert.That(process.StartInfo.Arguments, Is.EqualTo($"\"{entrypoint}\" {expected}"));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH", previousNode);
-            Environment.SetEnvironmentVariable("PLAYWRIGHT_DRIVER_SEARCH_PATH", previousSearch);
-        }
+        });
     }
 
     // See https://github.com/microsoft/playwright-dotnet/issues/3430
     [DotNetTest]
+    [NonParallelizable]
     public void ShouldQuoteEntrypointWithoutArguments()
     {
-        var method = typeof(Microsoft.Playwright.Impl.Driver).GetMethod("GetPath", BindingFlags.NonPublic | BindingFlags.Static);
-        var path = Path.Combine(Path.GetTempPath(), "John Smith");
-        var result = ((string ExecutablePath, Func<string, string> GetArgs))method.Invoke(null, new object[] { path });
-        Assert.That(result.GetArgs(null), Is.EqualTo($"\"{Path.Combine(path, ".playwright", "package", "cli.js")}\""));
+        var entrypoint = CreateDriver("John Smith");
+        WithEnvironment(new() { ["PLAYWRIGHT_NODEJS_PATH"] = Environment.ProcessPath, ["PLAYWRIGHT_DRIVER_SEARCH_PATH"] = Info.OutputPath("John Smith") }, () =>
+        {
+            Assert.That(Driver.GetExecutablePath().GetArgs(null), Is.EqualTo($"\"{entrypoint}\""));
+        });
+    }
+
+    [DotNetTest]
+    [NonParallelizable]
+    public void ShouldTellToInstallNodeThatIsMissing()
+    {
+        WithEnvironment(new() { ["PLAYWRIGHT_NODEJS_PATH"] = null, ["PLAYWRIGHT_BROWSERS_PATH"] = Info.OutputPath("browsers") }, () =>
+        {
+            var exception = Assert.Throws<PlaywrightException>(() => Driver.GetExecutablePath());
+            Assert.That(exception.Message, Does.Contain(Info.OutputPath("browsers", $"node-v{NodeInstaller.Version}-{NodeInstaller.Platform}")));
+            Assert.That(exception.Message, Does.Contain("playwright.ps1 install"));
+        });
     }
 
     // See https://github.com/microsoft/playwright-dotnet/issues/3428
     [DotNetTest]
+    [NonParallelizable]
     public void ShouldUseTheNodeOfTheOtherArchitectureOnMacOS()
     {
         Info.Skip(!RuntimeInformation.IsOSPlatform(OSPlatform.OSX), "macOS runs the binaries of both architectures");
-        var method = typeof(Microsoft.Playwright.Impl.Driver).GetMethod("GetPath", BindingFlags.NonPublic | BindingFlags.Static);
-        var path = Info.OutputPath("driver");
         var otherPlatform = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "darwin-x64" : "darwin-arm64";
-        var node = Path.Combine(path, ".playwright", "node", otherPlatform, "node");
+        var node = Info.OutputPath("browsers", $"node-v{NodeInstaller.Version}-{otherPlatform}", "node");
         Directory.CreateDirectory(Path.GetDirectoryName(node));
         File.WriteAllText(node, string.Empty);
-        var result = ((string ExecutablePath, Func<string, string> GetArgs))method.Invoke(null, new object[] { path });
-        Assert.That(result.ExecutablePath, Is.EqualTo(node));
+        WithEnvironment(new() { ["PLAYWRIGHT_NODEJS_PATH"] = null, ["PLAYWRIGHT_BROWSERS_PATH"] = Info.OutputPath("browsers") }, () =>
+        {
+            Assert.That(Driver.GetExecutablePath().ExecutablePath, Is.EqualTo(node));
+        });
+    }
+
+    [DotNetTest]
+    public void ShouldInstallNode()
+    {
+        var content = Encoding.UTF8.GetBytes("#!/bin/sh\necho node\n");
+        var log = new List<string>();
+        var directory = Info.OutputPath("browsers", "node-v1.2.3-test");
+        var executable = Path.Combine(directory, "node");
+        if (OperatingSystem.IsWindows())
+        {
+            // Node.js for Windows is a file, and an archive for the other platforms.
+            executable += ".exe";
+            Server.SetRoute("/builds/node/test/1.2.3/node.exe", (req, res) => res.End(content));
+            NodeInstaller.Install(Server.Prefix + "/builds/node/test/1.2.3/node.exe", Sha256(content), directory, log.Add);
+        }
+        else
+        {
+            var archive = NodeArchive("node-v1.2.3-test", content);
+            Server.SetRoute("/builds/node/test/1.2.3/node.tar.gz", (req, res) => res.End(archive));
+            NodeInstaller.Install(Server.Prefix + "/builds/node/test/1.2.3/node.tar.gz", Sha256(archive), directory, log.Add);
+            Assert.That(File.GetUnixFileMode(executable) & UnixFileMode.UserExecute, Is.EqualTo(UnixFileMode.UserExecute));
+        }
+        Assert.That(File.ReadAllBytes(executable), Is.EqualTo(content));
+        Assert.That(Directory.GetFileSystemEntries(directory), Is.EqualTo(new[] { executable }));
+        Assert.That(Directory.GetFileSystemEntries(Info.OutputPath("browsers")), Is.EqualTo(new[] { directory }));
+        Assert.That(log[^1], Is.EqualTo($"{NodeInstaller.Title} downloaded to {directory}"));
+    }
+
+    [DotNetTest]
+    public void ShouldNotInstallNodeWithAnotherChecksum()
+    {
+        var requests = 0;
+        Server.SetRoute("/builds/node/test/1.2.3/node.exe", (req, res) =>
+        {
+            requests++;
+            res.End("not node");
+        });
+        var directory = Info.OutputPath("browsers", "node-v1.2.3-test");
+        var exception = Assert.Throws<PlaywrightException>(() => NodeInstaller.Install(Server.Prefix + "/builds/node/test/1.2.3/node.exe", Sha256(Encoding.UTF8.GetBytes("node")), directory, _ => { }));
+        Assert.That(exception.Message, Does.Contain("SHA-256"));
+        Assert.That(requests, Is.EqualTo(3));
+        Assert.That(Directory.GetFileSystemEntries(Info.OutputPath("browsers")), Is.Empty);
+    }
+
+    [DotNetTest]
+    [NonParallelizable]
+    public void ShouldInstallOnlyNodeForInstallDriver()
+    {
+        // With PLAYWRIGHT_NODEJS_PATH there is nothing to download.
+        WithEnvironment(new() { ["PLAYWRIGHT_NODEJS_PATH"] = Environment.ProcessPath }, () =>
+        {
+            var log = new List<string>();
+            Assert.That(Program.InstallNode(["install", "driver"], log.Add), Is.Null);
+            Assert.That(log, Is.EqualTo(new[] { $"Skipping the download of {NodeInstaller.Title}: PLAYWRIGHT_NODEJS_PATH is set." }));
+            Assert.That(Program.InstallNode(["install", "--with-deps", "driver", "chromium"], _ => { }), Is.EqualTo(new[] { "install", "--with-deps", "chromium" }));
+            Assert.That(Program.InstallNode(["install"], _ => { }), Is.EqualTo(new[] { "install" }));
+            Assert.That(Program.InstallNode(["install-deps", "driver"], _ => { }), Is.Null);
+            Assert.That(Program.InstallNode(["install-deps", "driver", "chromium"], _ => { }), Is.EqualTo(new[] { "install-deps", "chromium" }));
+            Assert.That(Program.InstallNode(["codegen", "driver"], _ => { }), Is.EqualTo(new[] { "codegen", "driver" }));
+        });
+    }
+
+    private string CreateDriver(string name)
+    {
+        var entrypoint = Info.OutputPath(name, ".playwright", "package", "cli.js");
+        Directory.CreateDirectory(Path.GetDirectoryName(entrypoint));
+        File.WriteAllText(entrypoint, string.Empty);
+        return entrypoint;
+    }
+
+    private static void WithEnvironment(Dictionary<string, string> variables, Action action)
+    {
+        var previous = variables.Keys.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        try
+        {
+            foreach (var (name, value) in variables)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+            action();
+        }
+        finally
+        {
+            foreach (var (name, value) in previous)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
+    }
+
+    private static string Sha256(byte[] content) => Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
+
+    /// <summary>An archive as Node.js has it: the binary is in bin/, after a file with a name too long for a ustar header.</summary>
+    private static byte[] NodeArchive(string name, byte[] node)
+    {
+        using var archive = new MemoryStream();
+        using (var gzip = new GZipStream(archive, CompressionMode.Compress))
+        using (var tar = new TarWriter(gzip, TarEntryFormat.Pax))
+        {
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.Directory, $"{name}/"));
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, $"{name}/lib/{new string('a', 300)}/bin/node") { DataStream = new MemoryStream(new byte[1000]) });
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, $"{name}/bin/node") { DataStream = new MemoryStream(node) });
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, $"{name}/README.md") { DataStream = new MemoryStream(new byte[10]) });
+        }
+        return archive.ToArray();
     }
 
     // Out of process execution of playwright.ps1

@@ -18,8 +18,9 @@ new=$(git -C .upstream rev-parse HEAD)
 ```
 
 It sets `DRIVER_VERSION`, builds the driver and generates the API and the protocol channels.
-It also sets `NODE_VERSION` to the latest Node.js release of the same major version: for
-a new major version, edit it by hand.
+It also sets `NODE_VERSION` to the latest Node.js release of the same major version, and
+`NODE_SHA256` to the checksums of its downloads: for a new major version, edit `NODE_VERSION`
+by hand and run `./build.sh --roll-node`.
 `dotnet build ./src` can fail now, until step 2 ports what the generated code needs.
 
 ## 2. Port
