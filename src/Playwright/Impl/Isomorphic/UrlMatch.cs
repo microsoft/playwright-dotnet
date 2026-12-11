@@ -25,6 +25,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace Microsoft.Playwright.Impl;
@@ -58,38 +59,56 @@ internal static class UrlMatch
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions#escaping
     private static readonly HashSet<char> _escapedChars = new() { '$', '^', '+', '.', '*', '(', ')', '|', '\\', '?', '{', '}', '[', ']' };
 
+    // URLs hold these characters percent-encoded, except in opaque paths such as data:.
+    private static readonly Regex _encodedChars = new("[ \"<>\u0080-\uFFFF]");
+
     private static readonly char[] _globMetacharacters = { '*', '?', '{', '}', '\\' };
+
+    private static string LiteralToRegexPattern(string @char)
+    {
+        if (@char.Length == 1 && _escapedChars.Contains(@char[0]))
+        {
+            return "\\" + @char;
+        }
+        // .NET: a code point is well-formed unless it is a single, unpaired surrogate.
+        if (_encodedChars.IsMatch(@char) && (@char.Length > 1 || !char.IsSurrogate(@char[0])))
+        {
+            return $"(?:{@char}|{Uri.EscapeDataString(@char)})";
+        }
+        return @char;
+    }
 
     // .NET: the escapes of the pattern are valid in a .NET regular expression too.
     internal static string GlobToRegexPattern(string glob)
     {
         var tokens = new List<string> { "^" };
         bool inGroup = false;
-        for (int i = 0; i < glob.Length; ++i)
+        // .NET: [...glob] iterates code points, keeping surrogate pairs together.
+        var chars = Regex.Matches(glob, @"[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S]").Cast<Match>().Select(match => match.Value).ToArray();
+        for (int i = 0; i < chars.Length; ++i)
         {
-            char c = glob[i];
-            if (c == '\\' && i + 1 < glob.Length)
+            string c = chars[i];
+            if (c == "\\" && i + 1 < chars.Length)
             {
-                char @char = glob[++i];
-                tokens.Add(_escapedChars.Contains(@char) ? "\\" + @char : @char.ToString());
+                tokens.Add(LiteralToRegexPattern(chars[++i]));
                 continue;
             }
-            if (c == '*')
+            if (c == "*")
             {
-                char? charBefore = i > 0 ? glob[i - 1] : null;
+                string? charBefore = i > 0 ? chars[i - 1] : null;
                 int starCount = 1;
-                while (i + 1 < glob.Length && glob[i + 1] == '*')
+                while (i + 1 < chars.Length && chars[i + 1] == "*")
                 {
                     starCount++;
                     i++;
                 }
                 if (starCount > 1)
                 {
-                    char? charAfter = i + 1 < glob.Length ? glob[i + 1] : null;
+                    string? charAfter = i + 1 < chars.Length ? chars[i + 1] : null;
                     // Match either /..something../ or /.
-                    if (charAfter == '/')
+                    if (charAfter == "/")
                     {
-                        if (charBefore == '/')
+                        if (charBefore == "/")
                         {
                             tokens.Add("((.+/)|)");
                         }
@@ -113,7 +132,7 @@ internal static class UrlMatch
 
             switch (c)
             {
-                case '{':
+                case "{":
                     if (inGroup)
                     {
                         throw new PlaywrightException($"Invalid glob pattern {StringUtils.JsonStringify(glob)}: nested '{{' is not supported");
@@ -121,7 +140,7 @@ internal static class UrlMatch
                     inGroup = true;
                     tokens.Add("(");
                     break;
-                case '}':
+                case "}":
                     if (!inGroup)
                     {
                         throw new PlaywrightException($"Invalid glob pattern {StringUtils.JsonStringify(glob)}: unmatched '}}'");
@@ -129,7 +148,7 @@ internal static class UrlMatch
                     inGroup = false;
                     tokens.Add(")");
                     break;
-                case ',':
+                case ",":
                     if (inGroup)
                     {
                         tokens.Add("|");
@@ -138,7 +157,7 @@ internal static class UrlMatch
                     tokens.Add("\\" + c);
                     break;
                 default:
-                    tokens.Add(_escapedChars.Contains(c) ? "\\" + c : c.ToString());
+                    tokens.Add(LiteralToRegexPattern(c));
                     break;
             }
         }
