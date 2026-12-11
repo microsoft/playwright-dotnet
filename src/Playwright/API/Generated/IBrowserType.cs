@@ -84,10 +84,7 @@ public partial interface IBrowserType
     /// DevTools Protocol.
     /// </para>
     /// <para>The default browser context is accessible via <see cref="IBrowser.Contexts"/>.</para>
-    /// <para>
-    /// Connecting over the Chrome DevTools Protocol is only supported for Chromium-based
-    /// browsers.
-    /// </para>
+    /// <para>This method works only with browsers that support the Chrome DevTools Protocol (CDP).</para>
     /// <para>
     /// This connection is significantly lower fidelity than the Playwright protocol connection
     /// via <see cref="IBrowserType.ConnectAsync"/>. If you are experiencing issues or attempting
@@ -107,8 +104,8 @@ public partial interface IBrowserType
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Connecting over the Chrome DevTools Protocol is only supported for Chromium-based
-    /// browsers.
+    /// This method works only with browsers that support the Chrome DevTools Protocol (CDP).
+    ///
     /// </para>
     /// <para>
     /// This connection is significantly lower fidelity than the Playwright protocol connection

@@ -1255,12 +1255,14 @@ public class PageScreenshotTests : UpstreamPageTest
                 WaitUntil = WaitUntilState.DOMContentLoaded, // 'load' will not happen if webfont is pending
             });
 
+            // A screenshot that is taken before the font starts to load does not wait for it.
+            var fontRequest = await fontRequestPromise.Task;
+
             // Make sure screenshot times out while webfont is stalled.
             var error = await Catch(() => Page.ScreenshotAsync(new() { Timeout = 200, }));
             Assert.That(error.Message, Does.Contain("waiting for fonts to load..."));
             Assert.That(error.Message, Does.Contain("Timeout 200ms exceeded"));
 
-            var fontRequest = await fontRequestPromise.Task;
             Server.ServeFile(fontRequest.request, fontRequest.response);
             var iconsScreenshot = await Page.ScreenshotAsync();
             ExpectToMatchSnapshot(iconsScreenshot, "screenshot-web-font.png", new()

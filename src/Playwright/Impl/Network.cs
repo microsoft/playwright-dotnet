@@ -1278,9 +1278,10 @@ internal class RouteHandler
     {
         var handlerInvocation = new HandlerInvocation { Complete = new ManualPromise<bool>(route._connection.Dispatcher), Route = route };
         _activeInvocations.Add(handlerInvocation);
+        var handledPromise = route.StartHandlingAsync();
         try
         {
-            return await HandleInternalAsync(route).ConfigureAwait(false);
+            return await HandleInternalAsync(route, handledPromise).ConfigureAwait(false);
         }
         catch (Exception e)
         {
@@ -1295,6 +1296,7 @@ internal class RouteHandler
                 // Give user a hint!
                 throw Errors.RewriteErrorMessage(e, $"\"{e.Message}\" while running route callback.\nConsider awaiting `await page.UnrouteAllAsync(new() {{ Behavior = UnrouteBehavior.IgnoreErrors }})`\nbefore the end of the test to ignore remaining routes in flight.");
             }
+            // .NET: Page and BrowserContext have no 'error' event, so the error stays unhandled.
             throw;
         }
         finally
@@ -1329,10 +1331,9 @@ internal class RouteHandler
         }
     }
 
-    private async Task<bool> HandleInternalAsync(Route route)
+    private async Task<bool> HandleInternalAsync(Route route, Task<bool> handledPromise)
     {
         ++_handledCount;
-        var handledPromise = route.StartHandlingAsync();
         // Extract handler into a variable to avoid [RouteHandler.handler] in the stack.
         var handler = Handler;
         // .NET: "Promise.all([handledPromise, handler(route, route.request())])". A handler
