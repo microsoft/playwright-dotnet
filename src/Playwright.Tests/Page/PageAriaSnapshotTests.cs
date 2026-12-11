@@ -992,6 +992,7 @@ public class PageAriaSnapshotTests : UpstreamPageTest
     [UpstreamTest("AR-173 should snapshot option and optgroup with label attribute")]
     public async Task ShouldSnapshotOptionAndOptgroupWithLabelAttribute()
     {
+        Info.Skip(IsAndroid, "No options in the listbox snapshot on Android");
         await Page.SetContentAsync(@"
     <select size=3>
       <optgroup label=""Sizes"">

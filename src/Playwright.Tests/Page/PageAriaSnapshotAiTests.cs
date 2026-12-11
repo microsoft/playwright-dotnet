@@ -665,6 +665,7 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
     [UpstreamTest("AR-174 should shorten links without changing their targets in ai mode")]
     public async Task ShouldShortenLinksWithoutChangingTheirTargetsInAiMode()
     {
+        Info.Skip(IsAndroid, "No cross-process on Android");
         await Page.GotoAsync(Server.EmptyPage);
         await Page.SetContentAsync($@"
     <base href=""{Server.Prefix}/docs/"">

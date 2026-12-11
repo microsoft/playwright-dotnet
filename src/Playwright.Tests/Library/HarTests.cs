@@ -301,7 +301,7 @@ public class HarTests : UpstreamBrowserTest
         {
             res.SetHeader("Set-Cookie", new[]
             {
-                "name=value;Expires=Sat Sep 14 01:02:27 CET 2024",
+                "name=value;Expires=Sat Sep 32 01:02:27 CET 2024",
             });
             res.End();
         });
@@ -309,6 +309,22 @@ public class HarTests : UpstreamBrowserTest
         var log = await pageWithHar.GetLog();
         var cookies = log.GetProperty("entries")[0].GetProperty("response").GetProperty("cookies");
         ExpectToEqual(cookies[0], new { name = "name", value = "value" });
+    }
+
+    [UpstreamTest("HA-116 should read two-digit Expires year in set-cookies")]
+    public async Task ShouldReadTwoDigitExpiresYearInSetCookies()
+    {
+        var pageWithHar = await PageWithHar(ContextFactory, Info);
+        var page = pageWithHar.Page;
+        Server.SetRoute("/empty.html", (req, res) =>
+        {
+            res.SetHeader("Set-Cookie", new[] { "name=value; Expires=21 Oct 60 07:28:00 GMT" });
+            res.End();
+        });
+        await page.GotoAsync(Server.EmptyPage);
+        var log = await pageWithHar.GetLog();
+        ExpectToEqual(log.GetProperty("entries")[0].GetProperty("response").GetProperty("cookies"),
+            new[] { new { name = "name", value = "value", expires = "2060-10-21T07:28:00.000Z" } });
     }
 
     [UpstreamTest("HA-018 should include set-cookies with comma")]
