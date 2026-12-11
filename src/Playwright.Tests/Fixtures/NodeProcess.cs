@@ -37,25 +37,7 @@ public static class NodeProcess
     private static readonly Lazy<string> _driverDir = new(FindDriverDir);
 
     /// <summary><c>process.execPath</c>, and <c>'node'</c> as the first item of a command.</summary>
-    public static string ExecPath
-    {
-        get
-        {
-            var nodePath = Environment.GetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH");
-            if (!string.IsNullOrEmpty(nodePath))
-            {
-                return nodePath;
-            }
-            var arm64 = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
-            var (platformId, executable) = Env.Platform switch
-            {
-                "win32" => ("win32_x64", "node.exe"),
-                "darwin" => (arm64 ? "darwin-arm64" : "darwin-x64", "node"),
-                _ => (arm64 ? "linux-arm64" : "linux-x64", "node"),
-            };
-            return Path.Combine(_driverDir.Value, "node", platformId, executable);
-        }
-    }
+    public static string ExecPath => Microsoft.Playwright.Impl.Driver.GetExecutablePath().ExecutablePath;
 
     /// <summary><c>packages/playwright-core/cli.js</c>: the CLI of the driver.</summary>
     public static string CliPath => Path.Combine(_driverDir.Value, "package", "cli.js");
