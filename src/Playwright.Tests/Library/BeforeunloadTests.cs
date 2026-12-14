@@ -179,6 +179,9 @@ public class BeforeunloadTests : UpstreamBrowserTest
 
         await dialog.DismissAsync();
 
+        // Chromium ignores a close request that arrives before the previous beforeunload finished. Make a renderer round-trip.
+        await page.EvaluateAsync("1");
+
         var dialog2 = await PromiseAll(
             Once<IDialog>(h => page.Dialog += h, h => page.Dialog -= h),
             page.CloseAsync(new() { RunBeforeUnload = true }));

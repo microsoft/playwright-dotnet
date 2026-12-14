@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright.Tests.Fixtures;
@@ -173,6 +174,7 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
     [UpstreamTest("CD-004 should connect when an existing page has been discarded")]
     public async Task ShouldConnectWhenAnExistingPageHasBeenDiscarded()
     {
+        Info.Fixme(IsMac && RuntimeInformation.ProcessArchitecture == Architecture.Arm64, "The \"Urgent Discard\" link is sometimes disabled on the macOS arm64 bot. Not reproducible locally.");
         var port = 9339 + Info.WorkerIndex;
         var userDataDir = await CreateUserDataDir();
         // chrome://discards is an internal debug page that is only available with this pref.
@@ -1015,19 +1017,35 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         // Chromium does not prerender in a tab with a DevTools session attached, so the tab
         // must prerender and activate before anything connects to it. Launch the browser
         // without Playwright and open the tab through the http endpoint.
+        // Page A clicks the link only after page B started to prerender. A click before
+        // that is a regular navigation, and the test does not test anything.
+        var prerenderStartedPromise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Server.SetRoute("/prerender-started", (req, res) =>
+        {
+            prerenderStartedPromise.TrySetResult();
+            res.End();
+        });
+        Server.SetRoute("/wait-for-prerender", async (req, res) =>
+        {
+            await prerenderStartedPromise.Task;
+            res.End();
+        });
         Server.SetRoute("/prerender-a.html", (req, res) =>
         {
             res.SetHeader("Content-Type", "text/html");
             res.End(@"
       <script type=""speculationrules"">{""prerender"":[{""source"":""list"",""urls"":[""/prerender-b.html""]}]}</script>
       <a id=""go"" href=""/prerender-b.html"">go</a>
-      <script>setTimeout(() => go.click(), 1000)</script>
+      <script>fetch('/wait-for-prerender').then(() => go.click())</script>
     ");
         });
         Server.SetRoute("/prerender-b.html", (req, res) =>
         {
             res.SetHeader("Content-Type", "text/html");
-            res.End("<title>Page B</title><button onclick=\"alert('hi')\">button</button>");
+            res.End(@"
+      <title>Page B</title><button onclick=""alert('hi')"">button</button>
+      <script>if (document.prerendering) fetch('/prerender-started')</script>
+    ");
         });
 
         var browserProcess = ChildProcess(new()

@@ -178,6 +178,15 @@ public class InterceptionTests : UpstreamPageTest
         Assert.That(urlMatches(null, "http://localhost/", "http://localhost:80/**"), Is.True);
         Assert.That(urlMatches(null, "http://example.com/foo%20bar", "http://example.com/foo bar"), Is.True);
         Assert.That(urlMatches(null, "http://xn--mnchen-3ya.de/", "http://münchen.de/"), Is.True);
+        // https://github.com/microsoft/playwright/issues/44650
+        Assert.That(urlMatches(null, "http://example.com/caf%C3%A9-noir", "http://example.com/caf\u00e9-*"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/search?q=caf%C3%A9", "http://example.com/search?q=caf\u00e9"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/search?q=red%20shoes", "**/search?q=red shoes"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/%D0%BA%D0%BD%D0%B8%D0%B3%D0%B8/1", "**/\u043a\u043d\u0438\u0433\u0438/*"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/%F0%9F%98%80/1", "**/\U0001f600/*"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/caf%C3%A9", "**/{caf\u00e9,tea}"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/search?q=cafe", "**/search?q=caf\u00e9"), Is.False);
+        Assert.That(urlMatches(null, "data:text/html,hello world", "**hello world"), Is.True);
 
         Assert.That(urlMatches(null, "https://localhost:3000/?a=b", "**/?a=b"), Is.True);
         Assert.That(urlMatches(null, "https://localhost:3000/?a=b", "**?a=b"), Is.True);

@@ -414,6 +414,21 @@ public class GlobalFetchCookieTests : UpstreamBrowserTest
         Assert.That(serverRequest.Headers["cookie"], Is.Null.Or.Empty);
     }
 
+    [UpstreamTest("FE-189 should read two-digit expires years 0-69 as 2000-2069")]
+    public async Task ShouldReadTwoDigitExpiresYears069As20002069()
+    {
+        var request = await Request();
+        Server.SetRoute("/setcookie.html", (req, res) =>
+        {
+            res.SetHeader("Set-Cookie", new[] { "a=v; expires=Thu, 21 Oct 60 07:28:00 GMT", "b=v; expires=Thu, 21 Oct 99 07:28:00 GMT" });
+            res.End();
+        });
+        await request.GetAsync($"{Server.Prefix}/setcookie.html");
+        var cookies = JsonSerializer.Deserialize<JsonElement>(await request.StorageStateAsync()).GetProperty("cookies");
+        ExpectToEqual(cookies.EnumerateArray().Select(c => new object[] { c.GetProperty("name").GetString(), c.GetProperty("expires").GetDouble() }),
+            new[] { new object[] { "a", new DateTimeOffset(2060, 10, 21, 7, 28, 0, TimeSpan.Zero).ToUnixTimeSeconds() } });
+    }
+
     [UpstreamTest("FE-081 should override cookie from Set-Cookie header")]
     public async Task ShouldOverrideCookieFromSetCookieHeader()
     {

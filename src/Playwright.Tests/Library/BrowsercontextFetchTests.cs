@@ -595,6 +595,33 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
         Assert.That(request.Headers["cookie"], Is.EqualTo("cookie.0=foo; cookie.1=bar"));
     }
 
+    [UpstreamTest("FE-190 should read expires date without a time zone as UTC")]
+    public async Task ShouldReadExpiresDateWithoutATimeZoneAsUTC()
+    {
+        var tomorrow = DateTimeOffset.UtcNow.AddDays(1);
+        tomorrow = DateTimeOffset.FromUnixTimeSeconds(tomorrow.ToUnixTimeSeconds());
+        var utcDate = tomorrow.ToString("R", CultureInfo.InvariantCulture);
+        var asctimeDate = $"{utcDate.Substring(0, 3)} {utcDate.Substring(8, 3)} {utcDate.Substring(5, 2)} {utcDate.Substring(17, 8)} {utcDate.Substring(12, 4)}";
+        Server.SetRoute("/setcookie.html", (req, res) =>
+        {
+            res.SetHeader("Set-Cookie", new[] { $"nozone=v; expires={utcDate.Replace(" GMT", "")}", $"asctime=v; expires={asctimeDate}" });
+            res.End();
+        });
+        // The server must not be in UTC, otherwise the local time is the same as UTC.
+        var remoteServer = await StartRemoteServer("run-server", new() { Env = new() { ["TZ"] = "Asia/Kolkata" } });
+        var browser = await BrowserType.ConnectAsync(remoteServer.WsEndpoint());
+        var context = await browser.NewContextAsync(ContextOptions());
+        await context.APIRequest.GetAsync(Server.Prefix + "/setcookie.html");
+        var cookies = await context.CookiesAsync();
+        // .NET: Cookie.Expires is a float, so the expected time is rounded too.
+        Assert.That(cookies.ToDictionary(c => c.Name, c => c.Expires), Is.EqualTo(new Dictionary<string, float>
+        {
+            ["nozone"] = tomorrow.ToUnixTimeSeconds(),
+            ["asctime"] = tomorrow.ToUnixTimeSeconds(),
+        }));
+        await browser.CloseAsync();
+    }
+
     [UpstreamTest("FE-112 should support cookie with empty value")]
     public async Task ShouldSupportCookieWithEmptyValue()
     {

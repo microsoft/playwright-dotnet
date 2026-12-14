@@ -95,7 +95,17 @@ internal static class StringUtils
         {
             return input;
         }
-        // .NET: "[...input]", the code points of the string.
+        var chars = ToCodePoints(input);
+        if (chars.Count > cap)
+        {
+            return string.Concat(chars.Take(cap - suffix.Length)) + suffix;
+        }
+        return string.Concat(chars);
+    }
+
+    // .NET: "[...input]", the code points of the string.
+    internal static List<string> ToCodePoints(string input)
+    {
         var chars = new List<string>();
         for (int i = 0; i < input.Length; ++i)
         {
@@ -109,11 +119,7 @@ internal static class StringUtils
                 chars.Add(input[i].ToString());
             }
         }
-        if (chars.Count > cap)
-        {
-            return string.Concat(chars.Take(cap - suffix.Length)) + suffix;
-        }
-        return string.Concat(chars);
+        return chars;
     }
 
     internal static string TrimStringWithEllipsis(string input, int cap)

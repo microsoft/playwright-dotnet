@@ -975,13 +975,14 @@ internal class Frame : ChannelOwner<channels.FrameChannel, channels.FrameInitial
                             AriaSnapshot = details.Received.AriaSnapshot,
                         }
                         : null;
+                    var customErrorMessage = details.CustomErrorMessage ?? (Errors.IsTargetClosedError(e) ? e.Message : null);
                     return new ExpectResult
                     {
                         Matches = @params.IsNot,
                         Received = received,
                         Log = e.Data[Connection.LogDataKey] as string[],
                         TimedOut = details.TimedOut,
-                        ErrorMessage = !string.IsNullOrEmpty(details.CustomErrorMessage) ? "Error: " + details.CustomErrorMessage : null,
+                        ErrorMessage = !string.IsNullOrEmpty(customErrorMessage) ? "Error: " + customErrorMessage : null,
                     };
                 }
             },

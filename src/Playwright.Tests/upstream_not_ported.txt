@@ -134,6 +134,7 @@ NA-046      Checks process.on('warning') of Node.js for a listener leak of the N
 RO-125      Makes route.fulfill() throw with `response: {} as any`; the Response option of the typed .NET API takes only an IAPIResponse.
 # page/page-route
 RO-056      The URLPattern argument of page.route() is not in the .NET API: RouteAsync takes a string, a Regex or a predicate.
+RO-203..RO-205 The 'error' event of Page is not in the .NET API (langs: js, python).
 # page/page-screenshot
 SS-055      The __testHookBeforeScreenshot option is a hook of the Node.js client, the .NET API does not have it.
 SS-066      expect(page).toHaveScreenshot() is not in the .NET API.
@@ -193,6 +194,7 @@ PR-020      The test passes a number as proxy.server (@ts-expect-error); Proxy.S
 library/browsercontext-reuse        The reusedContext fixture calls browser._newContextForReuse(), browser._disconnectFromReusedContext() and browserType._instrumentation, internals of the Node.js client that the .NET client does not have.
 # library/browsercontext-route
 RO-185      The URLPattern argument of context.route() is not in the .NET API: RouteAsync takes a string, a Regex or a predicate.
+RO-206      The 'error' event of BrowserContext and Page is not in the .NET API (langs: js, python).
 # library/browsercontext-storage-state
 # library/browsertype-connect
 BT-034      Sets process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0' for the WebSocket connection, which the Node.js client makes in the process of the test. In .NET the driver makes it, and the driver of the fixture is already running: the test would need a driver of its own that is started with the variable, a connect fixture on that driver, and the pipe between the two WebSockets of the 'ws' package written again for ClientWebSocket.
@@ -253,6 +255,8 @@ CD-030      Reads _isBrowserCollocatedWithServer of the server browser through t
 CD-032      Runs evaluateExpression in the utility world through toImpl(), which only the Node.js tests can reach.
 CD-036      Passes a WebSocketTransport of the server internals (coreBundle) to connectOverCDP(); ConnectOverCDPAsync() of the .NET API takes an endpoint URL.
 CD-054      The maxPageAttachTime option of browserType.connectOverCDP() is not in the .NET API: upstream passes it with "as any".
+# library/chromium/oopif
+OO-031      Replaces dispose() of a server frame session and reads crPage._sessions through toImpl(), which only the Node.js tests can reach.
 # library/chromium/extensions
 CR-036      context.serviceWorkers() and the 'serviceworker' event of the context are not in the .NET API.
 CR-037      context.serviceWorkers() and the 'serviceworker' event of the context are not in the .NET API.
