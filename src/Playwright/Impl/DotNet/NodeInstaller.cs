@@ -290,7 +290,8 @@ internal static class NodeInstaller
             {
                 name = prefix + "/" + name;
             }
-            var size = Convert.ToInt64(ReadString(header, 124, 12).Trim(), 8);
+            var sizeField = ReadString(header, 124, 12).Trim();
+            var size = sizeField.Length == 0 ? 0 : Convert.ToInt64(sizeField, 8);
             var isFile = header[156] == '0' || header[156] == 0;
             var isNode = isFile && name.EndsWith("/bin/node", StringComparison.Ordinal) && name.IndexOf('/') == name.Length - "/bin/node".Length;
             using var output = isNode ? File.Create(destination) : null;
