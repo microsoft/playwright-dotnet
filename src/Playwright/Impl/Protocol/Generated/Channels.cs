@@ -5308,6 +5308,8 @@ internal class BrowserTypeLaunchParams : IProtocolObject, ILaunchOptionsMixin
 
     public object? FirefoxUserPrefs { get; set; }
 
+    public object? WebkitSettings { get; set; }
+
     public int? CdpPort { get; set; }
 
     public double? SlowMo { get; set; }
@@ -5332,6 +5334,7 @@ internal class BrowserTypeLaunchParams : IProtocolObject, ILaunchOptionsMixin
             "artifactsDir" => ArtifactsDir,
             "chromiumSandbox" => ChromiumSandbox,
             "firefoxUserPrefs" => FirefoxUserPrefs,
+            "webkitSettings" => WebkitSettings,
             "cdpPort" => CdpPort,
             "slowMo" => SlowMo,
             _ => null,
@@ -5356,6 +5359,7 @@ internal class BrowserTypeLaunchParams : IProtocolObject, ILaunchOptionsMixin
                 case "artifactsDir": ArtifactsDir = (string?)value; break;
                 case "chromiumSandbox": ChromiumSandbox = (bool?)value; break;
                 case "firefoxUserPrefs": FirefoxUserPrefs = value; break;
+                case "webkitSettings": WebkitSettings = value; break;
                 case "cdpPort": CdpPort = (int?)value; break;
                 case "slowMo": SlowMo = (double?)value; break;
             }
@@ -5427,6 +5431,8 @@ internal class BrowserTypeLaunchPersistentContextParams : IProtocolObject, ILaun
     public bool? ChromiumSandbox { get; set; }
 
     public object? FirefoxUserPrefs { get; set; }
+
+    public object? WebkitSettings { get; set; }
 
     public int? CdpPort { get; set; }
 
@@ -5520,6 +5526,7 @@ internal class BrowserTypeLaunchPersistentContextParams : IProtocolObject, ILaun
             "artifactsDir" => ArtifactsDir,
             "chromiumSandbox" => ChromiumSandbox,
             "firefoxUserPrefs" => FirefoxUserPrefs,
+            "webkitSettings" => WebkitSettings,
             "cdpPort" => CdpPort,
             "noDefaultViewport" => NoDefaultViewport,
             "viewport" => Viewport,
@@ -5575,6 +5582,7 @@ internal class BrowserTypeLaunchPersistentContextParams : IProtocolObject, ILaun
                 case "artifactsDir": ArtifactsDir = (string?)value; break;
                 case "chromiumSandbox": ChromiumSandbox = (bool?)value; break;
                 case "firefoxUserPrefs": FirefoxUserPrefs = value; break;
+                case "webkitSettings": WebkitSettings = value; break;
                 case "cdpPort": CdpPort = (int?)value; break;
                 case "noDefaultViewport": NoDefaultViewport = (bool?)value; break;
                 case "viewport": Viewport = (ContextOptionsViewport?)value; break;

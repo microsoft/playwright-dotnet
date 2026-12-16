@@ -213,4 +213,21 @@ public class PageEventNetworkTests : UpstreamPageTest
         // the partial body should not be available anymore.
         Assert.That((await streamingTextPromise).Message, Does.Contain("navigated away"));
     }
+
+    [UpstreamTest("NE-147 should close WebSocket when the page navigates")]
+    public async Task ShouldCloseWebSocketWhenThePageNavigates()
+    {
+        await Page.GotoAsync(Server.EmptyPage);
+        var (webSocket, _, _) = await PromiseAll(
+            Page.WaitForWebSocketAsync(),
+            Server.WaitForWebSocket(),
+            Page.EvaluateAsync(@"host => {
+      window.ws = new WebSocket('ws://' + host + '/ws');
+    }", Server.Host));
+        Assert.That(webSocket.IsClosed, Is.False);
+        var closePromise = Once<IWebSocket>(h => webSocket.Close += h, h => webSocket.Close -= h);
+        await Page.GotoAsync(Server.Prefix + "/title.html");
+        await closePromise;
+        Assert.That(webSocket.IsClosed, Is.True);
+    }
 }

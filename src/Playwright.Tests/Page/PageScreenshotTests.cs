@@ -251,6 +251,16 @@ public class PageScreenshotTests : UpstreamPageTest
             Assert.That(screenshotError.Message, Does.Contain("Expected options.clip.width to be greater than 0"));
         }
 
+        [UpstreamTest("SS-100 should round down a fractional clip size")]
+        public async Task ShouldRoundDownAFractionalClipSize()
+        {
+            Info.Skip(IsElectron, "electron does not set device scale factor to 1");
+
+            await Page.SetViewportSizeAsync(500, 500);
+            var screenshot = ImageComparator.Decode("image/png", await Page.ScreenshotAsync(new() { Clip = new() { X = 0, Y = 0, Width = 100.6f, Height = 50.5f } }));
+            ExpectToEqual(new { width = screenshot.Width, height = screenshot.Height }, new { width = 100, height = 50 });
+        }
+
         [UpstreamTest("SS-010 should run in parallel")]
         public async Task ShouldRunInParallel()
         {

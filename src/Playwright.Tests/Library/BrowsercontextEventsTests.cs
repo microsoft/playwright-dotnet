@@ -157,7 +157,7 @@ public class BrowsercontextEventsTests : UpstreamBrowserTest
     public async Task DialogEventShouldWorkInPopup2()
     {
         var page = await PageFixture();
-        Info.Fixme(BrowserName == "firefox", "dialog from javascript: url is not reported at all");
+        Info.Fixme(BrowserName == "firefox" && !IsBidi, "dialog from javascript: url is not reported at all");
 
         var promise = page.EvaluateAsync(@"async () => {
     window.open('javascript:prompt(""hey?"")');

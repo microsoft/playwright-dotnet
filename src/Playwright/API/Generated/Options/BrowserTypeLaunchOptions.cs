@@ -56,6 +56,7 @@ public class BrowserTypeLaunchOptions
         SlowMo = clone.SlowMo;
         Timeout = clone.Timeout;
         TracesDir = clone.TracesDir;
+        WebkitSettings = clone.WebkitSettings;
     }
 
     /// <summary>
@@ -206,4 +207,16 @@ public class BrowserTypeLaunchOptions
     /// <summary><para>If specified, traces are saved into this directory.</para></summary>
     [JsonPropertyName("tracesDir")]
     public string? TracesDir { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Sets the initial preferences for the launched WebKit browser on macOS, Linux, and
+    /// Windows.  Use WebKit preference names with the exact capitalization and values of
+    /// the types that WebKit expects.  These preferences apply to all contexts in the browser.
+    /// The available preferences and their effects depend on the platform and WebKit version.
+    /// WebKit or Playwright can override them during page initialization.
+    /// </para>
+    /// </summary>
+    [JsonPropertyName("webkitSettings")]
+    public IEnumerable<KeyValuePair<string, object>>? WebkitSettings { get; set; }
 }

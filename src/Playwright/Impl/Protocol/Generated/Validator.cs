@@ -1600,6 +1600,7 @@ internal static partial class ValidatorPrimitives
             ("artifactsDir", TString),
             ("chromiumSandbox", TBoolean),
             ("firefoxUserPrefs", TAny),
+            ("webkitSettings", TAny),
             ("cdpPort", TInt),
             ("slowMo", TFloat),
         ]);
@@ -1631,6 +1632,7 @@ internal static partial class ValidatorPrimitives
             ("artifactsDir", TString),
             ("chromiumSandbox", TBoolean),
             ("firefoxUserPrefs", TAny),
+            ("webkitSettings", TAny),
             ("cdpPort", TInt),
             ("noDefaultViewport", TBoolean),
             ("viewport", TObject(w => new ContextOptionsViewport(w), [

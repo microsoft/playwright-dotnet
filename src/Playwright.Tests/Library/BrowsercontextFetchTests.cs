@@ -608,7 +608,7 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
             res.End();
         });
         // The server must not be in UTC, otherwise the local time is the same as UTC.
-        var remoteServer = await StartRemoteServer("run-server", new() { Env = new() { ["TZ"] = "Asia/Kolkata" } });
+        var remoteServer = await StartRemoteServer("launchServer", new() { Env = new() { ["TZ"] = "Asia/Kolkata" } });
         var browser = await BrowserType.ConnectAsync(remoteServer.WsEndpoint());
         var context = await browser.NewContextAsync(ContextOptions());
         await context.APIRequest.GetAsync(Server.Prefix + "/setcookie.html");
@@ -620,6 +620,22 @@ public class BrowsercontextFetchTests : UpstreamBrowserTest
             ["asctime"] = tomorrow.ToUnixTimeSeconds(),
         }));
         await browser.CloseAsync();
+    }
+
+    [UpstreamTest("FE-192 should send browser context cookies with longer paths first")]
+    public async Task ShouldSendBrowserContextCookiesWithLongerPathsFirst()
+    {
+        var page = await PageFixture();
+        Server.SetRoute("/setcookie.html", (req, res) =>
+        {
+            res.SetHeader("Set-Cookie", new[] { "sid=site; path=/", "sid=input; path=/input", "theme=dark; path=/" });
+            res.End();
+        });
+        await page.GotoAsync(Server.Prefix + "/setcookie.html");
+        var requestPromise = Server.WaitForRequest("/input/button.html");
+        await page.APIRequest.GetAsync(Server.Prefix + "/input/button.html");
+        var request = await requestPromise;
+        Assert.That(request.Headers["cookie"], Is.EqualTo("sid=input; sid=site; theme=dark"));
     }
 
     [UpstreamTest("FE-112 should support cookie with empty value")]

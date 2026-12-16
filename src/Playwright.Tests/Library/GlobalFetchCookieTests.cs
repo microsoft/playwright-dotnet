@@ -56,7 +56,7 @@ public class GlobalFetchCookieTests : UpstreamBrowserTest
         var (serverRequest, _) = await PromiseAll(
             Server.WaitForRequest("/input/button.html"),
             request.GetAsync($"{Server.Prefix}/input/button.html"));
-        Assert.That(serverRequest.Headers["cookie"], Is.EqualTo("a=b; c=d"));
+        Assert.That(serverRequest.Headers["cookie"], Is.EqualTo("c=d; a=b"));
         // .NET: StorageStateAsync gives the JSON text of the storage state.
         var state = JsonSerializer.Deserialize<JsonElement>(await request.StorageStateAsync());
         ExpectToEqual(state.GetProperty("cookies"), new[]
@@ -235,6 +235,22 @@ public class GlobalFetchCookieTests : UpstreamBrowserTest
             Server.WaitForRequest("/input/button.html"),
             request.GetAsync($"{Server.Prefix}/input/button.html"));
         Assert.That(serverRequest.Headers["cookie"], Is.EqualTo("b=v; c=v"));
+    }
+
+    [UpstreamTest("FE-191 should send cookies with longer paths first")]
+    public async Task ShouldSendCookiesWithLongerPathsFirst()
+    {
+        var request = await Request();
+        Server.SetRoute("/setcookie.html", (req, res) =>
+        {
+            res.SetHeader("Set-Cookie", new[] { "sid=site; path=/", "sid=input; path=/input", "theme=dark; path=/", "sid=subfolder; path=/input/subfolder" });
+            res.End();
+        });
+        await request.GetAsync($"{Server.Prefix}/setcookie.html");
+        var (serverRequest, _) = await PromiseAll(
+            Server.WaitForRequest("/input/subfolder/page.html"),
+            request.GetAsync($"{Server.Prefix}/input/subfolder/page.html"));
+        Assert.That(serverRequest.Headers["cookie"], Is.EqualTo("sid=subfolder; sid=input; sid=site; theme=dark"));
     }
 
     [UpstreamTest("FE-070 should send secure cookie over https")]

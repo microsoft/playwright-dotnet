@@ -386,8 +386,8 @@ internal class Request : ChannelOwner<channels.RequestChannel, channels.RequestI
 internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitializer>, IRoute
 {
     private ManualPromise<bool>? _handlingPromise;
+    private ManualPromise<bool>? _didThrowPromise;
     internal BrowserContext _context = null!;
-    internal bool _didThrow;
 
     internal static Route From(channels.RouteChannel route)
     {
@@ -414,10 +414,11 @@ internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitial
         await ((Request)Request).TargetClosedScope().SafeRaceAsync(WithResultAsync()).ConfigureAwait(false);
     }
 
-    internal async Task<bool> StartHandlingAsync()
+    internal (Task<bool> HandledPromise, Task DidThrowPromise) StartHandling()
     {
         _handlingPromise = new ManualPromise<bool>(_connection.Dispatcher);
-        return await _handlingPromise.Task.ConfigureAwait(false);
+        _didThrowPromise = new ManualPromise<bool>(_connection.Dispatcher);
+        return (_handlingPromise.Task, _didThrowPromise.Task);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -475,6 +476,7 @@ internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitial
     private async Task HandleRouteAsync(Func<Task> callback)
     {
         CheckNotHandled();
+        var didThrowPromise = _didThrowPromise!;
         try
         {
             await callback().ConfigureAwait(false);
@@ -482,7 +484,7 @@ internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitial
         }
         catch (Exception)
         {
-            _didThrow = true;
+            didThrowPromise.Resolve(true);
             throw;
         }
     }
@@ -625,6 +627,7 @@ internal class Route : ChannelOwner<channels.RouteChannel, channels.RouteInitial
     {
         var chain = _handlingPromise!;
         _handlingPromise = null;
+        _didThrowPromise = null;
         chain.Resolve(done);
     }
 
@@ -1213,16 +1216,8 @@ internal class RouteHandler
     internal Delegate Handler { get; }
 
     private bool _ignoreException;
-    private readonly HashSet<HandlerInvocation> _activeInvocations = new();
+    private readonly HashSet<ManualPromise<bool>> _activeInvocations = new();
     // .NET: no _savedZone. The zone without 'apiZone' is the empty AsyncLocal, see HandleAsync().
-
-    // .NET: "{ complete: Promise<void>, route: Route }".
-    private sealed class HandlerInvocation
-    {
-        public required ManualPromise<bool> Complete { get; set; }
-
-        public required Route Route { get; set; }
-    }
 
     internal RouteHandler(string? baseURL, URLMatch url, Delegate handler, int? times = null)
     {
@@ -1276,12 +1271,12 @@ internal class RouteHandler
 
     private async Task<bool> HandleImplAsync(Route route)
     {
-        var handlerInvocation = new HandlerInvocation { Complete = new ManualPromise<bool>(route._connection.Dispatcher), Route = route };
-        _activeInvocations.Add(handlerInvocation);
-        var handledPromise = route.StartHandlingAsync();
+        var (handledPromise, didThrowPromise) = route.StartHandling();
+        var complete = new ManualPromise<bool>(route._connection.Dispatcher);
+        _activeInvocations.Add(complete);
         try
         {
-            return await HandleInternalAsync(route, handledPromise).ConfigureAwait(false);
+            return await HandleInternalAsync(route, handledPromise, didThrowPromise, complete).ConfigureAwait(false);
         }
         catch (Exception e)
         {
@@ -1301,8 +1296,8 @@ internal class RouteHandler
         }
         finally
         {
-            handlerInvocation.Complete.Resolve(true);
-            _activeInvocations.Remove(handlerInvocation);
+            complete.Resolve(true);
+            _activeInvocations.Remove(complete);
         }
     }
 
@@ -1319,27 +1314,30 @@ internal class RouteHandler
         }
         else
         {
-            var promises = new List<Task>();
-            foreach (var activation in _activeInvocations)
-            {
-                if (!activation.Route._didThrow)
-                {
-                    promises.Add(activation.Complete.Task);
-                }
-            }
-            await Task.WhenAll(promises).ConfigureAwait(false);
+            await Task.WhenAll(_activeInvocations.Select(complete => complete.Task)).ConfigureAwait(false);
         }
     }
 
-    private async Task<bool> HandleInternalAsync(Route route, Task<bool> handledPromise)
+    private async Task<bool> HandleInternalAsync(Route route, Task<bool> handledPromise, Task didThrowPromise, ManualPromise<bool> complete)
     {
         ++_handledCount;
         // Extract handler into a variable to avoid [RouteHandler.handler] in the stack.
         var handler = Handler;
+        var handlerPromise = Network.CallHandlerAsync(handler, route);
+        // unrouteAll({ behavior: 'wait' }) does not wait for a handler that has returned after its route call failed,
+        // because such a handler usually does not complete the request. The handler can still complete it later.
+        // .NET: the continuation of Promise.all switches back to the dispatcher.
+        async Task CompleteAsync()
+        {
+            await Task.WhenAll(handlerPromise, didThrowPromise).ConfigureAwait(false);
+            await route._connection.Dispatcher.SwitchTo();
+            complete.Resolve(true);
+        }
+        CompleteAsync().IgnoreException();
         // .NET: "Promise.all([handledPromise, handler(route, route.request())])". A handler
         // that fails rejects it at once and handledPromise is never rejected, so the two are
         // awaited one after the other.
-        await Network.CallHandlerAsync(handler, route).ConfigureAwait(false);
+        await handlerPromise.ConfigureAwait(false);
         return await handledPromise.ConfigureAwait(false);
     }
 

@@ -227,6 +227,38 @@ public class WheelTests : UpstreamPageTest
         Assert.That(await Page.EvaluateAsync<int>("window.scrollY"), Is.EqualTo(0));
     }
 
+    [UpstreamTest("MO-024 should scroll the element that was just added under the mouse")]
+    public async Task ShouldScrollTheElementThatWasJustAddedUnderTheMouse()
+    {
+        await Page.SetContentAsync(@"
+    <style>body { margin: 0 }</style>
+    <div style=""height: 5000px;""></div>
+  ");
+        await Page.Mouse.MoveAsync(50, 60);
+
+        // The wheel must not act on the layout from before the change. This depends
+        // on timing, so do it a number of times, each time with a new element.
+        for (var i = 0; i < 5; i++)
+        {
+            // Change the layout immediately after a frame, so that the page does not
+            // paint the change for some time.
+            await Rafraf(Page);
+            await Page.EvaluateAsync(@"() => {
+      document.querySelector('#scroller')?.remove();
+      const scroller = document.createElement('div');
+      scroller.id = 'scroller';
+      scroller.style.cssText = 'position: fixed; left: 0; top: 0; width: 300px; height: 300px; overflow: auto;';
+      scroller.innerHTML = '<div style=""height: 3000px;""></div>';
+      document.body.appendChild(scroller);
+    }");
+            await Page.Mouse.WheelAsync(0, 100);
+            await Expect(async () => ExpectToEqual(await Page.EvaluateAsync<object>(@"() => ({
+      scroller: document.querySelector('#scroller').scrollTop,
+      page: window.scrollY,
+    })"), new { scroller = 100, page = 0 })).ToPassAsync();
+        }
+    }
+
     private static async Task ListenForWheelEvents(IPage page, string selector)
     {
         await page.EvaluateAsync(@"selector => {

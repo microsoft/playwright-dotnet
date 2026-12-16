@@ -15,6 +15,8 @@
  * limitations under the License.
  */
 
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright.Tests.Fixtures;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
@@ -31,7 +33,9 @@ public class BrowsercontextLocaleTests : UpstreamBrowserTest
         var (request, _) = await PromiseAll(
             Server.WaitForRequest("/empty.html"),
             page.GotoAsync(Server.EmptyPage));
-        Assert.That(request.Headers["accept-language"].Substring(0, 5), Is.EqualTo("fr-CH"));
+        // WebKit on macOS reduces the language in the same way as Safari.
+        var expected = BrowserName == "webkit" && IsMac && !IsFrozenWebkit ? "fr-FR" : "fr-CH";
+        Assert.That(request.Headers["accept-language"].Substring(0, 5), Is.EqualTo(expected));
         await context.CloseAsync();
     }
 
@@ -217,7 +221,15 @@ public class BrowsercontextLocaleTests : UpstreamBrowserTest
             Assert.That(msg.Text, Is.EqualTo("locale:ru-RU"));
             Assert.That(languages.Text, Is.EqualTo("languages:ru-RU"));
         }
-        Assert.That(request.Headers["accept-language"], Does.Contain("ru-RU"));
+        // WebKit on macOS reduces the language in the same way as Safari.
+        if (BrowserName == "webkit" && IsMac && !IsFrozenWebkit)
+        {
+            Assert.That(request.Headers["accept-language"], Is.EqualTo("ru"));
+        }
+        else
+        {
+            Assert.That(request.Headers["accept-language"], Does.Contain("ru-RU"));
+        }
         await context.CloseAsync();
     }
 
@@ -295,6 +307,130 @@ public class BrowsercontextLocaleTests : UpstreamBrowserTest
   }", Server.Port);
         var req = await reqPromise;
         Assert.That(req.Headers["accept-language"], Does.Contain("en-GB"));
+        await context.CloseAsync();
+    }
+
+    public record BrowserLocale(string Header, string Language, string Intl, string Formatted);
+
+    public record StockLocale(string Locale, string Currency, BrowserLocale Chromium, BrowserLocale Firefox, BrowserLocale Webkit)
+    {
+        public BrowserLocale this[string browserName] => browserName switch
+        {
+            "chromium" => Chromium,
+            "firefox" => Firefox,
+            "webkit" => Webkit,
+            _ => throw new ArgumentException($"Unknown browser: {browserName}", nameof(browserName)),
+        };
+    }
+
+    // What the stock browsers use when the operating system language is `locale`:
+    // - Chrome: IDS_ACCEPT_LANGUAGES in components/strings/components_locale_settings_*.xtb, Intl uses the UI language.
+    // - Firefox: locale_service_default_accept_languages() in intl/locale/rust/locale_service_glue, Intl uses the OS region
+    //   and SpiderMonkey maps zh-CN to zh-Hans-CN, see oldStyleLanguageTagMappings.
+    // - WebKit: measured in Safari 27.2 on macOS.
+    private static readonly StockLocale[] StockLocales =
+    [
+        new("en-US", "USD",
+            new("en-US,en;q=0.9", "en-US", "en-US", "$1,234,567.89"),
+            new("en-US,en;q=0.9", "en-US", "en-US", "$1,234,567.89"),
+            new("en-US,en;q=0.9", "en-US", "en-US", "$1,234,567.89")),
+        new("en-GB", "GBP",
+            new("en-GB,en-US;q=0.9,en;q=0.8", "en-GB", "en-GB", "£1,234,567.89"),
+            new("en-GB,en;q=0.9", "en-GB", "en-GB", "£1,234,567.89"),
+            new("en-GB,en;q=0.9", "en-GB", "en-GB", "£1,234,567.89")),
+        new("de-CH", "CHF",
+            new("de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7", "de-DE", "de", "1.234.567,89 CHF"),
+            new("de,en-US;q=0.9,en;q=0.8", "de", "de-CH", "CHF 1'234'567.89"),
+            new("de-DE,de;q=0.9", "de-DE", "de-DE", "1.234.567,89 CHF")),
+        new("fr-CA", "CAD",
+            new("fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7", "fr-FR", "fr", "1 234 567,89 $CA"),
+            new("fr,fr-FR;q=0.9,en-US;q=0.8,en;q=0.7", "fr", "fr-CA", "1 234 567,89 $"),
+            new("fr-CA,fr;q=0.9", "fr-CA", "fr-CA", "1 234 567,89 $")),
+        new("pt-BR", "BRL",
+            new("pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7", "pt-BR", "pt-BR", "R$ 1.234.567,89"),
+            new("pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7", "pt-BR", "pt-BR", "R$ 1.234.567,89"),
+            new("pt-BR,pt;q=0.9", "pt-BR", "pt-BR", "R$ 1.234.567,89")),
+        new("ru-RU", "RUB",
+            new("ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7", "ru-RU", "ru", "1 234 567,89 ₽"),
+            new("ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7", "ru-RU", "ru-RU", "1 234 567,89 ₽"),
+            new("ru", "ru", "ru", "1 234 567,89 ₽")),
+        new("ja-JP", "JPY",
+            new("ja,en-US;q=0.9,en;q=0.8", "ja", "ja", "¥1,234,568"),
+            new("ja,en-US;q=0.9,en;q=0.8", "ja", "ja-JP", "¥1,234,568"),
+            new("ja", "ja", "ja", "¥1,234,568")),
+        new("zh-CN", "CNY",
+            new("zh-CN,zh;q=0.9", "zh-CN", "zh-CN", "¥1,234,567.89"),
+            new("zh-CN,zh;q=0.9,zh-TW;q=0.8,zh-HK;q=0.7,en-US;q=0.6,en;q=0.5", "zh-CN", "zh-Hans-CN", "¥1,234,567.89"),
+            new("zh-CN,zh-Hans;q=0.9", "zh-CN", "zh-CN", "¥1,234,567.89")),
+        new("zh-Hans-CN", "CNY",
+            new("zh-CN,zh;q=0.9", "zh-CN", "zh-CN", "¥1,234,567.89"),
+            new("zh-CN,zh;q=0.9,zh-TW;q=0.8,zh-HK;q=0.7,en-US;q=0.6,en;q=0.5", "zh-CN", "zh-Hans-CN", "¥1,234,567.89"),
+            new("zh-CN,zh-Hans;q=0.9", "zh-CN", "zh-CN", "¥1,234,567.89")),
+        new("ar-EG", "EGP",
+            new("ar,en-US;q=0.9,en;q=0.8", "ar", "ar", "1,234,567.89 ج.م."),
+            new("ar,en-US;q=0.9,en;q=0.8", "ar", "ar-EG", "١٬٢٣٤٬٥٦٧٫٨٩ ج.م."),
+            new("ar", "ar", "ar", "1,234,567.89 ج.م.")),
+    ];
+
+    // ICU versions differ in space characters, bidi marks, apostrophes and yen sign width.
+    private static string NormalizeCurrency(string text) =>
+        Regex.Replace(Regex.Replace(text, "[\u00a0\u202f]", " "), "[\u061c\u200e\u200f]", "").Replace('\u2019', '\'').Replace('\uffe5', '\u00a5');
+
+    [UpstreamTest("LC-015 should send the same Accept-Language header as the stock browser for ${locale}")]
+    [TestCaseSource(nameof(StockLocales))]
+    public async Task ShouldSendTheSameAcceptLanguageHeaderAsTheStockBrowserFor(StockLocale stock)
+    {
+        var locale = stock.Locale;
+        Info.Skip(IsFrozenWebkit);
+        Info.Fixme(BrowserName == "webkit", "Only the emulated locale is sent, Safari reduces it and adds the fallback languages");
+        Info.Fixme(BrowserName == "chromium" || BrowserName == "firefox", "Only the emulated locale is sent, without the fallback languages");
+
+        var context = await Browser.NewContextAsync(new(ContextOptions()) { Locale = locale });
+        var page = await context.NewPageAsync();
+        var (request, _) = await PromiseAll(
+            Server.WaitForRequest("/empty.html"),
+            page.GotoAsync(Server.EmptyPage));
+        Assert.That(request.Headers["accept-language"], Is.EqualTo(stock[BrowserName].Header));
+        await context.CloseAsync();
+    }
+
+    [UpstreamTest("LC-016 should have the same navigator.language as the stock browser for ${locale}")]
+    [TestCaseSource(nameof(StockLocales))]
+    public async Task ShouldHaveTheSameNavigatorLanguageAsTheStockBrowserFor(StockLocale stock)
+    {
+        var locale = stock.Locale;
+        Info.Skip(IsFrozenWebkit);
+        Info.Fixme(BrowserName == "webkit" && !IsMac, "The emulated locale is not reduced in the same way as in Safari");
+        Info.Fixme((BrowserName == "chromium" || BrowserName == "firefox") && new[] { "de-CH", "fr-CA", "ja-JP", "zh-Hans-CN", "ar-EG" }.Contains(locale), "The emulated locale is used as is");
+
+        var context = await Browser.NewContextAsync(new(ContextOptions()) { Locale = locale });
+        var page = await context.NewPageAsync();
+        Assert.That(await page.EvaluateAsync<string>("() => navigator.language"), Is.EqualTo(stock[BrowserName].Language));
+        await context.CloseAsync();
+    }
+
+    [UpstreamTest("LC-017 should have the same default Intl locale as the stock browser for ${locale}")]
+    [TestCaseSource(nameof(StockLocales))]
+    public async Task ShouldHaveTheSameDefaultIntlLocaleAsTheStockBrowserFor(StockLocale stock)
+    {
+        var locale = stock.Locale;
+        var currency = stock.Currency;
+        Info.Skip(IsFrozenWebkit);
+        Info.Fixme(BrowserName == "webkit" && !IsMac, "The emulated locale is not reduced in the same way as in Safari");
+        Info.Fixme(BrowserName == "chromium" && new[] { "de-CH", "fr-CA", "ru-RU", "ja-JP", "zh-Hans-CN", "ar-EG" }.Contains(locale), "Chrome uses its UI language");
+
+        var context = await Browser.NewContextAsync(new(ContextOptions()) { Locale = locale });
+        var page = await context.NewPageAsync();
+        var result = await page.EvaluateAsync<JsonElement>(@"currency => ({
+      intl: new Intl.NumberFormat().resolvedOptions().locale,
+      // No explicit locale, so that the default one is used.
+      formatted: new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(1234567.891),
+    })", currency);
+        ExpectToEqual(new { intl = result.GetProperty("intl").GetString(), formatted = NormalizeCurrency(result.GetProperty("formatted").GetString()) }, new
+        {
+            intl = stock[BrowserName].Intl,
+            formatted = stock[BrowserName].Formatted,
+        });
         await context.CloseAsync();
     }
 }
