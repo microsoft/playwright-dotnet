@@ -31,8 +31,9 @@
 //   2. builds it with `npm ci` and `npm run build` (once per commit);
 //   3. packs packages/playwright-core with `npm pack`, and adds the Node.js
 //      binary of each platform.
-// The resulting directory layout matches the .playwright folder shipped in the
-// NuGet package:
+// The resulting directory layout matches the .playwright folder in the output of
+// a project. Microsoft.Playwright ships the package, and the packages of
+// src/Playwright.Node/ ship one Node.js binary each:
 //   .drivers/package/**                  - playwright-core npm package contents
 //   .drivers/node/LICENSE                - Node.js license
 //   .drivers/node/<platform>/node[.exe]  - per-platform Node.js binary.

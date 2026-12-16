@@ -81,7 +81,7 @@ gh release create v1.X.0 --repo microsoft/playwright-dotnet --draft \
 ## 4. Publish
 
 The user publishes the draft release manually. Publishing creates the `v1.X.0` tag, which triggers the Azure DevOps pipelines:
-- `.azure-pipelines/publish.yml` pushes the packages to NuGet.
+- `.azure-pipelines/publish.yml` pushes the packages to NuGet. It pushes the `Microsoft.Playwright.Node` packages only when nuget.org does not have the version in `NODE_VERSION`.
 - `.azure-pipelines/publish-docker.yml` pushes the Docker images.
 
 The checklist links both pipelines. Tick its boxes once they succeed.

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <NodeFolder>win32_x64</NodeFolder>
+  </PropertyGroup>
+  <Import Project="Node.props" />
+</Project>

@@ -36,13 +36,13 @@
       <_PlaywrightNodeFolders Include="@(_PlaywrightPlatforms->'%(NodeFolder)'->Distinct())" />
       <_PlaywrightUnknownPlatforms Include="@(_PlaywrightPlatforms)" Condition="'%(_PlaywrightPlatforms.NodeFolder)' == ''" />
     </ItemGroup>
+    <!-- Each installed Microsoft.Playwright.Node.* package adds its files to PlaywrightNode.
+         Copy every platform's binaries when a platform is not recognized, for example 'all'. -->
+    <PropertyGroup>
+      <_PlaywrightNodeFolderList>;@(_PlaywrightNodeFolders);</_PlaywrightNodeFolderList>
+    </PropertyGroup>
     <ItemGroup Condition="'$(PlaywrightPlatform)' != 'none'">
-      <_PlaywrightCopyItems Include="$(MSBuildThisFileDirectory)..\.playwright\node\%(_PlaywrightNodeFolders.Identity)\**" Condition="'@(_PlaywrightUnknownPlatforms)' == '' AND '%(_PlaywrightNodeFolders.Identity)' != ''">
-        <PlaywrightFolder>node\%(_PlaywrightNodeFolders.Identity)\</PlaywrightFolder>
-      </_PlaywrightCopyItems>
-      <!-- Fallback: copy every platform's binaries when a platform is not recognized, for example 'all'.
-           LICENSE is excluded here because it is added exactly once below. -->
-      <_PlaywrightCopyItems Include="$(MSBuildThisFileDirectory)..\.playwright\node\**" Exclude="$(MSBuildThisFileDirectory)..\.playwright\node\LICENSE" Condition="'@(_PlaywrightUnknownPlatforms)' != ''">
+      <_PlaywrightCopyItems Include="@(PlaywrightNode)" Condition="'@(_PlaywrightUnknownPlatforms)' != '' OR $(_PlaywrightNodeFolderList.Contains(';%(PlaywrightNode.NodeFolder);'))">
         <PlaywrightFolder>node\</PlaywrightFolder>
       </_PlaywrightCopyItems>
     </ItemGroup>

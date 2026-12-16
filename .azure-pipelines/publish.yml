@@ -127,6 +127,7 @@ extends:
             packagesToPack: |
               src/Playwright.CLI/Playwright.CLI.csproj;
               src/Playwright/Playwright.csproj;
+              src/Playwright.Node/*.csproj;
               src/Playwright.NUnit/Playwright.NUnit.csproj;
               src/Playwright.MSTest/Playwright.MSTest.csproj;
               src/Playwright.MSTest.v4/Playwright.MSTest.v4.csproj;
@@ -148,6 +149,22 @@ extends:
             }
             foreach ($name in $names) {
               Copy-Item "$nuget/$name.1.*.nupkg" $out
+            }
+            # The Node.js packages have the version of Node.js, so most releases have no new ones,
+            # and nuget.org does not accept a version that it has. The feed has the packages of nuget.org.
+            $nodeVersion = (Get-Content NODE_VERSION -Raw).Trim()
+            foreach ($suffix in @('', '.win-x64', '.linux-x64', '.linux-arm64', '.osx-x64', '.osx-arm64')) {
+              $name = "Microsoft.Playwright.Node$suffix"
+              $result = dotnet package search $name --exact-match --format json | Out-String | ConvertFrom-Json
+              if ($LASTEXITCODE -ne 0 -or -not $result.searchResult -or $result.problems -or $result.searchResult.problems) {
+                Write-Host "Failed to look up the versions of $name."
+                exit 1
+              }
+              if ($result.searchResult.packages | Where-Object { $_.id -eq $name -and $_.version -eq $nodeVersion }) {
+                Write-Host "$name $nodeVersion is already published."
+              } else {
+                Copy-Item "$nuget/$name.$nodeVersion.nupkg" $out -ErrorAction Stop
+              }
             }
             Get-ChildItem $out
           displayName: 'Stage packages for ESRP release'

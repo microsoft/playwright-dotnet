@@ -64,6 +64,11 @@ dotnet format ./src/                     # the code style job of CI checks it; r
 - The NUnit, MSTest and xUnit packages next to `src/Playwright.NUnit/` have tests of their
   own in `src/Playwright.TestingHarnessTest/`, a Node.js suite that writes a small .NET test
   project per test: `npm ci` there once, then `npx playwright test tests/nunit.spec.ts`.
+- The Node.js binaries ship in the packages of `src/Playwright.Node/`, one per platform, with
+  the version in `NODE_VERSION`. `Microsoft.Playwright` depends on all of them through
+  `Microsoft.Playwright.Node`, and the README there says how a project skips some.
+  `tests/nodePackages.spec.ts` of `src/Playwright.TestingHarnessTest/` installs the packages
+  and checks that.
 
 ## The port
 

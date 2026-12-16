@@ -26,6 +26,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -34,6 +35,10 @@ namespace Microsoft.Playwright.Impl;
 
 internal static class Driver
 {
+    private const string NodePackagePrefix = "Microsoft.Playwright.Node.";
+
+    private static string NodeExecutable => RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "node.exe" : "node";
+
     internal static Dictionary<string, string> EnvironmentVariables { get; } = new()
     {
         ["PW_LANG_NAME"] = "csharp",
@@ -76,25 +81,71 @@ internal static class Driver
             (executableFile, getArgs) = GetPath(driverSearchPath);
             if (!File.Exists(executableFile))
             {
-                throw new PlaywrightException("Couldn't find driver in \"PLAYWRIGHT_DRIVER_SEARCH_PATH\"");
+                throw NotFound(driverSearchPath, executableFile, "Couldn't find driver in \"PLAYWRIGHT_DRIVER_SEARCH_PATH\"");
             }
             return (executableFile, getArgs);
         }
 
-        (executableFile, getArgs) = GetPath(assemblyDirectory.FullName);
-        if (File.Exists(executableFile))
+        var driversPath = assemblyDirectory.FullName;
+        var packageDirectory = assemblyDirectory.Parent?.Parent;
+        if (!HasDriver(driversPath) && packageDirectory != null && HasDriver(packageDirectory.FullName))
         {
-            return (executableFile, getArgs);
+            // There was no build, and the assembly is in lib/netstandard2.0 of the NuGet package.
+            driversPath = packageDirectory.FullName;
+        }
+        else
+        {
+            packageDirectory = null;
         }
 
-        // if the above fails, we can assume we're in the nuget registry
-        (executableFile, getArgs) = GetPath(assemblyDirectory.Parent.Parent.FullName);
-        if (File.Exists(executableFile))
+        (executableFile, getArgs) = GetPath(driversPath);
+        if (packageDirectory != null && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH")))
         {
-            return (executableFile, getArgs);
+            executableFile = FindNodeInPackages(packageDirectory) ?? executableFile;
         }
+        if (!File.Exists(executableFile))
+        {
+            throw NotFound(driversPath, executableFile, $"Driver not found: {executableFile}");
+        }
+        return (executableFile, getArgs);
+    }
 
-        throw new PlaywrightException($"Driver not found: {executableFile}");
+    private static bool HasDriver(string driversPath) => File.Exists(Path.Combine(driversPath, ".playwright", "package", "cli.js"));
+
+    private static PlaywrightException NotFound(string driversPath, string executableFile, string message)
+    {
+        if (!HasDriver(driversPath))
+        {
+            return new(message);
+        }
+        return new($"Node.js not found: {executableFile}\n" +
+            $"Install the NuGet package {NodePackagePrefix}{GetNodePlatforms()[0].PackageSuffix}, or set PLAYWRIGHT_NODEJS_PATH to the path of a Node.js executable.");
+    }
+
+    // Finds the package with the Node.js binary next to the Microsoft.Playwright package:
+    // - <root>/microsoft.playwright/<version> in the NuGet cache;
+    // - <root>/Microsoft.Playwright.<version> in a folder of nuget.exe.
+    private static string? FindNodeInPackages(DirectoryInfo packageDirectory)
+    {
+        var version = typeof(Driver).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().First(attribute => attribute.Key == "NodeVersion").Value;
+        foreach (var (folder, packageSuffix) in GetNodePlatforms())
+        {
+            var package = NodePackagePrefix + packageSuffix;
+            var node = Path.Combine(".playwright", "node", folder, NodeExecutable);
+            var candidates = new[]
+            {
+                Path.Combine(packageDirectory.Parent?.Parent?.FullName ?? string.Empty, package.ToLowerInvariant(), version, node),
+                Path.Combine(packageDirectory.Parent?.FullName ?? string.Empty, $"{package}.{version}", node),
+            };
+            foreach (var candidate in candidates)
+            {
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
+        return null;
     }
 
     internal static string QuoteArgument(string argument)
@@ -139,33 +190,9 @@ internal static class Driver
 
     private static (string ExecutablePath, Func<string?, string> GetArgs) GetPath(string driversPath)
     {
-        string platformId;
-        string nodeExecutable;
-        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-        {
-            platformId = "win32_x64";
-            nodeExecutable = "node.exe";
-        }
-        else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-        {
-            nodeExecutable = "node";
-            platformId = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "darwin-arm64" : "darwin-x64";
-            var otherPlatformId = platformId == "darwin-arm64" ? "darwin-x64" : "darwin-arm64";
-            if (!File.Exists(Path.Combine(driversPath, ".playwright", "node", platformId, nodeExecutable)) &&
-                File.Exists(Path.Combine(driversPath, ".playwright", "node", otherPlatformId, nodeExecutable)))
-            {
-                platformId = otherPlatformId;
-            }
-        }
-        else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-        {
-            nodeExecutable = "node";
-            platformId = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "linux-arm64" : "linux-x64";
-        }
-        else
-        {
-            throw new PlaywrightException("Unknown platform");
-        }
+        string GetNode(string folder) => Path.GetFullPath(Path.Combine(driversPath, ".playwright", "node", folder, NodeExecutable));
+        var platforms = GetNodePlatforms();
+        var bundledNode = platforms.Select(platform => GetNode(platform.Folder)).FirstOrDefault(File.Exists) ?? GetNode(platforms[0].Folder);
 
         var cliEntrypoint = Path.Combine(driversPath, ".playwright", "package", "cli.js");
         string getArgs(string? args)
@@ -174,7 +201,28 @@ internal static class Driver
         }
         var nodePath = Environment.GetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH");
         return (
-            !string.IsNullOrEmpty(nodePath) ? nodePath : Path.GetFullPath(Path.Combine(driversPath, ".playwright", "node", platformId, nodeExecutable)),
+            !string.IsNullOrEmpty(nodePath) ? nodePath : bundledNode,
             getArgs);
+    }
+
+    // The folders in .playwright/node/ and the packages with the Node.js binaries that this machine can run, the best one first.
+    private static (string Folder, string PackageSuffix)[] GetNodePlatforms()
+    {
+        var isArm64 = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            return [("win32_x64", "win-x64")];
+        }
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        {
+            return isArm64
+                ? [("darwin-arm64", "osx-arm64"), ("darwin-x64", "osx-x64")]
+                : [("darwin-x64", "osx-x64"), ("darwin-arm64", "osx-arm64")];
+        }
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            return isArm64 ? [("linux-arm64", "linux-arm64")] : [("linux-x64", "linux-x64")];
+        }
+        throw new PlaywrightException("Unknown platform");
     }
 }

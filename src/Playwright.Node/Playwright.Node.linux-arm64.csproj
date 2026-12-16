@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <NodeFolder>linux-arm64</NodeFolder>
+  </PropertyGroup>
+  <Import Project="Node.props" />
+</Project>
