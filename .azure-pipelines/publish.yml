@@ -127,6 +127,7 @@ extends:
             packagesToPack: |
               src/Playwright.CLI/Playwright.CLI.csproj;
               src/Playwright/Playwright.csproj;
+              src/Playwright.Driver/*.csproj;
               src/Playwright.NUnit/Playwright.NUnit.csproj;
               src/Playwright.MSTest/Playwright.MSTest.csproj;
               src/Playwright.MSTest.v4/Playwright.MSTest.v4.csproj;
@@ -143,6 +144,7 @@ extends:
             $out = "$(Build.ArtifactStagingDirectory)/esrp-build"
             New-Item -ItemType Directory -Force -Path $out | Out-Null
             $names = @('Microsoft.Playwright', 'Microsoft.Playwright.NUnit', 'Microsoft.Playwright.MSTest', 'Microsoft.Playwright.MSTest.v4', 'Microsoft.Playwright.Xunit', 'Microsoft.Playwright.Xunit.v3', 'Microsoft.Playwright.TestAdapter')
+            $names += @('win-x64', 'linux-x64', 'linux-arm64', 'osx-x64', 'osx-arm64') | ForEach-Object { "Microsoft.Playwright.Driver.$_" }
             if ('${{ parameters.doReleaseCLI }}' -eq 'True') {
               $names += 'Microsoft.Playwright.CLI'
             }

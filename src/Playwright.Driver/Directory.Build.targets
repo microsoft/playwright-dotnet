@@ -1,0 +1,8 @@
+<Project>
+  <!-- There is nothing to compile, and a project that references this one gets no assembly. -->
+  <Target Name="Build" />
+  <Target Name="GetTargetPath" />
+  <Target Name="CheckNodeBinary" BeforeTargets="GenerateNuspec">
+    <Error Text="Node.js is missing. Run: ./build.sh --build-driver" Condition="!Exists('$(MSBuildThisFileDirectory)../Playwright/.drivers/node/$(NodeFolder)')" />
+  </Target>
+</Project>

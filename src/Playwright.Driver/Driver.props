@@ -1,0 +1,24 @@
+<Project>
+  <Import Project="../Common/Version.props" />
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageId>Microsoft.$(MSBuildProjectName)</PackageId>
+    <Title>$(PackageId)</Title>
+    <Description>A per-platform driver required for Playwright to operate. Microsoft.Playwright installs this package, do not install it by hand.</Description>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression />
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <Copyright />
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\Playwright\.drivers\node\$(NodeFolder)\**" Pack="true" PackagePath=".playwright\node\$(NodeFolder)" />
+    <None Include="Driver.targets" Pack="true" PackagePath="build\$(PackageId).targets;buildTransitive\$(PackageId).targets" />
+    <None Include="..\Playwright\.drivers\node\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="README.md" />
+    <None Include="..\Common\icon.png" Pack="true" PackagePath="icon.png" />
+  </ItemGroup>
+</Project>

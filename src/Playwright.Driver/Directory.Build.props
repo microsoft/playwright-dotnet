@@ -1,0 +1,10 @@
+<Project>
+  <!-- The driver packages, with one Node.js binary each. Microsoft.Playwright depends on all of them.
+       README.md says how a project skips the packages that it does not need.
+       The project of a platform sets only the platform, in its file name and in NodeFolder. -->
+  <PropertyGroup>
+    <!-- The projects are in one folder, so each one needs its own obj. -->
+    <BaseIntermediateOutputPath>obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+</Project>

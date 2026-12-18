@@ -618,7 +618,9 @@ the classes call.
   packages keep one per test process.
 - **The driver is found** next to the assembly in `.playwright/`, or under
   `PLAYWRIGHT_DRIVER_SEARCH_PATH`; `PLAYWRIGHT_NODEJS_PATH` names another Node.js
-  (`Impl/DotNet/Driver.cs`). The client sets `PW_LANG_NAME=csharp` and `PW_LANG_NAME_VERSION`.
+  (`Impl/DotNet/Driver.cs`). An assembly that is loaded from the NuGet cache, for example by
+  F# Interactive, finds Node.js in the `Microsoft.Playwright.Driver.*` package next to its own.
+  The client sets `PW_LANG_NAME=csharp` and `PW_LANG_NAME_VERSION`.
 - **`sdkLanguage` is `csharp`** in `initialize`, in `asLocatorDescription` and where a
   locator is turned into a selector for an error.
 - **`Connection.Dispatch(message)` is upstream `dispatch()`**, and runs on the dispatcher

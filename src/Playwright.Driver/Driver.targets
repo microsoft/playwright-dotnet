@@ -1,0 +1,8 @@
+<Project>
+  <!-- Microsoft.Playwright.targets copies these files to the output directory. -->
+  <ItemGroup>
+    <PlaywrightNode Include="$(MSBuildThisFileDirectory)..\.playwright\node\**\*">
+      <NodeFolder>$([System.String]::new('%(RecursiveDir)').Trim('/').Trim('\'))</NodeFolder>
+    </PlaywrightNode>
+  </ItemGroup>
+</Project>

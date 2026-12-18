@@ -44,9 +44,9 @@ public class Program
         {
             pwProcess = CreateDriverProcess(args, captureOutput: false);
         }
-        catch
+        catch (Exception e)
         {
-            return PrintError("Microsoft.Playwright assembly was found, but is missing required assets. Please ensure to build your project before running Playwright tool.");
+            return PrintError("Microsoft.Playwright assembly was found, but is missing required assets. Please ensure to build your project before running Playwright tool.\n" + e.Message);
         }
         using (pwProcess)
         {
