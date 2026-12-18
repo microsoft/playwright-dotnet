@@ -31,7 +31,9 @@ public class BrowsercontextLocaleTests : UpstreamBrowserTest
         var (request, _) = await PromiseAll(
             Server.WaitForRequest("/empty.html"),
             page.GotoAsync(Server.EmptyPage));
-        Assert.That(request.Headers["accept-language"].Substring(0, 5), Is.EqualTo("fr-CH"));
+        // WebKit on macOS reduces the language in the same way as Safari.
+        var expected = BrowserName == "webkit" && IsMac && !IsFrozenWebkit ? "fr-FR" : "fr-CH";
+        Assert.That(request.Headers["accept-language"].Substring(0, 5), Is.EqualTo(expected));
         await context.CloseAsync();
     }
 
@@ -217,7 +219,15 @@ public class BrowsercontextLocaleTests : UpstreamBrowserTest
             Assert.That(msg.Text, Is.EqualTo("locale:ru-RU"));
             Assert.That(languages.Text, Is.EqualTo("languages:ru-RU"));
         }
-        Assert.That(request.Headers["accept-language"], Does.Contain("ru-RU"));
+        // WebKit on macOS reduces the language in the same way as Safari.
+        if (BrowserName == "webkit" && IsMac && !IsFrozenWebkit)
+        {
+            Assert.That(request.Headers["accept-language"], Is.EqualTo("ru"));
+        }
+        else
+        {
+            Assert.That(request.Headers["accept-language"], Does.Contain("ru-RU"));
+        }
         await context.CloseAsync();
     }
 
