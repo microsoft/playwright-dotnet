@@ -399,4 +399,52 @@ public class UnrouteBehaviorTests : UpstreamPageTest
         var bodies = await PromiseAll(Context.UnrouteAllAsync(new() { Behavior = UnrouteBehavior.Wait }), fetchPromise);
         Assert.That(bodies, Is.EqualTo(new[] { "mocked", "mocked" }));
     }
+
+    [UpstreamTest("RO-207 context.unrouteAll should not wait for a handler that caught a failed route call")]
+    public async Task ContextUnrouteAllShouldNotWaitForAHandlerThatCaughtAFailedRouteCall()
+    {
+        var routeStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var failRoute = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Exception error = null;
+        await Context.RouteAsync("**/*", async route =>
+        {
+            routeStarted.TrySetResult();
+            await failRoute.Task;
+            error = await Catch(() => route.ContinueAsync(new() { Url = "file:///unroute-test" }));
+        });
+        IgnoreErrors(Page.GotoAsync(Server.EmptyPage));
+        await routeStarted.Task;
+        var unroutePromise = Context.UnrouteAllAsync(new() { Behavior = UnrouteBehavior.Wait });
+        failRoute.TrySetResult();
+        await unroutePromise;
+        Assert.That(error.Message, Does.Contain("New URL must have same protocol"));
+    }
+
+    [UpstreamTest("RO-208 page.unrouteAll should wait for a handler that completes the request after a failed route call")]
+    public async Task PageUnrouteAllShouldWaitForAHandlerThatCompletesTheRequestAfterAFailedRouteCall()
+    {
+        var routeStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var failRoute = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await Page.RouteAsync("**/empty.html", async route =>
+        {
+            routeStarted.TrySetResult();
+            await failRoute.Task;
+            try
+            {
+                await route.FulfillAsync(new() { Path = Info.OutputPath("missing.html") });
+            }
+            catch
+            {
+                var response = await route.FetchAsync();
+                await route.FulfillAsync(new() { Response = response, Body = "mocked" });
+            }
+        });
+        var responsePromise = Page.GotoAsync(Server.EmptyPage);
+        await routeStarted.Task;
+        var unroutePromise = Page.UnrouteAllAsync(new() { Behavior = UnrouteBehavior.Wait });
+        failRoute.TrySetResult();
+        await unroutePromise;
+        var response = await responsePromise;
+        Assert.That(await response.TextAsync(), Is.EqualTo("mocked"));
+    }
 }

@@ -1124,4 +1124,33 @@ Received: ""- list:
     - textbox ""Zip"" [invalid]
   ");
     }
+
+    [UpstreamTest("AR-175 should match placeholder")]
+    public async Task ShouldMatchPlaceholder()
+    {
+        await Page.SetContentAsync("<input aria-label=\"Email\" placeholder=\"you@example.com\">");
+        await Expect(Page).ToMatchAriaSnapshotAsync(@"
+    - textbox ""Email"":
+      - /placeholder: you@example.com
+  ");
+        await Expect(Page).ToMatchAriaSnapshotAsync(@"
+    - textbox ""Email"":
+      - /placeholder: /you@.*/
+  ");
+        await Expect(Page).Not.ToMatchAriaSnapshotAsync(@"
+    - textbox ""Email"":
+      - /placeholder: wrong
+  ", new() { Timeout = 1000 });
+    }
+
+    [UpstreamTest("AR-176 should report unknown property")]
+    public async Task ShouldReportUnknownProperty()
+    {
+        await Page.SetContentAsync("<a href=\"https://example.com\">Link</a>");
+        var error = await Catch(() => Expect(Page).ToMatchAriaSnapshotAsync(@"
+    - link ""Link"":
+      - /ulr: https://example.com
+  "));
+        Assert.That(StripAnsi(error.Message), Does.Contain("Error: Unknown property \"/ulr\", expected \"/url\", \"/placeholder\" or \"/children\""));
+    }
 }

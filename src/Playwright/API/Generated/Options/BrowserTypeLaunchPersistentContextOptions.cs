@@ -93,6 +93,7 @@ public class BrowserTypeLaunchPersistentContextOptions
         TracesDir = clone.TracesDir;
         UserAgent = clone.UserAgent;
         ViewportSize = clone.ViewportSize;
+        WebkitSettings = clone.WebkitSettings;
     }
 
     /// <summary>
@@ -622,4 +623,16 @@ public class BrowserTypeLaunchPersistentContextOptions
     /// </remarks>
     [JsonPropertyName("viewport")]
     public ViewportSize? ViewportSize { get; set; }
+
+    /// <summary>
+    /// <para>
+    /// Sets the initial preferences for the launched WebKit browser on macOS, Linux, and
+    /// Windows.  Use WebKit preference names with the exact capitalization and values of
+    /// the types that WebKit expects.  These preferences apply to all contexts in the browser.
+    /// The available preferences and their effects depend on the platform and WebKit version.
+    /// WebKit or Playwright can override them during page initialization.
+    /// </para>
+    /// </summary>
+    [JsonPropertyName("webkitSettings")]
+    public IEnumerable<KeyValuePair<string, object>>? WebkitSettings { get; set; }
 }

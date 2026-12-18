@@ -66,6 +66,22 @@ public class ScreenshotTests : UpstreamBrowserTest
             await context.CloseAsync();
         }
 
+        [UpstreamTest("SS-099 should preserve screenshot dimensions with a zoomed mobile viewport")]
+        public async Task ShouldPreserveScreenshotDimensionsWithAZoomedMobileViewport()
+        {
+            Info.Skip(BrowserName == "firefox");
+
+            var context = await ContextFactory(new() { ViewportSize = new() { Width = 390, Height = 844 }, IsMobile = true });
+            var page = await context.NewPageAsync();
+            await page.SetContentAsync("<meta name=\"viewport\" content=\"width=device-width\"><style>body { margin: 0 }</style><div style=\"width: 402px; height: 2000px\"></div>");
+            if (BrowserName == "chromium")
+            {
+                await page.WaitForFunctionAsync("() => window.visualViewport.scale < 1");
+            }
+            var decoded = ImageComparator.Decode("image/png", await page.ScreenshotAsync());
+            ExpectToEqual(new { width = decoded.Width, height = decoded.Height }, page.ViewportSize);
+        }
+
         [UpstreamTest("SS-070 should work with a mobile viewport and clip")]
         public async Task ShouldWorkWithAMobileViewportAndClip()
         {
@@ -74,7 +90,15 @@ public class ScreenshotTests : UpstreamBrowserTest
             var context = await Browser.NewContextAsync(new(ContextOptions()) { ViewportSize = new() { Width = 320, Height = 480 }, IsMobile = true });
             var page = await context.NewPageAsync();
             await page.GotoAsync(Server.Prefix + "/overflow.html");
+            var fullScreenshot = ImageComparator.Decode("image/png", await page.ScreenshotAsync());
             var screenshot = await page.ScreenshotAsync(new() { Clip = new() { X = 10, Y = 10, Width = 100, Height = 150 } });
+            var cropped = new byte[100 * 150 * 4];
+            // .NET: PNG.bitblt copies the RGBA rows into the cropped image.
+            for (var y = 0; y < 150; ++y)
+            {
+                Array.Copy(fullScreenshot.Data, (((10 + y) * fullScreenshot.Width) + 10) * 4, cropped, y * 100 * 4, 100 * 4);
+            }
+            Assert.That(ImageComparator.Decode("image/png", screenshot).Data.SequenceEqual(cropped), Is.True);
             ExpectToMatchSnapshot(screenshot, "screenshot-mobile-clip.png");
             await context.CloseAsync();
         }

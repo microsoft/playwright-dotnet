@@ -160,7 +160,7 @@ public sealed class RemoteServerOptions
     /// <summary>Only supported by the 'run-server' kind.</summary>
     public bool Unsafe { get; set; }
 
-    /// <summary>Only supported by the 'run-server' kind. A null value removes the variable.</summary>
+    /// <summary>A null value removes the variable.</summary>
     public Dictionary<string, string> Env { get; set; }
 }
 
@@ -217,10 +217,18 @@ public sealed class RemoteServer : PlaywrightServer
         AddIfSet(options, "startStopAndRunHttp", remoteServerOptions.StartStopAndRunHttp);
         AddIfSet(options, "sharedBrowser", remoteServerOptions.SharedBrowser);
         AddIfSet(options, "artifactsDir", remoteServerOptions.ArtifactsDir);
+        var env = new Dictionary<string, string> { ["NODE_OPTIONS"] = Environment.GetEnvironmentVariable("NODE_OPTIONS") };
+        if (remoteServerOptions.Env != null)
+        {
+            foreach (var (name, value) in remoteServerOptions.Env)
+            {
+                env[name] = value;
+            }
+        }
         _process = childProcess(new()
         {
             Command = [NodeProcess.ExecPath, Path.Combine(Env.UpstreamTestsDir, "config", "remote-server-impl.js"), JsonSerializer.Serialize(options)],
-            Env = new() { ["NODE_OPTIONS"] = Environment.GetEnvironmentVariable("NODE_OPTIONS") },
+            Env = env,
             OnOutput = data =>
             {
                 lock (_output)

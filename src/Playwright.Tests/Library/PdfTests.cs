@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright.Tests.Fixtures;
 
 namespace Microsoft.Playwright.Tests.Library;
@@ -24,12 +27,17 @@ public class PdfTests : UpstreamBrowserTest
     [UpstreamTest("PD-001 should be able to save file")]
     public async Task ShouldBeAbleToSaveFile()
     {
-        Info.Skip(BrowserName != "chromium", "Printing to pdf is currently only supported in chromium.");
+        Info.Skip(BrowserName != "chromium" && !IsBidi, "Printing to pdf is currently only supported in chromium and BiDi.");
         var context = await ContextFactory();
         var page = await context.NewPageAsync();
         var outputFile = Info.OutputPath("output.pdf");
-        await page.PdfAsync(new() { Path = outputFile });
-        Assert.That(File.ReadAllBytes(outputFile).Length, Is.GreaterThan(0));
+        await page.PdfAsync(new() { Path = outputFile, Format = "A4" });
+        var pdf = File.ReadAllBytes(outputFile);
+        Assert.That(pdf.Length, Is.GreaterThan(0));
+        var mediaBox = Regex.Match(Encoding.Latin1.GetString(pdf), @"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]");
+        Assert.That(mediaBox.Success, Is.True);
+        Assert.That(double.Parse(mediaBox.Groups[1].Value, CultureInfo.InvariantCulture), Is.EqualTo(595).Within(5));
+        Assert.That(double.Parse(mediaBox.Groups[2].Value, CultureInfo.InvariantCulture), Is.EqualTo(842).Within(5));
     }
 
     [UpstreamTest("PD-002 should be able to generate outline")]

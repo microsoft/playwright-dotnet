@@ -235,6 +235,23 @@ public class BrowsercontextCredentialsTests : UpstreamBrowserTest
         await context.CloseAsync();
     }
 
+    [UpstreamTest("AU-025 should work with matching origin on the default https port")]
+    public async Task ShouldWorkWithMatchingOriginOnTheDefaultHttpsPort()
+    {
+        HttpsServer.SetAuth("/empty.html", "user", "pass");
+        ProxyServer.ForwardTo(HttpsServer.Port, new() { AllowConnectRequests = true });
+        var context = await Browser.NewContextAsync(new(ContextOptions())
+        {
+            IgnoreHTTPSErrors = true,
+            Proxy = new() { Server = ProxyServer.Host },
+            HttpCredentials = new() { Username = "user", Password = "pass", Origin = "https://non-existent.test" },
+        });
+        var page = await context.NewPageAsync();
+        var response = await page.GotoAsync("https://non-existent.test/empty.html");
+        Assert.That(response.Status, Is.EqualTo(200));
+        await context.CloseAsync();
+    }
+
     [UpstreamTest("AU-012 should work with correct credentials and matching origin case insensitive")]
     public async Task ShouldWorkWithCorrectCredentialsAndMatchingOriginCaseInsensitive()
     {

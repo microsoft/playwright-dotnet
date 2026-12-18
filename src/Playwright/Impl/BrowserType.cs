@@ -151,6 +151,7 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
             ArtifactsDir = options.ArtifactsDir,
             ChromiumSandbox = options.ChromiumSandbox,
             FirefoxUserPrefs = options.FirefoxUserPrefs?.ToDictionary(pref => pref.Key, pref => pref.Value),
+            WebkitSettings = options.WebkitSettings?.ToDictionary(setting => setting.Key, setting => setting.Value),
             SlowMo = options.SlowMo.ToDouble(),
             // .NET: ignoreDefaultArgs is two options, IgnoreDefaultArgs and IgnoreAllDefaultArgs.
             IgnoreDefaultArgs = options.IgnoreDefaultArgs?.ToList(),
@@ -285,6 +286,7 @@ internal class BrowserType : ChannelOwner<channels.BrowserTypeChannel, channels.
             ArtifactsDir = options.ArtifactsDir,
             ChromiumSandbox = options.ChromiumSandbox,
             FirefoxUserPrefs = options.FirefoxUserPrefs?.ToDictionary(pref => pref.Key, pref => pref.Value),
+            WebkitSettings = options.WebkitSettings?.ToDictionary(setting => setting.Key, setting => setting.Value),
             SlowMo = options.SlowMo.ToDouble(),
             // .NET: ignoreDefaultArgs is two options, IgnoreDefaultArgs and IgnoreAllDefaultArgs.
             IgnoreDefaultArgs = options.IgnoreDefaultArgs?.ToList(),

@@ -165,6 +165,8 @@ internal interface ILaunchOptionsMixin
 
     object? FirefoxUserPrefs { get; set; }
 
+    object? WebkitSettings { get; set; }
+
     int? CdpPort { get; set; }
 }
 
