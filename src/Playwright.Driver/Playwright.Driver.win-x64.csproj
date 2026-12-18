@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <NodeFolder>linux-arm64</NodeFolder>
+    <NodeFolder>win32_x64</NodeFolder>
   </PropertyGroup>
-  <Import Project="Node.props" />
+  <Import Project="Driver.props" />
 </Project>

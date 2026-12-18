@@ -52,10 +52,10 @@ jobs:
       - name: Install Playwright CLI
         run: dotnet tool install --global --version "*-next*" Microsoft.Playwright.CLI
         working-directory: ./src/Playwright.LocalNugetTest/
-      - name: Build Playwright.Node
+      - name: Build Playwright.Driver
         shell: bash
         run: |
-          for project in ./src/Playwright.Node/*.csproj; do
+          for project in ./src/Playwright.Driver/*.csproj; do
             dotnet pack "$project" -o ./src/Playwright.LocalNugetTest/nupkg
           done
       - name: Build Playwright

@@ -37,17 +37,15 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Xunit.v3", "Play
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.MSTest.v4", "Playwright.MSTest.v4\Playwright.MSTest.v4.csproj", "{391F8C08-8C76-4D26-BBCF-8A3E00252075}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Node.win-x64", "Playwright.Node\Playwright.Node.win-x64.csproj", "{5C92642E-2B03-4A07-A34B-497C9B02D324}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Driver.win-x64", "Playwright.Driver\Playwright.Driver.win-x64.csproj", "{5C92642E-2B03-4A07-A34B-497C9B02D324}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Node.linux-x64", "Playwright.Node\Playwright.Node.linux-x64.csproj", "{E12A0B36-4466-4076-96F3-D3EFC5D11334}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Driver.linux-x64", "Playwright.Driver\Playwright.Driver.linux-x64.csproj", "{E12A0B36-4466-4076-96F3-D3EFC5D11334}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Node.linux-arm64", "Playwright.Node\Playwright.Node.linux-arm64.csproj", "{B9DEBD28-D932-4CBC-B4A7-8A3F167B07DE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Driver.linux-arm64", "Playwright.Driver\Playwright.Driver.linux-arm64.csproj", "{B9DEBD28-D932-4CBC-B4A7-8A3F167B07DE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Node.osx-x64", "Playwright.Node\Playwright.Node.osx-x64.csproj", "{63C86391-B35C-4022-A182-BCA12BE5402E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Driver.osx-x64", "Playwright.Driver\Playwright.Driver.osx-x64.csproj", "{63C86391-B35C-4022-A182-BCA12BE5402E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Node.osx-arm64", "Playwright.Node\Playwright.Node.osx-arm64.csproj", "{D55E7D7C-BEAF-416F-8666-B459BD714A32}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Node", "Playwright.Node\Playwright.Node.csproj", "{0B7E5B0C-6D0B-4C52-9C0E-6B0A7F3B5C11}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playwright.Driver.osx-arm64", "Playwright.Driver\Playwright.Driver.osx-arm64.csproj", "{D55E7D7C-BEAF-416F-8666-B459BD714A32}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -119,10 +117,6 @@ Global
 		{D55E7D7C-BEAF-416F-8666-B459BD714A32}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D55E7D7C-BEAF-416F-8666-B459BD714A32}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D55E7D7C-BEAF-416F-8666-B459BD714A32}.Release|Any CPU.Build.0 = Release|Any CPU
-		{0B7E5B0C-6D0B-4C52-9C0E-6B0A7F3B5C11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{0B7E5B0C-6D0B-4C52-9C0E-6B0A7F3B5C11}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{0B7E5B0C-6D0B-4C52-9C0E-6B0A7F3B5C11}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{0B7E5B0C-6D0B-4C52-9C0E-6B0A7F3B5C11}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

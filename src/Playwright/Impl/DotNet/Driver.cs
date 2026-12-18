@@ -35,7 +35,8 @@ namespace Microsoft.Playwright.Impl;
 
 internal static class Driver
 {
-    private const string NodePackagePrefix = "Microsoft.Playwright.Node.";
+    private const string PackagePrefix = "Microsoft.Playwright.";
+    private const string DriverPackagePrefix = PackagePrefix + "Driver.";
 
     private static string NodeExecutable => RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "node.exe" : "node";
 
@@ -119,23 +120,22 @@ internal static class Driver
             return new(message);
         }
         return new($"Node.js not found: {executableFile}\n" +
-            $"Install the NuGet package {NodePackagePrefix}{GetNodePlatforms()[0].PackageSuffix}, or set PLAYWRIGHT_NODEJS_PATH to the path of a Node.js executable.");
+            $"Install the NuGet package {DriverPackagePrefix}{GetNodePlatforms()[0].PackageSuffix}, or set PLAYWRIGHT_NODEJS_PATH to the path of a Node.js executable.");
     }
 
-    // Finds the package with the Node.js binary next to the Microsoft.Playwright package:
+    // Finds the driver package with the same version next to the Microsoft.Playwright package:
     // - <root>/microsoft.playwright/<version> in the NuGet cache;
     // - <root>/Microsoft.Playwright.<version> in a folder of nuget.exe.
     private static string? FindNodeInPackages(DirectoryInfo packageDirectory)
     {
-        var version = typeof(Driver).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().First(attribute => attribute.Key == "NodeVersion").Value;
         foreach (var (folder, packageSuffix) in GetNodePlatforms())
         {
-            var package = NodePackagePrefix + packageSuffix;
+            var package = DriverPackagePrefix + packageSuffix;
             var node = Path.Combine(".playwright", "node", folder, NodeExecutable);
             var candidates = new[]
             {
-                Path.Combine(packageDirectory.Parent?.Parent?.FullName ?? string.Empty, package.ToLowerInvariant(), version, node),
-                Path.Combine(packageDirectory.Parent?.FullName ?? string.Empty, $"{package}.{version}", node),
+                Path.Combine(packageDirectory.Parent?.Parent?.FullName ?? string.Empty, package.ToLowerInvariant(), packageDirectory.Name, node),
+                Path.Combine(packageDirectory.Parent?.FullName ?? string.Empty, packageDirectory.Name.Replace(PackagePrefix, $"{package}."), node),
             };
             foreach (var candidate in candidates)
             {

@@ -5,7 +5,6 @@ import childProcess from 'child_process';
 import { test as base, expect } from '@playwright/test';
 
 const srcDir = path.join(__dirname, '..', '..');
-const nodeVersion = fs.readFileSync(path.join(srcDir, '..', 'NODE_VERSION'), 'utf8').trim();
 const playwrightVersion = /<AssemblyVersion>(.*)<\/AssemblyVersion>/.exec(fs.readFileSync(path.join(srcDir, 'Common', 'Version.props'), 'utf8'))![1];
 
 // The packages, and the folders of their binaries in .playwright/node/.
@@ -21,7 +20,7 @@ const currentPlatform = process.platform === 'win32' ? 'win-x64' : `${process.pl
 const otherPlatform = currentPlatform === 'linux-x64' ? 'osx-arm64' : 'linux-x64';
 
 // The snippets that the README of the packages gives to the users for Directory.Build.props.
-const [keepCurrentPlatform, keepWindowsOnArm, pruneAll] = [...fs.readFileSync(path.join(srcDir, 'Playwright.Node', 'README.md'), 'utf8').matchAll(/```xml\n(.*?)```/gs)].map(match => match[1]);
+const [keepCurrentPlatform, keepWindowsOnArm, pruneAll] = [...fs.readFileSync(path.join(srcDir, 'Playwright.Driver', 'README.md'), 'utf8').matchAll(/```xml\n(.*?)```/gs)].map(match => match[1]);
 
 type RunResult = { exitCode: number | null, output: string };
 
@@ -82,9 +81,9 @@ playwright.Dispose()`,
 
   // The platforms of the Node.js packages that the restore has downloaded.
   installed() {
-    const prefix = 'microsoft.playwright.node.';
+    const prefix = 'microsoft.playwright.driver.';
     return fs.readdirSync(this.packagesDir).filter(name => name.startsWith(prefix)).map(name => {
-      expect(fs.readdirSync(path.join(this.packagesDir, name))).toEqual([nodeVersion]);
+      expect(fs.readdirSync(path.join(this.packagesDir, name))).toEqual([playwrightVersion]);
       return name.substring(prefix.length);
     }).sort();
   }
@@ -99,10 +98,10 @@ playwright.Dispose()`,
 const test = base.extend<{ project: Project }, { workerDir: string }>({
   // Has the packages of this checkout in "feed", and the NuGet cache of the tests in "packages".
   workerDir: [async ({}, use) => {
-    const workerDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'playwright-node-packages-'));
+    const workerDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'playwright-driver-packages-'));
     const feed = path.join(workerDir, 'feed');
-    const nodeProjects = allPlatforms.map(platform => path.join('Playwright.Node', `Playwright.Node.${platform}.csproj`));
-    for (const name of [...nodeProjects, 'Playwright.Node/Playwright.Node.csproj', 'Playwright', 'Playwright.TestAdapter', 'Playwright.NUnit'])
+    const driverProjects = allPlatforms.map(platform => path.join('Playwright.Driver', `Playwright.Driver.${platform}.csproj`));
+    for (const name of [...driverProjects, 'Playwright', 'Playwright.TestAdapter', 'Playwright.NUnit'])
       runOrThrow('dotnet', ['pack', path.join(srcDir, name), '-o', feed], { cwd: srcDir });
 
     // The packages of Playwright come only from the feed: nuget.org can have the same versions.
@@ -195,18 +194,17 @@ test('should install no package and use PLAYWRIGHT_NODEJS_PATH', async ({ projec
   await project.write({ 'Directory.Build.props': pruneAll });
   project.dotnet('build', '-o', 'out');
   expect(project.installed()).toEqual([]);
-  expect(fs.existsSync(path.join(project.packagesDir, 'microsoft.playwright.node'))).toBe(false);
   expect(project.copied()).toEqual([]);
   expect(project.start({ PLAYWRIGHT_NODEJS_PATH: process.execPath })).toEqual({ exitCode: 0, output: expect.stringContaining('Started chromium') });
 
   const result = project.start();
   expect(result.exitCode).not.toBe(0);
-  expect(result.output).toContain(`Install the NuGet package Microsoft.Playwright.Node.${currentPlatform}, or set PLAYWRIGHT_NODEJS_PATH`);
+  expect(result.output).toContain(`Install the NuGet package Microsoft.Playwright.Driver.${currentPlatform}, or set PLAYWRIGHT_NODEJS_PATH`);
 });
 
 test('should install the package of another platform', async ({ project }) => {
   await project.write({
-    'Directory.Build.props': keepCurrentPlatform.replace('</ItemGroup>', `<PrunePackageReference Remove="Microsoft.Playwright.Node.${otherPlatform}" /></ItemGroup>`),
+    'Directory.Build.props': keepCurrentPlatform.replace('</ItemGroup>', `<PrunePackageReference Remove="Microsoft.Playwright.Driver.${otherPlatform}" /></ItemGroup>`),
   });
   project.dotnet('build', '-o', 'out');
   expect(project.installed()).toEqual([currentPlatform, otherPlatform].sort());
@@ -266,8 +264,8 @@ test.describe('without a build', () => {
     const packageDir = path.join(project.dir, 'flat', `Microsoft.Playwright.${playwrightVersion}`);
     await fs.promises.cp(path.join(project.packagesDir, 'microsoft.playwright', playwrightVersion), packageDir, { recursive: true });
     await fs.promises.cp(
-        path.join(project.packagesDir, `microsoft.playwright.node.${currentPlatform}`, nodeVersion),
-        path.join(project.dir, 'flat', `Microsoft.Playwright.Node.${currentPlatform}.${nodeVersion}`), { recursive: true });
+        path.join(project.packagesDir, `microsoft.playwright.driver.${currentPlatform}`, playwrightVersion),
+        path.join(project.dir, 'flat', `Microsoft.Playwright.Driver.${currentPlatform}.${playwrightVersion}`), { recursive: true });
     const result = await project.startInteractive(`
 #r "nuget: Microsoft.Bcl.AsyncInterfaces, 6.0.0"
 #r @"${path.join(packageDir, 'lib', 'netstandard2.0', 'Microsoft.Playwright.dll')}"`);

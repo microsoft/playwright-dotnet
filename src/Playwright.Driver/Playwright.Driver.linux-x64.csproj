@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <NodeFolder>darwin-x64</NodeFolder>
+    <NodeFolder>linux-x64</NodeFolder>
   </PropertyGroup>
-  <Import Project="Node.props" />
+  <Import Project="Driver.props" />
 </Project>

@@ -33,7 +33,7 @@
 //      binary of each platform.
 // The resulting directory layout matches the .playwright folder in the output of
 // a project. Microsoft.Playwright ships the package, and the packages of
-// src/Playwright.Node/ ship one Node.js binary each:
+// src/Playwright.Driver/ ship one Node.js binary each:
 //   .drivers/package/**                  - playwright-core npm package contents
 //   .drivers/node/LICENSE                - Node.js license
 //   .drivers/node/<platform>/node[.exe]  - per-platform Node.js binary.

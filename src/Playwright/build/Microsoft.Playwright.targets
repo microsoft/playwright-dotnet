@@ -36,7 +36,7 @@
       <_PlaywrightNodeFolders Include="@(_PlaywrightPlatforms->'%(NodeFolder)'->Distinct())" />
       <_PlaywrightUnknownPlatforms Include="@(_PlaywrightPlatforms)" Condition="'%(_PlaywrightPlatforms.NodeFolder)' == ''" />
     </ItemGroup>
-    <!-- Each installed Microsoft.Playwright.Node.* package adds its files to PlaywrightNode.
+    <!-- Each installed Microsoft.Playwright.Driver.* package adds its files to PlaywrightNode.
          Copy every platform's binaries when a platform is not recognized, for example 'all'. -->
     <PropertyGroup>
       <_PlaywrightNodeFolderList>;@(_PlaywrightNodeFolders);</_PlaywrightNodeFolderList>
