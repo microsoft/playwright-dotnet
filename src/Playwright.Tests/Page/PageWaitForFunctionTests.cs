@@ -32,6 +32,22 @@ public class PageWaitForFunctionTests : UpstreamPageTest
         Assert.That(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - startTime, Is.Not.LessThan(timeout / 2));
     }
 
+    [UpstreamTest("WA-137 should not overflow a long waitForTimeout")]
+    public async Task ShouldNotOverflowALongWaitForTimeout()
+    {
+        var finished = false;
+        async Task Then()
+        {
+            await Page.WaitForTimeoutAsync(2147483648);
+            finished = true;
+        }
+        var promise = Catch(Then);
+        await Page.WaitForTimeoutAsync(50);
+        Assert.That(finished, Is.False);
+        await Page.CloseAsync();
+        Assert.That((await promise).Message, Does.Contain("closed"));
+    }
+
     [UpstreamTest("WA-002 should accept a string")]
     public async Task ShouldAcceptAString()
     {

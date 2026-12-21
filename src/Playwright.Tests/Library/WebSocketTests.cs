@@ -259,4 +259,170 @@ public class WebSocketTests : UpstreamPageTest
         Assert.That(Page.Frames, Has.Count.EqualTo(2));
         Assert.That(await Page.EvaluateAsync<int>("() => 1 + 1"), Is.EqualTo(2));
     }
+
+    // .NET: the service worker copy needs the context's 'serviceworker' event, which the API does not expose.
+    [TestFixture("dedicated")]
+    public class WorkerWebSockets : UpstreamPageTest
+    {
+        private readonly string workerType;
+        private IWorker _socketWorker;
+
+        public WorkerWebSockets(string workerType)
+        {
+            this.workerType = workerType;
+        }
+
+        private async Task<IWorker> SocketWorker()
+        {
+            if (_socketWorker != null)
+            {
+                return _socketWorker;
+            }
+            await Page.GotoAsync(Server.EmptyPage);
+            Server.SetRoute("/socket-worker.js", (req, res) =>
+            {
+                res.WriteHead(200, new() { ["Content-Type"] = "text/javascript" });
+                res.End("");
+            });
+            // .NET: only the dedicated worker fixture can be expressed by the public API.
+            var (worker, _) = await PromiseAll(
+                Page.WaitForWorkerAsync(),
+                Page.EvaluateAsync(@"async workerType => {
+          if (workerType === 'dedicated')
+            window['socketWorker'] = new Worker('/socket-worker.js');
+          else
+            await navigator.serviceWorker.register('/socket-worker.js');
+        }", workerType));
+            _socketWorker = worker;
+            return worker;
+        }
+
+        [SetUp]
+        public void Skip()
+        {
+            Info.Skip(workerType == "service" && BrowserName != "chromium", "Service workers are only supported in Chromium");
+            Info.Skip(IsFrozenWebkit);
+        }
+
+        [UpstreamTest("WS-042 should inspect text and binary frames and closure")]
+        public async Task ShouldInspectTextAndBinaryFramesAndClosure()
+        {
+            var socketWorker = await SocketWorker();
+            Server.OnceWebSocketConnection(ws => ws.OnMessage(message =>
+            {
+                if (message.IsBinary)
+                {
+                    ws.Send(message.Data);
+                }
+                else
+                {
+                    ws.Send(message.Text);
+                }
+            }));
+            var pageSockets = new List<IWebSocket>();
+            Page.WebSocket += (_, ws) => pageSockets.Add(ws);
+            var sent = new List<object>();
+            var received = new List<object>();
+            Task<IWebSocket> closed = null;
+            var opened = OnceThen<IWebSocket>(h => socketWorker.WebSocket += h, h => socketWorker.WebSocket -= h, ws =>
+            {
+                ws.FrameSent += (_, frame) => sent.Add(frame.Text is string text ? text : frame.Binary);
+                ws.FrameReceived += (_, frame) => received.Add(frame.Text is string text ? text : frame.Binary);
+                closed = Once<IWebSocket>(h => ws.Close += h, h => ws.Close -= h);
+            });
+            await socketWorker.EvaluateAsync(@"url => {
+        const ws = new WebSocket(url);
+        ws.onopen = () => {
+          ws.send('text');
+          ws.send(new Uint8Array([0, 1, 255]));
+        };
+        let messages = 0;
+        ws.onmessage = () => {
+          if (++messages === 2)
+            ws.close();
+        };
+      }", $"ws://{Server.Host}/ws");
+            await opened;
+            var ws = await closed;
+            Assert.That(ws.Url, Is.EqualTo($"ws://{Server.Host}/ws"));
+            Assert.That(ws.IsClosed, Is.True);
+            ExpectToEqual(sent, new object[] { "text", new byte[] { 0, 1, 255 } });
+            ExpectToEqual(received, sent);
+            Assert.That(pageSockets, Is.EqualTo(workerType == "dedicated" ? new[] { ws } : Array.Empty<IWebSocket>()));
+        }
+
+        [UpstreamTest("WS-043 should inspect connection errors")]
+        public async Task ShouldInspectConnectionErrors()
+        {
+            var socketWorker = await SocketWorker();
+            Task<string> error = null;
+            var opened = OnceThen<IWebSocket>(h => socketWorker.WebSocket += h, h => socketWorker.WebSocket -= h, ws =>
+            {
+                error = Once<string>(h => ws.SocketError += h, h => ws.SocketError -= h);
+            });
+            await socketWorker.EvaluateAsync("url => { new WebSocket(url); }", $"ws://{Server.Host}/bogus-ws");
+            await opened;
+            Assert.That(await error, Does.Contain(BrowserName == "firefox" ? "CLOSE_ABNORMAL" : ": 400"));
+        }
+
+        [UpstreamTest("WS-044 should wait for frames and reject waits when the owner closes")]
+        public async Task ShouldWaitForFramesAndRejectWaitsWhenTheOwnerCloses()
+        {
+            var socketWorker = await SocketWorker();
+            Server.SendOnWebSocketConnection("incoming");
+            IWebSocket ws = null;
+            Task<IWebSocketFrame> frame = null;
+            var socketPromise = OnceThen<IWebSocket>(h => socketWorker.WebSocket += h, h => socketWorker.WebSocket -= h, socket =>
+            {
+                ws = socket;
+                frame = ws.WaitForFrameReceivedAsync();
+            });
+            await socketWorker.EvaluateAsync("url => { new WebSocket(url); }", $"ws://{Server.Host}/ws");
+            await socketPromise;
+            Assert.That((await frame).Text, Is.EqualTo("incoming"));
+            Context.SetDefaultTimeout(100);
+            var timeout = await Catch(() => ws.WaitForFrameSentAsync());
+            Assert.That(timeout.Message, Does.Contain("Timeout 100ms exceeded"));
+            var error = Catch(() => ws.WaitForFrameSentAsync(new() { Timeout = 0 }));
+            if (workerType == "dedicated")
+            {
+                await Page.EvaluateAsync("() => window['socketWorker'].terminate()");
+            }
+            else
+            {
+                await Context.CloseAsync();
+            }
+            Assert.That((await error).Message, Does.Match("Socket closed|Target page, context or browser has been closed"));
+        }
+    }
+
+    [UpstreamTest("WS-045 should close dedicated worker WebSocket on ${action}")]
+    [TestCase("terminate")]
+    [TestCase("navigation")]
+    public async Task ShouldCloseDedicatedWorkerWebSocketOn(string action)
+    {
+        Info.Skip(IsFrozenWebkit);
+        await Page.GotoAsync(Server.EmptyPage);
+        var (worker, _) = await PromiseAll(
+            Page.WaitForWorkerAsync(),
+            Page.EvaluateAsync("() => { window['socketWorker'] = new Worker(URL.createObjectURL(new Blob([''], { type: 'text/javascript' }))); }"));
+        var pageSocketPromise = Page.WaitForWebSocketAsync();
+        var (webSocket, _, _) = await PromiseAll(
+            worker.WaitForWebSocketAsync(),
+            Server.WaitForWebSocket(),
+            worker.EvaluateAsync("url => { globalThis['socket'] = new WebSocket(url); }", $"ws://{Server.Host}/ws"));
+        Assert.That(await pageSocketPromise, Is.SameAs(webSocket));
+        Assert.That(webSocket.IsClosed, Is.False);
+        var closePromise = Once<IWebSocket>(h => webSocket.Close += h, h => webSocket.Close -= h);
+        if (action == "terminate")
+        {
+            await Page.EvaluateAsync("() => window['socketWorker'].terminate()");
+        }
+        else
+        {
+            await Page.GotoAsync(Server.Prefix + "/title.html");
+        }
+        await closePromise;
+        Assert.That(webSocket.IsClosed, Is.True);
+    }
 }

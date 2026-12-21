@@ -249,7 +249,10 @@ public class HarTests : UpstreamBrowserTest
             {
                 "name1=value1; HttpOnly",
                 "name2=\"value2\"",
-                "name3=value4; Path=/; Domain=example.com; Max-Age=1500",
+                "name3=value4; Path=/; Domain=example.com; Max-Age=1500; Expires=Wed, 01 Jan 2020 00:00:00 GMT",
+                "name4=value4; Expires=Wed, 01 Jan 2020 00:00:00 GMT; Max-Age=1500",
+                "name5=value5; Max-Age=",
+                "name6=value6; Max-Age=invalid; Expires=Wed, 01 Jan 2020 00:00:00 GMT",
             });
             res.End();
         });
@@ -259,6 +262,9 @@ public class HarTests : UpstreamBrowserTest
         ExpectToEqual(cookies[0], new { name = "name1", value = "value1", httpOnly = true });
         ExpectToEqual(cookies[1], new { name = "name2", value = "\"value2\"" });
         Assert.That(DateTimeOffset.Parse(cookies[2].GetProperty("expires").GetString(), CultureInfo.InvariantCulture).ToUnixTimeMilliseconds(), Is.GreaterThan(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+        Assert.That(DateTimeOffset.Parse(cookies[3].GetProperty("expires").GetString(), CultureInfo.InvariantCulture).ToUnixTimeMilliseconds(), Is.GreaterThan(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+        ExpectToEqual(cookies[4], new { name = "name5", value = "value5" });
+        ExpectToEqual(cookies[5], new { name = "name6", value = "value6", expires = "2020-01-01T00:00:00.000Z" });
     }
 
     [UpstreamTest("HA-015 should include set-cookies without equals sign as nameless")]
@@ -330,7 +336,6 @@ public class HarTests : UpstreamBrowserTest
     [UpstreamTest("HA-018 should include set-cookies with comma")]
     public async Task ShouldIncludeSetCookiesWithComma()
     {
-        Info.Fixme(BrowserName == "webkit", "We get \"name1=val, ue1, name2=val, ue2\" as a header value");
         var pageWithHar = await PageWithHar(ContextFactory, Info);
         var page = pageWithHar.Page;
         Server.SetRoute("/empty.html", (req, res) =>
@@ -583,7 +588,35 @@ public class HarTests : UpstreamBrowserTest
         var page = pageWithHar.Page;
         await page.GotoAsync(Server.Prefix + "/har.html");
         var log = await pageWithHar.GetLog();
-        Assert.That(log.GetProperty("entries")[0].GetProperty("time").GetDouble(), Is.GreaterThan(0));
+        var entry = log.GetProperty("entries")[0];
+        var time = entry.GetProperty("time").GetDouble();
+        var timings = entry.GetProperty("timings");
+        Assert.That(time, Is.GreaterThan(0));
+        Assert.That(timings.GetProperty("ssl").GetDouble(), Is.EqualTo(-1));
+        Assert.That(time, Is.EqualTo(new[] { "blocked", "dns", "connect", "send", "wait", "receive" }.Sum(name => Math.Max(timings.TryGetProperty(name, out var value) ? value.GetDouble() : 0, 0))).Within(0.5 * Math.Pow(10, -5)));
+    }
+
+    [UpstreamTest("HA-117 should calculate HTTPS time")]
+    public async Task ShouldCalculateHTTPSTime()
+    {
+        var pageWithHar = await PageWithHar(ContextFactory, Info);
+        var page = pageWithHar.Page;
+        var response = await page.GotoAsync(HttpsServer.EmptyPage);
+        var log = await pageWithHar.GetLog();
+        var entry = log.GetProperty("entries")[0];
+        var time = entry.GetProperty("time").GetDouble();
+        var timings = entry.GetProperty("timings");
+        var ssl = timings.GetProperty("ssl").GetDouble();
+        if (response.Request.Timing.SecureConnectionStart == -1)
+        {
+            Assert.That(ssl, Is.EqualTo(-1));
+        }
+        else
+        {
+            Assert.That(ssl, Is.GreaterThan(0));
+            Assert.That(timings.GetProperty("connect").GetDouble(), Is.GreaterThanOrEqualTo(ssl));
+        }
+        Assert.That(time, Is.EqualTo(new[] { "blocked", "dns", "connect", "send", "wait", "receive" }.Sum(name => Math.Max(timings.TryGetProperty(name, out var value) ? value.GetDouble() : 0, 0))).Within(0.5 * Math.Pow(10, -5)));
     }
 
     [UpstreamTest("HA-031 should return receive time")]
@@ -1402,6 +1435,16 @@ public class HarTests : UpstreamBrowserTest
                 ssl = AnyNumber,
                 wait = AnyNumber,
             }));
+
+            var timings = entry.GetProperty("timings");
+            var connect = timings.GetProperty("connect").GetDouble();
+            var send = timings.GetProperty("send").GetDouble();
+            var wait = timings.GetProperty("wait").GetDouble();
+            Assert.That(entry.GetProperty("time").GetDouble(), Is.EqualTo(new[] { "blocked", "dns", "connect", "send", "wait", "receive" }.Sum(name => Math.Max(timings.TryGetProperty(name, out var value) ? value.GetDouble() : 0, 0))).Within(0.5 * Math.Pow(10, -5)));
+            var timing = response.Timing;
+            Assert.That(connect, Is.EqualTo(timing.ConnectEnd - timing.ConnectStart).Within(0.5 * Math.Pow(10, -5)));
+            Assert.That(send + wait, Is.EqualTo(timing.ResponseStart - timing.RequestStart).Within(0.5 * Math.Pow(10, -5)));
+            Assert.That(entry.GetProperty("time").GetDouble(), Is.EqualTo(timing.ResponseEnd).Within(0.5 * Math.Pow(10, -5)));
 
             Assert.That(entry.TryGetProperty("serverIPAddress", out _), Is.True);
             Assert.That(entry.GetProperty("_serverPort").GetInt32(), Is.EqualTo(Server.Port));

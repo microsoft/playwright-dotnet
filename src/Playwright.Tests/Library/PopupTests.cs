@@ -310,18 +310,90 @@ public class PopupTests : UpstreamBrowserTest
     public async Task ShouldNotThrowWhenClickClosesPopup()
     {
         var page = await PageFixture();
-        Info.Fixme(BrowserName == "firefox", "locator.click: Target page, context or browser has been closed");
-
         await page.GotoAsync(Server.EmptyPage);
         var (popup, _) = await PromiseAll(
             page.WaitForPopupAsync(),
-            page.EvaluateAsync(@"async browserName => {
+            page.EvaluateAsync(@"() => {
       const w = window.open('about:blank');
-      if (browserName === 'firefox')
-        await new Promise(x => w.onload = x);
       w.document.body.innerHTML = `<button onclick=""window.close()"">close</button>`;
-    }", BrowserName));
+    }"));
         await popup.GetByRole(AriaRole.Button).ClickAsync();
+    }
+
+    [UpstreamTest("PO-031 should not throw when keyup closes popup")]
+    public async Task ShouldNotThrowWhenKeyupClosesPopup()
+    {
+        var page = await PageFixture();
+        await page.GotoAsync(Server.EmptyPage);
+        var (popup, _) = await PromiseAll(
+            page.WaitForPopupAsync(),
+            page.EvaluateAsync(@"() => {
+      const w = window.open('about:blank');
+      w.document.body.innerHTML = `<input onkeyup=""window.close()"">`;
+    }"));
+        await popup.Locator("input").PressAsync("a");
+    }
+
+    [UpstreamTest("PO-032 should not throw when ${key} clicks a button that closes popup")]
+    [TestCase("Enter")]
+    [TestCase("Space")]
+    public async Task ShouldNotThrowWhenClicksAButtonThatClosesPopup(string key)
+    {
+        var page = await PageFixture();
+        await page.GotoAsync(Server.EmptyPage);
+        var (popup, _) = await PromiseAll(
+            page.WaitForPopupAsync(),
+            page.EvaluateAsync(@"() => {
+        const w = window.open('about:blank');
+        w.document.body.innerHTML = `<button onclick=""window.close()"">close</button>`;
+      }"));
+        await popup.GetByRole(AriaRole.Button).PressAsync(key);
+    }
+
+    [UpstreamTest("PO-033 should throw when the first click of dblclick closes popup")]
+    public async Task ShouldThrowWhenTheFirstClickOfDblclickClosesPopup()
+    {
+        var page = await PageFixture();
+        await page.GotoAsync(Server.EmptyPage);
+        var (popup, _) = await PromiseAll(
+            page.WaitForPopupAsync(),
+            page.EvaluateAsync(@"() => {
+      const w = window.open('about:blank');
+      w.document.body.innerHTML = `<button onclick=""window.close()"">close</button>`;
+    }"));
+        // The delay gives the popup time to close before the second click.
+        var error = await Catch(() => popup.GetByRole(AriaRole.Button).DblClickAsync(new() { Delay = 2000 }));
+        Assert.That(error.Message, Does.Contain("Locator.DblClickAsync: " + TargetClosedErrorMessage));
+    }
+
+    [UpstreamTest("PO-034 should not throw when keydown closes popup")]
+    public async Task ShouldNotThrowWhenKeydownClosesPopup()
+    {
+        var page = await PageFixture();
+        await page.GotoAsync(Server.EmptyPage);
+        var (popup, _) = await PromiseAll(
+            page.WaitForPopupAsync(),
+            page.EvaluateAsync(@"() => {
+      const w = window.open('about:blank');
+      w.document.body.innerHTML = `<input onkeydown=""window.close()"">`;
+    }"));
+        await popup.Locator("input").PressAsync("a");
+    }
+
+    [UpstreamTest("PO-035 should throw when typing the first character closes popup")]
+    public async Task ShouldThrowWhenTypingTheFirstCharacterClosesPopup()
+    {
+        var page = await PageFixture();
+        await page.GotoAsync(Server.EmptyPage);
+        var (popup, _) = await PromiseAll(
+            page.WaitForPopupAsync(),
+            page.EvaluateAsync(@"() => {
+      const w = window.open('about:blank');
+      w.document.body.innerHTML = `<input onkeydown=""window.close()"">`;
+    }"));
+        // The delay gives the popup time to close before the second character.
+        var error = await Catch(() => popup.Locator("input").PressSequentiallyAsync("ab", new() { Delay = 2000 }));
+        Assert.That(error.Message, Does.Contain("Locator.PressSequentiallyAsync: " + TargetClosedErrorMessage));
     }
 
     private static async Task WaitForRafs(IPage page, int count)

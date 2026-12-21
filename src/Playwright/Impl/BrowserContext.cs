@@ -346,6 +346,8 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
         request.SetResponseEndTiming(responseEndTiming);
         _requestFailedImpl?.Invoke(this, request);
         page?.EmitRequestFailed(request);
+        var response = (Response?)request.ExistingResponse;
+        response?._finishedPromise.Resolve(null);
     }
 
     private void OnRequestFinished(channels.BrowserContextRequestFinishedEvent @params)
@@ -566,6 +568,13 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
+    public Task SetUserAgentAsync(string userAgent) => RunOnDispatcherAsync(async () =>
+    {
+        await _channel.SetUserAgentAsync(new() { UserAgent = userAgent }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
+        _options.UserAgent = userAgent;
+    });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task SetOfflineAsync(bool offline)
     {
         await _channel.SetOfflineAsync(new() { Offline = offline }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
@@ -735,11 +744,6 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
         {
             throw new PlaywrightException("Route from har is not supported in thin clients");
         }
-        if (options?.Update == true)
-        {
-            await Tracing.RecordIntoHARAsync(har, null, options).ConfigureAwait(false);
-            return;
-        }
         // .NET: "url" of upstream is three properties of the options.
         URLMatch? url = null;
         if (options?.UrlRegex != null)
@@ -749,6 +753,22 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
         else if (!string.IsNullOrEmpty(options?.UrlString ?? options?.Url))
         {
             url = new() { Glob = options!.UrlString ?? options.Url };
+        }
+        if (options?.Update == true)
+        {
+            var handler = await HarRouter.CreateHarUpdateHandlerAsync(
+                Tracing,
+                har,
+                null,
+                new()
+                {
+                    UrlString = options.UrlString ?? options.Url,
+                    UrlRegex = options.UrlRegex,
+                    UpdateContent = options.UpdateContent.ToValueString(),
+                    UpdateMode = options.UpdateMode.ToValueString(),
+                }).ConfigureAwait(false);
+            await RouteAsync(url ?? new() { Glob = "**/*" }, handler).ConfigureAwait(false);
+            return;
         }
         var harRouter = await HarRouter.CreateAsync(localUtils, har, options?.NotFound ?? HarNotFound.Abort, new() { UrlMatch = url }).ConfigureAwait(false);
         _harRouters.Add(harRouter);

@@ -67,6 +67,14 @@ public partial interface IWorker
     event EventHandler<IConsoleMessage> Console;
 
     /// <summary>
+    /// <para>
+    /// Emitted when the worker creates a WebSocket connection. The <see cref="IWebSocket"/>
+    /// object can be used to inspect sent and received frames, errors, and closure.
+    /// </para>
+    /// </summary>
+    event EventHandler<IWebSocket> WebSocket;
+
+    /// <summary>
     /// <para>Returns the return value of <see cref="IWorker.EvaluateAsync"/>.</para>
     /// <para>
     /// If the function passed to the <see cref="IWorker.EvaluateAsync"/> returns a <see
@@ -131,4 +139,25 @@ public partial interface IWorker
     Task<IJSHandle> EvaluateHandleAsync(string expression, object? arg = default);
 
     string Url { get; }
+
+    /// <summary>
+    /// <para>
+    /// Performs action and waits for a new <see cref="IWebSocket"/>. If a predicate is
+    /// provided, waits for it to return a truthy value. Throws an error if the worker closes
+    /// before the event is fired.
+    /// </para>
+    /// </summary>
+    /// <param name="options">Call options</param>
+    Task<IWebSocket> WaitForWebSocketAsync(WorkerWaitForWebSocketOptions? options = default);
+
+    /// <summary>
+    /// <para>
+    /// Performs action and waits for a new <see cref="IWebSocket"/>. If a predicate is
+    /// provided, waits for it to return a truthy value. Throws an error if the worker closes
+    /// before the event is fired.
+    /// </para>
+    /// </summary>
+    /// <param name="action">Action that triggers the event.</param>
+    /// <param name="options">Call options</param>
+    Task<IWebSocket> RunAndWaitForWebSocketAsync(Func<Task> action, WorkerRunAndWaitForWebSocketOptions? options = default);
 }

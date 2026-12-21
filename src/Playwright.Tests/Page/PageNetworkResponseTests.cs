@@ -180,6 +180,28 @@ public class PageNetworkResponseTests : UpstreamPageTest
         Assert.That(await responseText, Is.EqualTo("hello world!"));
     }
 
+    [UpstreamTest("NE-149 should finish when the page aborts a streaming response")]
+    public async Task ShouldFinishWhenThePageAbortsAStreamingResponse()
+    {
+        Server.SetRoute("/stream", (req, res) =>
+        {
+            res.WriteHead(200, new() { ["Content-Type"] = "text/plain" });
+            res.Write("first chunk");
+        });
+        await Page.GotoAsync(Server.EmptyPage);
+        var responsePromise = Page.WaitForResponseAsync(Server.Prefix + "/stream");
+        var failedPromise = Once<IRequest>(h => Page.RequestFailed += h, h => Page.RequestFailed -= h);
+        await Page.EvaluateAsync(@"async () => {
+    const controller = new AbortController();
+    const response = await fetch('/stream', { signal: controller.signal });
+    await response.body.getReader().read();
+    controller.abort();
+  }");
+        var response = await responsePromise;
+        Assert.That(await failedPromise, Is.SameAs(response.Request));
+        Assert.That(await response.FinishedAsync(), Is.Null);
+    }
+
     [UpstreamTest("NE-038 should return json")]
     public async Task ShouldReturnJson()
     {
@@ -312,6 +334,28 @@ public class PageNetworkResponseTests : UpstreamPageTest
         Assert.That(await response.HeaderValueAsync("not-there"), Is.Null);
         Assert.That(await response.HeaderValueAsync("set-cookie"), Is.EqualTo("a=b\nc=d"));
         Assert.That(await response.HeaderValuesAsync("set-cookie"), Is.EqualTo(new[] { "a=b", "c=d" }));
+    }
+
+    [UpstreamTest("NE-150 should not split set-cookie headers at a comma inside the value")]
+    public async Task ShouldNotSplitSetCookieHeadersAtACommaInsideTheValue()
+    {
+        Info.Skip(IsElectron && BrowserMajorVersion < 99, "This needs Chromium >= 99");
+
+        var cookies = new[]
+        {
+            "a=b; Expires=Wed, 21 Oct 2037 07:28:00 GMT; Path=/",
+            "c=d, e",
+            "f=g; Expires=Wed, 21 Oct 2037 07:28:00 GMT",
+        };
+        Server.SetRoute("/headers", (req, res) =>
+        {
+            res.WriteHead(200, new() { ["Set-Cookie"] = cookies });
+            res.End();
+        });
+
+        var response = await Page.GotoAsync(Server.Prefix + "/headers");
+        Assert.That(await response.HeaderValuesAsync("set-cookie"), Is.EqualTo(cookies));
+        Assert.That(await response.HeaderValueAsync("set-cookie"), Is.EqualTo(string.Join("\n", cookies)));
     }
 
     [UpstreamTest("NE-045 should behave the same way for headers and allHeaders")]

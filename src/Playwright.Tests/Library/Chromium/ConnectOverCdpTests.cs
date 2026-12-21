@@ -386,6 +386,7 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
     public async Task ShouldSendExtraHeadersWithConnectRequest()
     {
         {
+            Server.OnceWebSocketConnection(ws => ws.OnceMessage(_ => ws.Close()));
             // .NET: the wsEndpoint option is the endpointURL argument.
             var (request, _) = await PromiseAll(
                 Server.WaitForWebSocketConnectionRequest(),
@@ -396,7 +397,6 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
                         ["User-Agent"] = "Playwright",
                         ["foo"] = "bar",
                     },
-                    Timeout = 100,
                 })));
             Assert.That(request.Headers["user-agent"], Is.EqualTo("Playwright"));
             Assert.That(request.Headers["foo"], Is.EqualTo("bar"));
@@ -411,7 +411,6 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
                         ["User-Agent"] = "Playwright",
                         ["foo"] = "bar",
                     },
-                    Timeout = 100,
                 })));
             Assert.That(request.Headers["user-agent"], Is.EqualTo("Playwright"));
             Assert.That(request.Headers["foo"], Is.EqualTo("bar"));
@@ -438,6 +437,7 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
     public async Task ShouldSendDefaultUserAgentHeaderWithConnectRequest()
     {
         {
+            Server.OnceWebSocketConnection(ws => ws.OnceMessage(_ => ws.Close()));
             var (request, _) = await PromiseAll(
                 Server.WaitForWebSocketConnectionRequest(),
                 Catch(() => BrowserType.ConnectOverCDPAsync($"ws://localhost:{Server.Port}/ws", new()
@@ -446,7 +446,6 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
                     {
                         ["foo"] = "bar",
                     },
-                    Timeout = 100,
                 })));
             // .NET: getUserAgent() upstream, a function of the driver package. The driver sends the same
             // header with a request of playwright.request, and the port reads it there.

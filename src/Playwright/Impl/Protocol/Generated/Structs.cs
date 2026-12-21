@@ -1860,6 +1860,8 @@ internal class RecordHarOptions : IProtocolObject
 
     public string? ResourcesDir { get; set; }
 
+    public bool? RecordOnRoute { get; set; }
+
     object? IProtocolObject.this[string key]
     {
         get => key switch
@@ -1871,6 +1873,7 @@ internal class RecordHarOptions : IProtocolObject
             "urlRegexFlags" => UrlRegexFlags,
             "harPath" => HarPath,
             "resourcesDir" => ResourcesDir,
+            "recordOnRoute" => RecordOnRoute,
             _ => null,
         };
         set
@@ -1884,6 +1887,7 @@ internal class RecordHarOptions : IProtocolObject
                 case "urlRegexFlags": UrlRegexFlags = (string?)value; break;
                 case "harPath": HarPath = (string?)value; break;
                 case "resourcesDir": ResourcesDir = (string?)value; break;
+                case "recordOnRoute": RecordOnRoute = (bool?)value; break;
             }
         }
     }

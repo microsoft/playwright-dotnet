@@ -537,6 +537,14 @@ public class BrowsercontextBasicTests : UpstreamBrowserTest
         await page.CloseAsync();
     }
 
+    [UpstreamTest("BC-030 default user agent")]
+    public async Task DefaultUserAgent()
+    {
+        var page = await PageFixture();
+        Info.Skip(Mode != "default");
+        Assert.That(await page.EvaluateAsync<string>("() => navigator.userAgent"), Is.EqualTo(Browser.UserAgent));
+    }
+
     [UpstreamTest("BC-031 should create two pages in parallel in various contexts")]
     public async Task ShouldCreateTwoPagesInParallelInVariousContexts()
     {

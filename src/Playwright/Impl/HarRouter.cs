@@ -37,6 +37,24 @@ namespace Microsoft.Playwright.Impl;
 
 internal class HarRouter
 {
+    internal static async Task<Func<IRoute, Task>> CreateHarUpdateHandlerAsync(Tracing tracing, string har, Page? page, RecordIntoHAROptions options)
+    {
+        options.RecordOnRoute = true;
+        var harId = await tracing.RecordIntoHARAsync(har, page, options).ConfigureAwait(false);
+        return async route =>
+        {
+            try
+            {
+                await tracing._channel.HarRecordRequestAsync(new() { HarId = harId, Request = ((Request)route.Request)._channel }, TimeoutSettings.NoTimeout).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Upstream ignores recording errors before falling back.
+            }
+            await route.FallbackAsync().ConfigureAwait(false);
+        };
+    }
+
     private readonly LocalUtils _localUtils;
     private readonly string _harId;
     private readonly HarNotFound _notFoundAction;

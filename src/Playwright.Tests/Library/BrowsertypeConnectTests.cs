@@ -343,6 +343,7 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
         {
             Info.Skip(IsFrozenWebkit);
 
+            Server.OnceWebSocketConnection(ws => ws.Close());
             var (request, _) = await PromiseAll(
                 Server.WaitForWebSocketConnectionRequest(),
                 Catch(() => Connect($"ws://localhost:{Server.Port}/ws", new()
@@ -351,7 +352,6 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
                     {
                         ["foo"] = "bar",
                     },
-                    Timeout = 100,
                 })));
             // .NET: expect(request.headers['user-agent']).toBe(getUserAgent()); getUserAgent() is a function of the Node.js package (coreBundle), .NET has no API for it.
             Assert.That(request.Headers["x-playwright-browser"], Is.EqualTo(BrowserName));
@@ -1176,5 +1176,42 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
 
         var (_, _, actions, _, _) = await ParseTraceRaw(tracePath);
         Assert.That(actions, Does.Contain("Set content"));
+    }
+
+    [UpstreamTest("BT-111 should only listen for exposed network connections on loopback")]
+    public async Task ShouldOnlyListenForExposedNetworkConnectionsOnLoopback()
+    {
+        var address = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+            .SelectMany(network => network.GetIPProperties().UnicastAddresses)
+            .Select(address => address.Address)
+            .FirstOrDefault(address => address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(address));
+        Info.Skip(address == null, "Requires a non-loopback IPv4 address");
+
+        var process = ChildProcess(new()
+        {
+            Command = [NodeProcess.ExecPath, NodeProcess.CliPath, "run-server"],
+            Env = new() { ["DEBUG"] = "pw:server" },
+        });
+        await process.WaitForOutput("Listening on ");
+        var wsEndpoint = System.Text.RegularExpressions.Regex.Match(process.Output, "Listening on (.*)").Groups[1].Value.Trim();
+        var browser = await Connect(wsEndpoint, new() { ExposeNetwork = "<loopback>" });
+        var page = await browser.NewPageAsync(NewPageOptions());
+        await page.GotoAsync(Server.EmptyPage);
+
+        await process.WaitForOutput("started socks proxy on port ");
+        var port = int.Parse(System.Text.RegularExpressions.Regex.Match(process.Output, @"started socks proxy on port (\d+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        SocketException error = null;
+        using (var socket = new TcpClient())
+        {
+            try
+            {
+                await socket.ConnectAsync(address, port);
+            }
+            catch (SocketException e)
+            {
+                error = e;
+            }
+        }
+        Assert.That(error?.SocketErrorCode, Is.EqualTo(SocketError.ConnectionRefused));
     }
 }

@@ -1113,6 +1113,15 @@ public partial interface IBrowserContext : IAsyncDisposable
     /// </param>
     Task SetStorageStateAsync(string storageStatePath);
 
+    /// <summary>
+    /// <para>
+    /// Changes the user agent for all existing pages and pages created later in this browser
+    /// context.
+    /// </para>
+    /// </summary>
+    /// <param name="userAgent">The user agent to use in this browser context.</param>
+    Task SetUserAgentAsync(string userAgent);
+
     public ITracing Tracing { get; }
 
     /// <summary>

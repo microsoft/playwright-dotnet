@@ -266,6 +266,14 @@ public class Defaultbrowsercontext2Tests : UpstreamBrowserTest
         await Expect(page.Locator("body")).ToHaveCSSAsync("background-color", "rgb(255, 0, 0)");
     }
 
+    [UpstreamTest("DC-038 user agent is up to date")]
+    public async Task UserAgentIsUpToDate()
+    {
+        var (context, page) = await LaunchPersistent();
+        Assert.That(await page.EvaluateAsync<string>("() => navigator.userAgent"), Is.EqualTo(Browser.UserAgent));
+        await context.CloseAsync();
+    }
+
     [UpstreamTest("DC-039 dialog.accept should work")]
     public async Task DialogAcceptShouldWork()
     {

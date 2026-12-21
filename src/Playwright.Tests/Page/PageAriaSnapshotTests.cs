@@ -67,8 +67,8 @@ public class PageAriaSnapshotTests : UpstreamPageTest
   ");
     }
 
-    [UpstreamTest("AR-004 should quote names that look like regexes")]
-    public async Task ShouldQuoteNamesThatLookLikeRegexes()
+    [UpstreamTest("AR-004 should quote names and properties that look like regexes")]
+    public async Task ShouldQuoteNamesAndPropertiesThatLookLikeRegexes()
     {
         await Page.SetContentAsync(@"
     <nav>
@@ -82,10 +82,14 @@ public class PageAriaSnapshotTests : UpstreamPageTest
       - link ""/"":
         - /url: /
       - link ""/docs/"":
-        - /url: /docs/
+        - /url: ""/docs/""
       - link ""/a(b/"":
-        - /url: /a(b/
+        - /url: ""/a(b/""
   ");
+        var link = Page.GetByRole(AriaRole.Link, new() { Name = "/docs/", Exact = true });
+        var snapshot = await link.AriaSnapshotAsync();
+        await link.EvaluateAsync("a => a.setAttribute('href', '/old/docs/')");
+        await Expect(link).Not.ToMatchAriaSnapshotAsync(snapshot, new() { Timeout = 500 });
     }
 
     [UpstreamTest("AR-005 should snapshot complex")]
@@ -829,6 +833,10 @@ public class PageAriaSnapshotTests : UpstreamPageTest
     {
         await Page.SetContentAsync("<a href=\"/auth?r=/\">Log in</a>");
         await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - link ""Log in"":
+      - /url: ""/auth?r=/""
+  ");
+        await Expect(Page.Locator("body")).ToMatchAriaSnapshotAsync(@"
     - link ""Log in"":
       - /url: /auth?r=/
   ");

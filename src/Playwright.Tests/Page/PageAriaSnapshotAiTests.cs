@@ -1139,6 +1139,9 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
       - listitem [ref=e7]: item2
       - listitem [ref=e8]
   ");
+        await Expect(Page.GetByRef("e7")).ToHaveTextAsync("item2");
+        await Page.GetByRef("e3").ClickAsync();
+        await Expect(Page.GetByRef("e3")).ToHaveTextAsync("item1");
     }
 
     [UpstreamTest("AR-091 should annotate aria-hidden elements")]

@@ -267,11 +267,17 @@ Timeout:  200ms"));
         [UpstreamTest("EX-200 pass nested")]
         public async Task PassNested()
         {
+            Info.Skip(Environment.GetEnvironmentVariable("PW_CLOCK") == "frozen", "The property is set after 1 second.");
+
             await Page.SetContentAsync("<div></div>");
-            await Page.EvalOnSelectorAsync("div", "e => e.foo = { nested: { a: 1, b: 'string', c: new Date(1627503992000) } }");
+            await Page.EvalOnSelectorAsync("div", @"e => {
+      Object.assign(e, { foo: null });
+      setTimeout(() => Object.assign(e, { foo: { nested: { a: 1, b: 'string', c: new Date(1627503992000) } } }), 1000);
+    }");
             var locator = Page.Locator("div");
-            await Expect(locator).ToHaveJSPropertyAsync("foo.nested", new { a = 1, b = "string", c = DateTime.UnixEpoch.AddMilliseconds(1627503992000) });
-            await Expect(locator).ToHaveJSPropertyAsync("foo.nested.a", 1);
+            await PromiseAll(
+                Expect(locator).ToHaveJSPropertyAsync("foo.nested", new { a = 1, b = "string", c = DateTime.UnixEpoch.AddMilliseconds(1627503992000) }),
+                Expect(locator).ToHaveJSPropertyAsync("foo.nested.a", 1));
             await Expect(locator).ToHaveJSPropertyAsync("foo.nested.b", "string");
             await Expect(locator).ToHaveJSPropertyAsync("foo.nested.c", DateTime.UnixEpoch.AddMilliseconds(1627503992000));
         }

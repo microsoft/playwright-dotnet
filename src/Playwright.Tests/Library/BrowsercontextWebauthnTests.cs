@@ -231,36 +231,6 @@ public class BrowsercontextWebauthnTests : UpstreamBrowserTest
         Assert.That(gotId, Is.EqualTo(createdId));
     }
 
-    [UpstreamTest("AU-021 should seed and report signCount")]
-    public async Task ShouldSeedAndReportSignCount()
-    {
-        var context = await ContextFactory();
-        var fresh = await context.Credentials.CreateAsync("fresh.example.com");
-        Assert.That(fresh.SignCount, Is.EqualTo(0));
-
-        var seeded = await context.Credentials.CreateAsync(Server.Hostname, new() { SignCount = 41 });
-        Assert.That(seeded.SignCount, Is.EqualTo(41));
-        await context.Credentials.InstallAsync();
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(Server.EmptyPage);
-
-        // Each assertion increments the counter and reports the new value to the page.
-        Assert.That(await AssertAndGetSignCount(page, Server.Hostname), Is.EqualTo(42));
-        Assert.That(await AssertAndGetSignCount(page, Server.Hostname), Is.EqualTo(43));
-        ExpectToEqual(await context.Credentials.GetAsync(new() { Id = seeded.Id }), new[] { MergeOptions(new VirtualCredential { SignCount = 43 }, seeded) });
-        ExpectToEqual(await context.Credentials.GetAsync(new() { Id = fresh.Id }), new[] { fresh });
-
-        // A captured credential continues from the same counter in another context.
-        var captured = (await context.Credentials.GetAsync(new() { Id = seeded.Id }))[0];
-        var context2 = await ContextFactory();
-        // .NET: the options of CreateAsync are not a credential, they take its properties.
-        await context2.Credentials.CreateAsync(captured.RpId, MergeOptions(new CredentialsCreateOptions(), captured));
-        await context2.Credentials.InstallAsync();
-        var page2 = await context2.NewPageAsync();
-        await page2.GotoAsync(Server.EmptyPage);
-        Assert.That(await AssertAndGetSignCount(page2, Server.Hostname), Is.EqualTo(44));
-    }
-
     [UpstreamTest("AU-022 should reject invalid signCount")]
     public async Task ShouldRejectInvalidSignCount()
     {

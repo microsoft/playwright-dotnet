@@ -33,6 +33,8 @@ namespace Microsoft.Playwright.Impl;
 /// <summary>Port of packages/isomorphic/timeoutRunner.ts.</summary>
 internal static class TimeoutRunner
 {
+    internal const int MaxTimeout = 2147483647; // 2^31-1
+
     private static readonly int[] _defaultPollIntervals = { 100, 250, 500, 1000 };
 
     // .NET: "{ result: T, timedOut: false } | { timedOut: true }" is a tuple whose Result is
@@ -49,8 +51,7 @@ internal static class TimeoutRunner
         }
         try
         {
-            // .NET: Task.Delay() takes no more than int.MaxValue milliseconds.
-            var timeout = Task.Delay(TimeSpan.FromMilliseconds(Math.Min(int.MaxValue, Math.Max(0, deadline - Time.MonotonicTime()))), timer.Token);
+            var timeout = Task.Delay(TimeSpan.FromMilliseconds(Math.Max(0, Math.Min(deadline - Time.MonotonicTime(), MaxTimeout))), timer.Token);
             if (await Task.WhenAny(promise, timeout).ConfigureAwait(false) == promise)
             {
                 return (await promise.ConfigureAwait(false), false);

@@ -80,4 +80,23 @@ public class WebSocketTests : UpstreamPageTest
         var closed = Catch(() => socket.RunAndWaitForFrameSentAsync(() => Page.CloseAsync()));
         Assert.That((await closed).Message, Does.Contain(TargetClosedErrorMessage));
     }
+
+    [DotNetTest]
+    public async Task ShouldRunActionsAndFilterWorkerSockets()
+    {
+        var (worker, _) = await PromiseAll(
+            Page.WaitForWorkerAsync(),
+            Page.EvaluateAsync("() => { window.worker = new Worker(URL.createObjectURL(new Blob([''], { type: 'text/javascript' }))); }"));
+        var timeout = await Catch(() => worker.WaitForWebSocketAsync(new() { Timeout = 1 }));
+        Assert.That(timeout, Is.InstanceOf<TimeoutException>());
+
+        var socket = await worker.RunAndWaitForWebSocketAsync(() => worker.EvaluateAsync(@"host => {
+    new WebSocket(`ws://${host}/bogus-ws`);
+    new WebSocket(`ws://${host}/ws`);
+  }", Server.Host), new() { Predicate = socket => socket.Url == $"ws://{Server.Host}/ws" });
+        Assert.That(socket.Url, Is.EqualTo($"ws://{Server.Host}/ws"));
+
+        var closed = Catch(() => worker.RunAndWaitForWebSocketAsync(() => Page.EvaluateAsync("() => window.worker.terminate()")));
+        Assert.That((await closed).Message, Does.Contain(TargetClosedErrorMessage));
+    }
 }

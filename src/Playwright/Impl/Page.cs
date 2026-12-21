@@ -1078,11 +1078,6 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
         {
             throw new PlaywrightException("Route from har is not supported in thin clients");
         }
-        if (options?.Update == true)
-        {
-            await _browserContext.Tracing.RecordIntoHARAsync(har, this, options).ConfigureAwait(false);
-            return;
-        }
         // .NET: "url" of upstream is three properties of the options.
         URLMatch? url = null;
         if (options?.UrlRegex != null)
@@ -1092,6 +1087,22 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
         else if (!string.IsNullOrEmpty(options?.UrlString ?? options?.Url))
         {
             url = new() { Glob = options!.UrlString ?? options.Url };
+        }
+        if (options?.Update == true)
+        {
+            var handler = await HarRouter.CreateHarUpdateHandlerAsync(
+                _browserContext.Tracing,
+                har,
+                this,
+                new()
+                {
+                    UrlString = options.UrlString ?? options.Url,
+                    UrlRegex = options.UrlRegex,
+                    UpdateContent = options.UpdateContent.ToValueString(),
+                    UpdateMode = options.UpdateMode.ToValueString(),
+                }).ConfigureAwait(false);
+            await RouteAsync(url ?? new() { Glob = "**/*" }, handler).ConfigureAwait(false);
+            return;
         }
         var harRouter = await HarRouter.CreateAsync(localUtils, har, options?.NotFound ?? HarNotFound.Abort, new() { UrlMatch = url }).ConfigureAwait(false);
         _harRouters.Add(harRouter);

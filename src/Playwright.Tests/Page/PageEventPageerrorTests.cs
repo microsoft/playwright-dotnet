@@ -377,4 +377,37 @@ function c() {
         Assert.That(error.Split('\n')[0], Is.EqualTo("Error: genuine error"));
         Assert.That(errors, Is.EqualTo(new[] { "Error: genuine error" }));
     }
+
+    [UpstreamTest("ER-025 should capture ten frames for cross-origin errors")]
+    public async Task ShouldCaptureTenFramesForCrossOriginErrors()
+    {
+        Info.Skip(BrowserName != "chromium" || BrowserMajorVersion < 155, "Chromium reports cross-origin errors without an exception object.");
+
+        var scriptUrl = Server.CrossProcessPrefix + "/deep-error.js";
+        Server.SetRoute("/deep-error.js", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/javascript");
+            res.End(@"function recurse(depth) {
+  if (depth)
+    recurse(depth - 1);
+  else
+    throw new Error('Deep error');
+}
+recurse(20);");
+        });
+        Server.SetRoute("/deep-error.html", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/html");
+            res.End($"<script src=\"{scriptUrl}\"></script>");
+        });
+        var (error, _) = await PromiseAll(
+            Once<string>(h => Page.PageError += h, h => Page.PageError -= h),
+            Page.GotoAsync(Server.Prefix + "/deep-error.html"));
+        // .NET: the page error is the stack as a string.
+        Assert.That(error, Is.EqualTo(string.Join("\n", new[]
+        {
+            "Uncaught Error: Deep error",
+            $"    at recurse ({scriptUrl}:5:11)",
+        }.Concat(Enumerable.Repeat($"    at recurse ({scriptUrl}:3:5)", 9)))));
+    }
 }
