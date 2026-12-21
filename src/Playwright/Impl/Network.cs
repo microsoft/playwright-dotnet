@@ -1070,7 +1070,8 @@ internal class WebSocketFrame : IWebSocketFrame
 
 internal class WebSocket : ChannelOwner<channels.WebSocketChannel, channels.WebSocketInitializer>, IWebSocket
 {
-    private readonly Page _page;
+    private readonly Page? _page;
+    private readonly Worker? _worker;
     private bool _isClosed;
 
     internal static WebSocket From(channels.WebSocketChannel webSocket)
@@ -1081,7 +1082,8 @@ internal class WebSocket : ChannelOwner<channels.WebSocketChannel, channels.WebS
     internal WebSocket(ChannelOwner parent, string type, string guid, channels.WebSocketInitializer initializer) : base(parent, type, guid, initializer)
     {
         _isClosed = false;
-        _page = (Page)parent;
+        _worker = parent as Worker;
+        _page = _worker != null ? _worker._page : parent as Page;
         _channel.FrameSent += @event =>
         {
             if (@event.Opcode == 1)
@@ -1127,12 +1129,20 @@ internal class WebSocket : ChannelOwner<channels.WebSocketChannel, channels.WebS
     // .NET: waitForEvent() is a pair of methods per event, with an action for RunAndWaitForXxxAsync().
     private Task<IWebSocketFrame> WaitForEventAsync(PlaywrightEvent<IWebSocketFrame> @event, Func<IWebSocketFrame, bool>? predicate, float? timeout, Func<Task>? action = null) => WrapApiCallAsync(async () =>
     {
-        var timeoutOptions = _page._timeoutSettings.Timeout(timeout);
+        var timeoutSettings = _page?._timeoutSettings ?? _worker?._context?._timeoutSettings ?? new TimeoutSettings();
+        var timeoutOptions = timeoutSettings.Timeout(timeout);
         var waiter = Waiter.CreateForEvent(this, @event.Name);
         waiter.RejectOnTimeout(timeoutOptions, $"Timeout {timeoutOptions.Timeout.ToJsString()}ms exceeded while waiting for event \"{@event.Name}\"");
         waiter.RejectOnEvent(this, Events.WebSocket.Error, new PlaywrightException("Socket error"));
         waiter.RejectOnEvent(this, Events.WebSocket.Close, new PlaywrightException("Socket closed"));
-        waiter.RejectOnEvent(_page, Events.Page.Close, () => _page.CloseErrorWithReason());
+        if (_page != null)
+        {
+            waiter.RejectOnEvent(_page, Events.Page.Close, () => _page.CloseErrorWithReason());
+        }
+        if (_worker != null)
+        {
+            waiter.RejectOnEvent(_worker, Events.Worker.Close, () => _worker.CloseErrorWithReason());
+        }
         var result = await waiter.WaitForEventAsync(this, @event, predicate, action).ConfigureAwait(false);
         await waiter.WaitForActionAsync().ConfigureAwait(false);
         waiter.Dispose();

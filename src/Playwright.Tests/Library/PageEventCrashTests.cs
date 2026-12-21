@@ -65,6 +65,25 @@ public class PageEventCrashTests : UpstreamPageTest
         Assert.That(crashedPage, Is.SameAs(Page));
     }
 
+    [UpstreamTest("ER-023 should report navigation after a crash")]
+    public async Task ShouldReportNavigationAfterACrash()
+    {
+        Info.Skip(BrowserName != "chromium" || Headless, "Crashed tabs can recover in headed Chromium.");
+
+        await Page.GotoAsync(Server.EmptyPage);
+        var popupPromise = Page.WaitForPopupAsync();
+        await Page.EvaluateAsync("url => window.open(url)", Server.CrossProcessPrefix + "/empty.html");
+        var popup = await popupPromise;
+        await popup.WaitForLoadStateAsync();
+        Crash();
+        await Once<IPage>(h => Page.Crash += h, h => Page.Crash -= h);
+
+        var navigatedPromise = Once<IFrame>(h => Page.FrameNavigated += h, h => Page.FrameNavigated -= h);
+        await popup.EvaluateAsync("url => window.opener.location.href = url", Server.Prefix + "/one-style.html");
+        Assert.That(await navigatedPromise, Is.SameAs(Page.MainFrame));
+        Assert.That(Page.Url, Is.EqualTo(Server.Prefix + "/one-style.html"));
+    }
+
     [UpstreamTest("ER-015 should throw on any action after page crashes")]
     public async Task ShouldThrowOnAnyActionAfterPageCrashes()
     {

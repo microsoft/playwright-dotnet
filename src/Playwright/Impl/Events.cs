@@ -120,5 +120,6 @@ internal static class Events
     {
         internal static readonly PlaywrightEvent<IWorker> Close = new("Close");
         internal static readonly PlaywrightEvent<IConsoleMessage> Console = new("Console");
+        internal static readonly PlaywrightEvent<IWebSocket> WebSocket = new("WebSocket");
     }
 }

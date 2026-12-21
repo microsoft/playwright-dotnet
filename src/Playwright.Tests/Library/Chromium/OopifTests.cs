@@ -350,19 +350,24 @@ public class OopifTests : UpstreamBrowserTest
     iframe.style.height = '520px';
     iframe.style.marginLeft = '42px';
     iframe.style.marginTop = '17px';
+    iframe.style.border = '5px solid';
+    iframe.style.padding = '7px';
   }");
         await page.Frames[1].GotoAsync(page.Frames[1].Url);
 
         await AssertOOPIFCount(Browser, 1);
         var handle1 = await page.Frames[1].QuerySelectorAsync(".box:nth-of-type(13)");
-        await Expect(async () => ExpectToEqual(await handle1.BoundingBoxAsync(), new { x = 100 + 42, y = 50 + 17, width = 50, height = 50 })).ToPassAsync();
+        await Expect(async () => ExpectToEqual(await handle1.BoundingBoxAsync(), new { x = 100 + 42 + 12, y = 50 + 17 + 12, width = 50, height = 50 })).ToPassAsync();
+        await handle1.EvaluateAsync("element => window.addEventListener('click', event => element.textContent = `${event.clientX},${event.clientY}`)");
+        await handle1.ClickAsync();
+        Assert.That(await handle1.TextContentAsync(), Is.EqualTo("125,75"));
 
         await PromiseAll(
             page.Frames[1].WaitForNavigationAsync(),
             page.EvaluateAsync("goLocal()"));
         await AssertOOPIFCount(Browser, 0);
         var handle2 = await page.Frames[1].QuerySelectorAsync(".box:nth-of-type(13)");
-        await Expect(async () => ExpectToEqual(await handle2.BoundingBoxAsync(), new { x = 100 + 42, y = 50 + 17, width = 50, height = 50 })).ToPassAsync();
+        await Expect(async () => ExpectToEqual(await handle2.BoundingBoxAsync(), new { x = 100 + 42 + 12, y = 50 + 17 + 12, width = 50, height = 50 })).ToPassAsync();
     }
 
     [UpstreamTest("OO-020 should click")]

@@ -148,6 +148,8 @@ internal class Browser : ChannelOwner<channels.BrowserChannel, channels.BrowserI
 
     public string Version => _initializer.Version;
 
+    public string UserAgent => _initializer.UserAgent;
+
     // .NET: the options have no metadata.
     [MethodImpl(MethodImplOptions.NoInlining)]
     public async Task<BrowserBindResult> BindAsync(string title, BrowserBindOptions? options = default)

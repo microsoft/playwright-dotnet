@@ -305,7 +305,7 @@ internal class Waiter
         // resolves on the dispatcher thread, as every promise that library code awaits.
         var dispatcher = _channelOwner._connection.Dispatcher;
         var promise = new TaskCompletionSource<bool>();
-        var timer = new Timer(_ => dispatcher.Complete(promise, true), null, (long)Math.Min(Math.Max(timeout, 0), int.MaxValue), Timeout.Infinite);
+        var timer = new Timer(_ => dispatcher.Complete(promise, true), null, (long)Math.Min(Math.Max(timeout, 0), TimeoutRunner.MaxTimeout), Timeout.Infinite);
         return (promise.Task, timer.Dispose);
     }
 

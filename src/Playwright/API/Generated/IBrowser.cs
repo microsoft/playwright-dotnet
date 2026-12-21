@@ -186,6 +186,14 @@ public partial interface IBrowser : IAsyncDisposable
     /// <summary><para>Unbinds the browser server previously bound with <see cref="IBrowser.BindAsync"/>.</para></summary>
     Task UnbindAsync();
 
+    /// <summary>
+    /// <para>
+    /// Returns the browser's default user agent. This value is not affected by user agent
+    /// overrides in browser contexts.
+    /// </para>
+    /// </summary>
+    string UserAgent { get; }
+
     /// <summary><para>Returns the browser version.</para></summary>
     string Version { get; }
 }

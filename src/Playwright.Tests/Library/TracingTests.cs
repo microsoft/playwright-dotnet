@@ -712,6 +712,7 @@ public class TracingTests : UpstreamBrowserTest
         Info.Fixme(id == "fit" && BrowserName == "chromium" && Platform == "darwin", "High DPI maxes image at 600x600");
         Info.Fixme(id == "fit" && BrowserName == "webkit" && Platform == "linux", "Image size is flaky");
         Info.Fixme(BrowserName == "firefox" && !Headless, "Image size is different");
+        Info.Slow();
 
         var scale = Math.Min(Math.Min(800d / width, 800d / height), 1);
         var previewWidth = width * scale;

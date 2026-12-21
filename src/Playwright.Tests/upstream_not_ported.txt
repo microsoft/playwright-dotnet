@@ -175,7 +175,6 @@ IS-032      The arg parameter and the exposeFunctions option of addInitScript() 
 IS-033      The arg parameter and the exposeFunctions option of addInitScript() are not in the .NET API.
 IS-034      The arg parameter and the exposeFunctions option of addInitScript() are not in the .NET API.
 # library/browsercontext-basic
-BC-030      Reads the expected user agent with browser._channel.defaultUserAgentForTest(), an internal command of the protocol for tests. The .NET API has no call that sends it, so the test would have to reach into the channel of the .NET client.
 BC-084      The locateOnlyVisible option of browser.newContext() is not in the .NET API (langs: js in docs/src/api/params.md).
 # library/browsercontext-credentials
 # library/browsercontext-events
@@ -197,6 +196,8 @@ library/browsercontext-reuse        The reusedContext fixture calls browser._new
 RO-185      The URLPattern argument of context.route() is not in the .NET API: RouteAsync takes a string, a Regex or a predicate.
 RO-206      The 'error' event of BrowserContext and Page is not in the .NET API (langs: js, python).
 # library/browsercontext-storage-state
+# library/browsercontext-webauthn
+AU-021      Seeds signCount with 4294967293; CredentialsCreateOptions.SignCount is a signed 32-bit int in the .NET API.
 # library/browsertype-connect
 BT-034      Sets process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0' for the WebSocket connection, which the Node.js client makes in the process of the test. In .NET the driver makes it, and the driver of the fixture is already running: the test would need a driver of its own that is started with the variable, a connect fixture on that driver, and the pipe between the two WebSockets of the 'ws' package written again for ClientWebSocket.
 BT-041      The test changes playwright._defaultLaunchOptions.headless, an internal of the Node.js client that startRemoteServer and connect read, and passes the __testHookKeepTestTimeout option of page.pause(), which is not in the .NET API.
@@ -264,6 +265,7 @@ CR-037      context.serviceWorkers() and the 'serviceworker' event of the contex
 CR-038      context.serviceWorkers() and the 'serviceworker' event of the context are not in the .NET API.
 CR-039      context.serviceWorkers() and the 'serviceworker' event of the context are not in the .NET API.
 CR-041      context.serviceWorkers() and the 'serviceworker' event of the context are not in the .NET API.
+CR-049      context.serviceWorkers() and the 'serviceworker' event of the context are not in the .NET API.
 # library/chromium/launcher
 CR-033      browserType.launchServer() is not in the .NET API.
 CR-034      browserType.launchServer() is not in the .NET API.
@@ -287,7 +289,6 @@ DC-031      Passes a function as the __testHookBeforeCreateBrowser option of lau
 DC-032      Passes a function as the __testHookBeforeCreateBrowser option of launchPersistentContext(), a hook of the Node.js client that the .NET API does not have.
 DC-034      page.coverage is not in the .NET API.
 DC-036      Passes a function as the __testHookOnConnectToBrowser option of launchPersistentContext(), a hook of the Node.js client that the .NET API does not have.
-DC-038      Reads the expected user agent with browser._channel.defaultUserAgentForTest(), an internal command of the protocol for tests. The .NET API has no call that sends it, so the test would have to reach into the channel of the .NET client.
 # library/geolocation
 GE-004      Calls setGeolocation() without latitude (@ts-expect-error); Geolocation.Latitude is a float in .NET and can not be missing.
 GE-006      Passes a geolocation without longitude (@ts-expect-error); Geolocation.Longitude is a float in .NET and can not be missing.
@@ -325,6 +326,8 @@ MC-019      Calls context._startRecording() and context._stopRecording(), intern
 library/network-timeout             Tests utils.httpRequest() of the coreBundle of the driver, not the client API.
 # library/page-clock
 CK-048      Calls clock.runFor(0.5): RunForAsync takes a long or a string, not a fraction of a millisecond.
+# library/page-event-crash
+ER-024      Reads the server frame manager and emits a server lifecycle event through toImpl(), which only the Node.js tests can reach.
 # library/proxy
 PR-001      Passes a number as proxy.server (@ts-expect-error): Proxy.Server is a string in .NET.
 # library/proxy-pattern

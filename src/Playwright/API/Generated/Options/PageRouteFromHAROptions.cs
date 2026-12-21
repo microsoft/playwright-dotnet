@@ -63,6 +63,11 @@ public class PageRouteFromHAROptions
     /// of serving from file. The file is written to disk when <see cref="IBrowserContext.CloseAsync"/>
     /// is called.
     /// </para>
+    /// <para>
+    /// Only requests that reach this handler in the route chain are recorded. Requests
+    /// handled by another route before reaching this handler are not recorded. See <see
+    /// cref="IRoute.FallbackAsync"/> for the order of the handlers.
+    /// </para>
     /// </summary>
     [JsonPropertyName("update")]
     public bool? Update { get; set; }

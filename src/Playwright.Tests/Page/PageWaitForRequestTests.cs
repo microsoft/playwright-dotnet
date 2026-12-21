@@ -86,8 +86,10 @@ public class PageWaitForRequestTests : UpstreamPageTest
     public async Task ShouldWorkWithNoTimeout()
     {
         await Page.GotoAsync(Server.EmptyPage);
-        var (request, _) = await PromiseAll(
+        var (request, _, _, _) = await PromiseAll(
             Page.WaitForRequestAsync(Server.Prefix + "/digits/2.png", new() { Timeout = 0 }),
+            Page.WaitForRequestAsync(Server.Prefix + "/digits/2.png", new() { Timeout = 2147483648 }),
+            Page.WaitForRequestAsync(Server.Prefix + "/digits/2.png", new() { Timeout = float.PositiveInfinity }),
             Page.EvaluateAsync(@"() => window.builtins.setTimeout(() => {
       void fetch('/digits/1.png');
       void fetch('/digits/2.png');

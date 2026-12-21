@@ -2227,6 +2227,8 @@ internal class BrowserInitializer : IProtocolObject
 
     public required string Name { get; set; }
 
+    public required string UserAgent { get; set; }
+
     // 'chromium' | 'firefox' | 'webkit'
     public required string BrowserName { get; set; }
 
@@ -2236,6 +2238,7 @@ internal class BrowserInitializer : IProtocolObject
         {
             "version" => Version,
             "name" => Name,
+            "userAgent" => UserAgent,
             "browserName" => BrowserName,
             _ => null,
         };
@@ -2245,6 +2248,7 @@ internal class BrowserInitializer : IProtocolObject
             {
                 case "version": Version = (string)value!; break;
                 case "name": Name = (string)value!; break;
+                case "userAgent": UserAgent = (string)value!; break;
                 case "browserName": BrowserName = (string)value!; break;
             }
         }
@@ -2264,8 +2268,6 @@ internal class BrowserChannel : Channel
     public Task CloseAsync(BrowserCloseParams @params, TimeoutOptions options) => CallAsync("close", @params, options);
 
     public Task KillForTestsAsync(BrowserKillForTestsParams @params, TimeoutOptions options) => CallAsync("killForTests", @params, options);
-
-    public Task<BrowserDefaultUserAgentForTestResult> DefaultUserAgentForTestAsync(BrowserDefaultUserAgentForTestParams @params, TimeoutOptions options) => CallAsync<BrowserDefaultUserAgentForTestResult>("defaultUserAgentForTest", @params, options);
 
     public Task<BrowserNewContextResult> NewContextAsync(BrowserNewContextParams @params, TimeoutOptions options) => CallAsync<BrowserNewContextResult>("newContext", @params, options);
 
@@ -2429,41 +2431,6 @@ internal class BrowserKillForTestsParams : IProtocolObject
     {
         get => null;
         set { }
-    }
-}
-
-internal class BrowserDefaultUserAgentForTestParams : IProtocolObject
-{
-    object? IProtocolObject.this[string key]
-    {
-        get => null;
-        set { }
-    }
-}
-
-internal class BrowserDefaultUserAgentForTestResult : IProtocolObject
-{
-    public BrowserDefaultUserAgentForTestResult() { }
-
-    [SetsRequiredMembers]
-    internal BrowserDefaultUserAgentForTestResult(FromWire wire) { }
-
-    public required string UserAgent { get; set; }
-
-    object? IProtocolObject.this[string key]
-    {
-        get => key switch
-        {
-            "userAgent" => UserAgent,
-            _ => null,
-        };
-        set
-        {
-            switch (key)
-            {
-                case "userAgent": UserAgent = (string)value!; break;
-            }
-        }
     }
 }
 
@@ -3315,6 +3282,8 @@ internal class BrowserContextChannel : Channel
     public Task RegisterSelectorEngineAsync(BrowserContextRegisterSelectorEngineParams @params, TimeoutOptions options) => CallAsync("registerSelectorEngine", @params, options);
 
     public Task SetTestIdAttributeNameAsync(BrowserContextSetTestIdAttributeNameParams @params, TimeoutOptions options) => CallAsync("setTestIdAttributeName", @params, options);
+
+    public Task SetUserAgentAsync(BrowserContextSetUserAgentParams @params, TimeoutOptions options) => CallAsync("setUserAgent", @params, options);
 
     public Task SetExtraHTTPHeadersAsync(BrowserContextSetExtraHTTPHeadersParams @params, TimeoutOptions options) => CallAsync("setExtraHTTPHeaders", @params, options);
 
@@ -4271,6 +4240,32 @@ internal class BrowserContextSetTestIdAttributeNameParams : IProtocolObject
             switch (key)
             {
                 case "testIdAttributeName": TestIdAttributeName = (string)value!; break;
+            }
+        }
+    }
+}
+
+internal class BrowserContextSetUserAgentParams : IProtocolObject
+{
+    public BrowserContextSetUserAgentParams() { }
+
+    [SetsRequiredMembers]
+    internal BrowserContextSetUserAgentParams(FromWire wire) { }
+
+    public required string UserAgent { get; set; }
+
+    object? IProtocolObject.this[string key]
+    {
+        get => key switch
+        {
+            "userAgent" => UserAgent,
+            _ => null,
+        };
+        set
+        {
+            switch (key)
+            {
+                case "userAgent": UserAgent = (string)value!; break;
             }
         }
     }
@@ -18025,6 +18020,8 @@ internal class TracingChannel : Channel
 
     public Task<TracingHarStartResult> HarStartAsync(TracingHarStartParams @params, TimeoutOptions options) => CallAsync<TracingHarStartResult>("harStart", @params, options);
 
+    public Task HarRecordRequestAsync(TracingHarRecordRequestParams @params, TimeoutOptions options) => CallAsync("harRecordRequest", @params, options);
+
     public Task<TracingHarExportResult> HarExportAsync(TracingHarExportParams @params, TimeoutOptions options) => CallAsync<TracingHarExportResult>("harExport", @params, options);
 }
 
@@ -18314,6 +18311,36 @@ internal class TracingHarStartResult : IProtocolObject
     }
 }
 
+internal class TracingHarRecordRequestParams : IProtocolObject
+{
+    public TracingHarRecordRequestParams() { }
+
+    [SetsRequiredMembers]
+    internal TracingHarRecordRequestParams(FromWire wire) { }
+
+    public required string HarId { get; set; }
+
+    public required RequestChannel Request { get; set; }
+
+    object? IProtocolObject.this[string key]
+    {
+        get => key switch
+        {
+            "harId" => HarId,
+            "request" => Request,
+            _ => null,
+        };
+        set
+        {
+            switch (key)
+            {
+                case "harId": HarId = (string)value!; break;
+                case "request": Request = (RequestChannel)value!; break;
+            }
+        }
+    }
+}
+
 internal class TracingHarExportParams : IProtocolObject
 {
     public TracingHarExportParams() { }
@@ -18403,6 +18430,8 @@ internal class WorkerChannel : Channel
 
     public event Action<WorkerCloseEvent>? Close;
 
+    public event Action<WorkerWebSocketEvent>? WebSocket;
+
     public Task<WorkerEvaluateExpressionResult> EvaluateExpressionAsync(WorkerEvaluateExpressionParams @params, TimeoutOptions options) => CallAsync<WorkerEvaluateExpressionResult>("evaluateExpression", @params, options);
 
     public Task<WorkerEvaluateExpressionHandleResult> EvaluateExpressionHandleAsync(WorkerEvaluateExpressionHandleParams @params, TimeoutOptions options) => CallAsync<WorkerEvaluateExpressionHandleResult>("evaluateExpressionHandle", @params, options);
@@ -18415,6 +18444,7 @@ internal class WorkerChannel : Channel
         {
             case "console": Console?.Invoke((WorkerConsoleEvent)@params!); break;
             case "close": Close?.Invoke((WorkerCloseEvent?)@params ?? new WorkerCloseEvent()); break;
+            case "webSocket": WebSocket?.Invoke((WorkerWebSocketEvent)@params!); break;
             default: base.Emit(@event, @params); break;
         }
     }
@@ -18468,6 +18498,32 @@ internal class WorkerCloseEvent : IProtocolObject
     {
         get => null;
         set { }
+    }
+}
+
+internal class WorkerWebSocketEvent : IProtocolObject
+{
+    public WorkerWebSocketEvent() { }
+
+    [SetsRequiredMembers]
+    internal WorkerWebSocketEvent(FromWire wire) { }
+
+    public required WebSocketChannel WebSocket { get; set; }
+
+    object? IProtocolObject.this[string key]
+    {
+        get => key switch
+        {
+            "webSocket" => WebSocket,
+            _ => null,
+        };
+        set
+        {
+            switch (key)
+            {
+                case "webSocket": WebSocket = (WebSocketChannel)value!; break;
+            }
+        }
     }
 }
 
@@ -18598,7 +18654,7 @@ internal class WorkerUpdateSubscriptionParams : IProtocolObject
     [SetsRequiredMembers]
     internal WorkerUpdateSubscriptionParams(FromWire wire) { }
 
-    // 'console'
+    // 'console' | 'webSocket'
     public required string Event { get; set; }
 
     public required bool Enabled { get; set; }

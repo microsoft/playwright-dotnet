@@ -451,6 +451,7 @@ internal static partial class ValidatorPrimitives
             ("urlRegexFlags", TString),
             ("harPath", TString),
             ("resourcesDir", TString),
+            ("recordOnRoute", TBoolean),
         ]);
     }
 
@@ -977,6 +978,7 @@ internal static partial class ValidatorPrimitives
         Scheme["BrowserInitializer"] = TObject(w => new BrowserInitializer(w), [
             ("version", TString),
             ("name", TString),
+            ("userAgent", TString),
             ("browserName", TEnum(["chromium", "firefox", "webkit"])),
         ]);
         Scheme["BrowserContextEvent"] = TObject(w => new BrowserContextEvent(w), [
@@ -1002,10 +1004,6 @@ internal static partial class ValidatorPrimitives
         Scheme["BrowserCloseResult"] = TOptional(TObject([]));
         Scheme["BrowserKillForTestsParams"] = TOptional(TObject(_ => new BrowserKillForTestsParams(), []));
         Scheme["BrowserKillForTestsResult"] = TOptional(TObject([]));
-        Scheme["BrowserDefaultUserAgentForTestParams"] = TOptional(TObject(_ => new BrowserDefaultUserAgentForTestParams(), []));
-        Scheme["BrowserDefaultUserAgentForTestResult"] = TObject(w => new BrowserDefaultUserAgentForTestResult(w), [
-            ("userAgent", TString),
-        ]);
         Scheme["BrowserNewContextParams"] = TObject(_ => new BrowserNewContextParams(), [], [
             ("noDefaultViewport", TBoolean),
             ("viewport", TObject(w => new ContextOptionsViewport(w), [
@@ -1404,6 +1402,10 @@ internal static partial class ValidatorPrimitives
             ("testIdAttributeName", TString),
         ]);
         Scheme["BrowserContextSetTestIdAttributeNameResult"] = TOptional(TObject([]));
+        Scheme["BrowserContextSetUserAgentParams"] = TObject(w => new BrowserContextSetUserAgentParams(w), [
+            ("userAgent", TString),
+        ]);
+        Scheme["BrowserContextSetUserAgentResult"] = TOptional(TObject([]));
         Scheme["BrowserContextSetExtraHTTPHeadersParams"] = TObject(w => new BrowserContextSetExtraHTTPHeadersParams(w), [
             ("headers", TArray<NameValue>(TType("NameValue"))),
         ]);
@@ -3727,6 +3729,11 @@ internal static partial class ValidatorPrimitives
         Scheme["TracingHarStartResult"] = TObject(w => new TracingHarStartResult(w), [
             ("harId", TString),
         ]);
+        Scheme["TracingHarRecordRequestParams"] = TObject(w => new TracingHarRecordRequestParams(w), [
+            ("harId", TString),
+            ("request", TChannel(["Request"])),
+        ]);
+        Scheme["TracingHarRecordRequestResult"] = TOptional(TObject([]));
         Scheme["TracingHarExportParams"] = TObject(w => new TracingHarExportParams(w), [
             ("mode", TEnum(["archive", "entries"])),
         ], [
@@ -3755,6 +3762,9 @@ internal static partial class ValidatorPrimitives
             ("timestamp", TFloat),
         ]);
         Scheme["WorkerCloseEvent"] = TOptional(TObject(_ => new WorkerCloseEvent(), []));
+        Scheme["WorkerWebSocketEvent"] = TObject(w => new WorkerWebSocketEvent(w), [
+            ("webSocket", TChannel(["WebSocket"])),
+        ]);
         Scheme["WorkerEvaluateExpressionParams"] = TObject(w => new WorkerEvaluateExpressionParams(w), [
             ("expression", TString),
             ("arg", TType("SerializedArgument")),
@@ -3774,7 +3784,7 @@ internal static partial class ValidatorPrimitives
             ("handle", TChannel(["ElementHandle", "JSHandle"])),
         ]);
         Scheme["WorkerUpdateSubscriptionParams"] = TObject(w => new WorkerUpdateSubscriptionParams(w), [
-            ("event", TEnum(["console"])),
+            ("event", TEnum(["console", "webSocket"])),
             ("enabled", TBoolean),
         ]);
         Scheme["WorkerUpdateSubscriptionResult"] = TOptional(TObject([]));

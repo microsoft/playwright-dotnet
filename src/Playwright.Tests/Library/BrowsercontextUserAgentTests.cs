@@ -60,6 +60,32 @@ public class BrowsercontextUserAgentTests : UpstreamBrowserTest
         Assert.That(serverRequest.Headers["user-agent"], Is.EqualTo("my-custom-user-agent"));
     }
 
+    [UpstreamTest("UA-008 should change user agent for existing and new pages")]
+    public async Task ShouldChangeUserAgentForExistingAndNewPages()
+    {
+        var context = await ContextFactory(new() { UserAgent = "original-user-agent" });
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Server.EmptyPage);
+        var defaultUserAgent = Browser.UserAgent;
+        await context.SetUserAgentAsync("updated-user-agent");
+        Assert.That(await page.EvaluateAsync<string>("() => navigator.userAgent"), Is.EqualTo("updated-user-agent"));
+
+        var newPage = await context.NewPageAsync();
+        foreach (var p in new[] { page, newPage })
+        {
+            var (request, _) = await PromiseAll(
+                Server.WaitForRequest("/empty.html"),
+                p.GotoAsync(Server.EmptyPage));
+            Assert.That(request.Headers["user-agent"], Is.EqualTo("updated-user-agent"));
+            Assert.That(await p.EvaluateAsync<string>("() => navigator.userAgent"), Is.EqualTo("updated-user-agent"));
+        }
+        var (request2, _) = await PromiseAll(
+            Server.WaitForRequest("/empty.html"),
+            context.APIRequest.GetAsync(Server.EmptyPage));
+        Assert.That(request2.Headers["user-agent"], Is.EqualTo("updated-user-agent"));
+        Assert.That(Browser.UserAgent, Is.EqualTo(defaultUserAgent));
+    }
+
     [UpstreamTest("UA-002 should work for subframes")]
     public async Task ShouldWorkForSubframes()
     {

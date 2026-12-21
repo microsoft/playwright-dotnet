@@ -201,16 +201,61 @@ public class PageAriaSnapshotJsonTests : UpstreamPageTest
     [UpstreamTest("AR-103 should snapshot iframes in ai mode")]
     public async Task ShouldSnapshotIframesInAiMode()
     {
-        await Page.SetContentAsync(@"
+        Server.SetRoute("/outer.html", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/html");
+            res.End($@"
+      <button style=""position:absolute;left:10px;top:15px;width:80px;height:20px"">In frame</button>
+      <iframe style=""position:absolute;left:30px;top:40px;width:200px;height:100px;border:3px solid;padding:9px""
+        src=""{Server.CrossProcessPrefix}/inner.html""></iframe>
+    ");
+        });
+        Server.SetRoute("/inner.html", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/html");
+            res.End("<button style=\"position:absolute;left:8px;top:8px;width:80px;height:20px\" onclick=\"this.textContent='Clicked'\">Nested</button>");
+        });
+        await Page.SetContentAsync($@"
     <h1>Hello</h1>
-    <iframe srcdoc=""<button>In frame</button>""></iframe>
+    <iframe style=""position:absolute;left:400px;top:200px;width:300px;height:200px;border:5px solid;padding:7px""
+      src=""{Server.Prefix}/outer.html""></iframe>
   ");
-        var json = JsonSerializer.Deserialize<JsonElement>(await Page.AriaSnapshotJSONAsync(new() { Mode = AriaSnapshotMode.Ai }));
+        var json = JsonSerializer.Deserialize<JsonElement>(await Page.AriaSnapshotJSONAsync(new() { Mode = AriaSnapshotMode.Ai, Boxes = true }));
         var iframe = FindNode(json, node => node.GetProperty("role").GetString() == "iframe");
         Assert.That(iframe?.GetProperty("ref").GetString(), Is.Not.Empty);
         var button = FindNode(iframe.Value.GetProperty("children"), node => node.GetProperty("role").GetString() == "button");
         Assert.That(button?.GetProperty("name").GetString(), Is.EqualTo("In frame"));
         Assert.That(button?.GetProperty("ref").GetString(), Does.Match(@"^f\d+e\d+$"));
+        ExpectToEqual(button?.GetProperty("box"), new { x = 422, y = 227, width = 80, height = 20 });
+        var nested = FindNode(iframe.Value.GetProperty("children"), node => node.TryGetProperty("name", out var name) && name.GetString() == "Nested");
+        ExpectToEqual(nested?.GetProperty("box"), new { x = 462, y = 272, width = 80, height = 20 });
+        var aiLocatorSnapshot = JsonSerializer.Deserialize<JsonElement>(await Page.GetByRef(nested.Value.GetProperty("ref").GetString()).AriaSnapshotJSONAsync(new() { Mode = AriaSnapshotMode.Ai, Boxes = true }));
+        ExpectToEqual(FindNode(aiLocatorSnapshot, node => node.GetProperty("role").GetString() == "button")?.GetProperty("box"), nested.Value.GetProperty("box"));
+        var locatorSnapshot = JsonSerializer.Deserialize<JsonElement>(await Page.GetByRef(nested.Value.GetProperty("ref").GetString()).AriaSnapshotJSONAsync(new() { Boxes = true }));
+        ExpectToEqual(FindNode(locatorSnapshot, node => node.GetProperty("role").GetString() == "button")?.GetProperty("box"), nested.Value.GetProperty("box"));
+        var box = nested.Value.GetProperty("box");
+        await Page.Mouse.ClickAsync(box.GetProperty("x").GetSingle() + box.GetProperty("width").GetSingle() / 2, box.GetProperty("y").GetSingle() + box.GetProperty("height").GetSingle() / 2);
+        await Expect(Page.FrameLocator("iframe").FrameLocator("iframe").GetByRole(AriaRole.Button)).ToHaveTextAsync("Clicked");
+    }
+
+    [UpstreamTest("AR-180 should snapshot boxes when the frame has no bounding box")]
+    public async Task ShouldSnapshotBoxesWhenTheFrameHasNoBoundingBox()
+    {
+        await Page.SetContentAsync("<iframe srcdoc=\"<button style='position:absolute;left:10px;top:15px;width:80px;height:20px'>In frame</button>\"></iframe>");
+        var button = Page.FrameLocator("iframe").Locator("button");
+        await Expect(button).ToHaveCountAsync(1);
+        await Page.Locator("iframe").EvaluateAsync("iframe => iframe.style.display = 'none'");
+        Assert.That(await Page.Locator("iframe").BoundingBoxAsync(), Is.Null);
+        foreach (var mode in new[] { AriaSnapshotMode.Default, AriaSnapshotMode.Ai })
+        {
+            var withoutBoxes = await button.AriaSnapshotJSONAsync(new() { Mode = mode });
+            var json = JsonSerializer.Deserialize<JsonElement>(await button.AriaSnapshotJSONAsync(new() { Mode = mode, Boxes = true, Timeout = 2000 }));
+            ExpectToEqual(json.EnumerateArray().Select(node => node.EnumerateObject().Where(property => property.Name != "box").ToDictionary(property => property.Name, property => property.Value)).ToArray(), JsonSerializer.Deserialize<JsonElement>(withoutBoxes));
+            if (json.GetArrayLength() > 0)
+            {
+                ExpectToEqual(json[0].GetProperty("box"), new { x = 10, y = 15, width = 80, height = 20 });
+            }
+        }
     }
 
     [UpstreamTest("AR-104 should limit depth")]

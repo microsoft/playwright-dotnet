@@ -658,6 +658,140 @@ public class BrowsercontextHarTests : UpstreamBrowserTest
         await Expect(page2.Locator("body")).ToHaveCSSAsync("background-color", "rgb(255, 192, 203)");
     }
 
+    [UpstreamTest("HA-118 should only update har for requests reaching the page route")]
+    public async Task ShouldOnlyUpdateHarForRequestsReachingThePageRoute()
+    {
+        var harPath = Info.OutputPath("test.har");
+        var context = await ContextFactory();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Server.EmptyPage);
+        await page.RouteFromHARAsync(harPath, new() { Url = "**/api/**", Update = true, UpdateContent = RouteFromHarUpdateContentPolicy.Embed });
+        Server.SetRoute("/api/recorded", (req, res) => res.End("recorded"));
+        await page.RouteAsync("**/api/**", route =>
+        {
+            if (route.Request.Url.EndsWith("/mocked"))
+            {
+                return route.FulfillAsync(new() { Body = "mocked" });
+            }
+            return route.FallbackAsync();
+        });
+        Assert.That(await page.EvaluateAsync<string>("() => fetch('/api/mocked').then(r => r.text())"), Is.EqualTo("mocked"));
+        Assert.That(await page.EvaluateAsync<string>("() => fetch('/api/recorded').then(r => r.text())"), Is.EqualTo("recorded"));
+        await context.CloseAsync();
+        var log = JsonDocument.Parse(File.ReadAllText(harPath)).RootElement.GetProperty("log");
+        Assert.That(log.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("request").GetProperty("url").GetString()), Is.EqualTo(new[] { Server.Prefix + "/api/recorded" }));
+    }
+
+    [UpstreamTest("HA-119 should update and replay a mock after the har route")]
+    public async Task ShouldUpdateAndReplayAMockAfterTheHarRoute()
+    {
+        var harPath = Info.OutputPath("test.har");
+        var context1 = await ContextFactory();
+        var page1 = await context1.NewPageAsync();
+        await page1.RouteAsync("**/api/mocked", route => route.FulfillAsync(new() { Body = "mocked", ContentType = "text/plain" }));
+        await page1.RouteFromHARAsync(harPath, new() { Url = "**/api/**", Update = true, UpdateContent = RouteFromHarUpdateContentPolicy.Embed });
+        await page1.GotoAsync(Server.EmptyPage);
+        Assert.That(await page1.EvaluateAsync<string>("() => fetch('/api/mocked').then(r => r.text())"), Is.EqualTo("mocked"));
+        await context1.CloseAsync();
+        var log = JsonDocument.Parse(File.ReadAllText(harPath)).RootElement.GetProperty("log");
+        Assert.That(log.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("response").GetProperty("content").GetProperty("text").GetString()), Is.EqualTo(new[] { "mocked" }));
+
+        var context2 = await ContextFactory();
+        var page2 = await context2.NewPageAsync();
+        await page2.RouteFromHARAsync(harPath, new() { Url = "**/api/**" });
+        await page2.GotoAsync(Server.EmptyPage);
+        Assert.That(await page2.EvaluateAsync<string>("() => fetch('/api/mocked').then(r => r.text())"), Is.EqualTo("mocked"));
+    }
+
+    [UpstreamTest("HA-120 should update and replay har with fallback URL and header overrides")]
+    public async Task ShouldUpdateAndReplayHarWithFallbackURLAndHeaderOverrides()
+    {
+        Server.SetRoute("/api/echo", (req, res) => res.End(req.Headers["x-value"]));
+        var harPath = Info.OutputPath("test.har");
+        foreach (var update in new[] { true, false })
+        {
+            var context = await ContextFactory();
+            var page = await context.NewPageAsync();
+            await page.RouteFromHARAsync(harPath, new() { Url = "**/api/**", Update = update, UpdateContent = RouteFromHarUpdateContentPolicy.Embed });
+            await page.RouteAsync("**/original/*", route => route.FallbackAsync(new()
+            {
+                Url = Server.Prefix + "/api/echo",
+                Headers = new Dictionary<string, string>(route.Request.Headers) { ["x-value"] = route.Request.Url.Split('/').Last() },
+            }));
+            await page.GotoAsync(Server.EmptyPage);
+            Assert.That(await page.EvaluateAsync<string>("() => fetch('/original/first').then(r => r.text())"), Is.EqualTo("first"));
+            Assert.That(await page.EvaluateAsync<string>("() => fetch('/original/second').then(r => r.text())"), Is.EqualTo("second"));
+            await context.CloseAsync();
+            Server.SetRoute("/api/echo", (req, res) => res.End("not from HAR"));
+        }
+    }
+
+    [UpstreamTest("HA-121 should update and replay har redirect chains")]
+    public async Task ShouldUpdateAndReplayHarRedirectChains()
+    {
+        Server.SetRedirect("/api/redirect", "/api/target");
+        Server.SetRoute("/api/target", (req, res) => res.End("redirected"));
+        var harPath = Info.OutputPath("test.har");
+        var context1 = await ContextFactory();
+        var page1 = await context1.NewPageAsync();
+        await page1.RouteFromHARAsync(harPath, new() { Url = "**/api/**", Update = true, UpdateContent = RouteFromHarUpdateContentPolicy.Embed });
+        await page1.GotoAsync(Server.EmptyPage);
+        Assert.That(await page1.EvaluateAsync<string>("() => fetch('/api/redirect').then(r => r.text())"), Is.EqualTo("redirected"));
+        await context1.CloseAsync();
+        var log = JsonDocument.Parse(File.ReadAllText(harPath)).RootElement.GetProperty("log");
+        Assert.That(log.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("request").GetProperty("url").GetString()), Is.EqualTo(new[]
+        {
+            Server.Prefix + "/api/redirect",
+            Server.Prefix + "/api/target",
+        }));
+        Server.Reset();
+        var context2 = await ContextFactory();
+        var page2 = await context2.NewPageAsync();
+        await page2.RouteFromHARAsync(harPath, new() { Url = "**/api/**" });
+        await page2.GotoAsync(Server.EmptyPage);
+        Assert.That(await page2.EvaluateAsync<string>("() => fetch('/api/redirect').then(r => r.text())"), Is.EqualTo("redirected"));
+    }
+
+    [UpstreamTest("HA-122 should only update context har for requests falling back from page routes")]
+    public async Task ShouldOnlyUpdateContextHarForRequestsFallingBackFromPageRoutes()
+    {
+        var harPath = Info.OutputPath("test.har");
+        var context = await ContextFactory();
+        await context.RouteFromHARAsync(harPath, new() { Url = "**/api/**", Update = true, UpdateContent = RouteFromHarUpdateContentPolicy.Embed });
+        var page = await context.NewPageAsync();
+        await page.RouteAsync("**/api/mocked", route => route.FulfillAsync(new() { Body = "mocked" }));
+        Server.SetRoute("/api/recorded", (req, res) => res.End("recorded"));
+        await page.GotoAsync(Server.EmptyPage);
+        Assert.That(await page.EvaluateAsync<string>("() => fetch('/api/mocked').then(r => r.text())"), Is.EqualTo("mocked"));
+        Assert.That(await page.EvaluateAsync<string>("() => fetch('/api/recorded').then(r => r.text())"), Is.EqualTo("recorded"));
+        await context.CloseAsync();
+        var log = JsonDocument.Parse(File.ReadAllText(harPath)).RootElement.GetProperty("log");
+        Assert.That(log.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("request").GetProperty("url").GetString()), Is.EqualTo(new[] { Server.Prefix + "/api/recorded" }));
+    }
+
+    [UpstreamTest("HA-123 should not attach request bodies for requests bypassing the har route")]
+    public async Task ShouldNotAttachRequestBodiesForRequestsBypassingTheHarRoute()
+    {
+        var harPath = Info.OutputPath("har", "test.har");
+        var context = await ContextFactory();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Server.EmptyPage);
+        await page.RouteFromHARAsync(harPath, new() { Url = "**/api/**", Update = true, UpdateContent = RouteFromHarUpdateContentPolicy.Attach });
+        await page.RouteAsync("**/api/mocked", route => route.FulfillAsync(new() { Body = "mocked" }));
+        Server.SetRoute("/api/recorded", (req, res) => res.End("recorded"));
+        await page.EvaluateAsync("() => fetch('/api/mocked', { method: 'POST', body: 'unrecorded body' }).then(r => r.text())");
+        await page.EvaluateAsync("() => fetch('/api/recorded', { method: 'POST', body: 'recorded body' }).then(r => r.text())");
+        await context.CloseAsync();
+        var log = JsonDocument.Parse(File.ReadAllText(harPath)).RootElement.GetProperty("log");
+        Assert.That(log.GetProperty("entries").GetArrayLength(), Is.EqualTo(1));
+        Assert.That(Directory.GetFileSystemEntries(Path.GetDirectoryName(harPath)).Select(Path.GetFileName).Order(StringComparer.Ordinal), Is.EqualTo(new[]
+        {
+            "test.har",
+            log.GetProperty("entries")[0].GetProperty("request").GetProperty("postData").GetProperty("_file").GetString(),
+            log.GetProperty("entries")[0].GetProperty("response").GetProperty("content").GetProperty("_file").GetString(),
+        }.Order(StringComparer.Ordinal)));
+    }
+
     [UpstreamTest("HA-096 should update har.zip for page with different options")]
     public async Task ShouldUpdateHarZipForPageWithDifferentOptions()
     {

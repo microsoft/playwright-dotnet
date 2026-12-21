@@ -29,9 +29,12 @@ namespace Microsoft.Playwright;
 
 /// <summary>
 /// <para>
-/// The <see cref="IWebSocket"/> class represents WebSocket connections within a page.
-/// It provides the ability to inspect and manipulate the data being transmitted and
-/// received.
+/// The <see cref="IWebSocket"/> class represents WebSocket connections within a page
+/// or worker. It provides the ability to inspect the data being transmitted and received.
+/// </para>
+/// <para>
+/// Use <see cref="IPage.WebSocket"/> or <see cref="IWorker.WebSocket"/> to observe
+/// new connections.
 /// </para>
 /// <para>If you want to intercept or modify WebSocket frames, consider using <see cref="IWebSocketRoute"/>.</para>
 /// </summary>

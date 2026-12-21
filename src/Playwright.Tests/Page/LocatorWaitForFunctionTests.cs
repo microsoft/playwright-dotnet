@@ -27,7 +27,10 @@ public class LocatorWaitForFunctionTests : UpstreamPageTest
     {
         await Page.SetContentAsync("<button id=toggle>Menu</button>");
         await Page.EvaluateAsync("() => window.builtins.setTimeout(() => document.querySelector('#toggle').setAttribute('aria-expanded', 'true'), 1000)");
-        await Page.Locator("#toggle").WaitForFunctionAsync("element => element.hasAttribute('aria-expanded')");
+        await PromiseAll(
+            Page.Locator("#toggle").WaitForFunctionAsync("element => element.hasAttribute('aria-expanded')"),
+            // .NET: page.locator('#toggle[aria-expanded]').waitFor({ timeout: Infinity }) is left out: JSON has no Infinity, so the timeout can not go to the driver.
+            Page.Locator("#toggle[aria-expanded]").WaitForAsync(new() { Timeout = 2147483648 }));
     }
 
     [UpstreamTest("LO-184 should return immediately when already truthy")]

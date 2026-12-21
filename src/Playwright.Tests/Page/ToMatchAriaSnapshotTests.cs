@@ -178,6 +178,22 @@ public class ToMatchAriaSnapshotTests : UpstreamPageTest
         }
     }
 
+    [UpstreamTest("AR-179 should distinguish empty and omitted accessible names")]
+    public async Task ShouldDistinguishEmptyAndOmittedAccessibleNames()
+    {
+        await Page.SetContentAsync("<button>Send</button><button></button>");
+        var named = Page.GetByRole(AriaRole.Button, new() { Name = "Send" });
+        var unnamed = Page.GetByRole(AriaRole.Button, new() { Name = "", Exact = true });
+
+        await Expect(named).ToMatchAriaSnapshotAsync("- button");
+        await Expect(unnamed).ToMatchAriaSnapshotAsync("- button");
+        await Expect(named).Not.ToMatchAriaSnapshotAsync("- button \"\"", new() { Timeout = 500 });
+        await Expect(unnamed).ToMatchAriaSnapshotAsync("- button \"\"");
+        await Expect(unnamed).ToMatchAriaSnapshotAsync("- button /^$/", new() { Timeout = 500 });
+        await Expect(named).Not.ToMatchAriaSnapshotAsync("- button /^$/");
+        await Expect(unnamed).Not.ToMatchAriaSnapshotAsync("- button /.+/");
+    }
+
     [UpstreamTest("AR-117 should allow text nodes")]
     public async Task ShouldAllowTextNodes()
     {
@@ -248,6 +264,21 @@ public class ToMatchAriaSnapshotTests : UpstreamPageTest
     ", new() { Timeout = 1000 }));
             Assert.That(StripAnsi(e.Message), Does.Contain(" attribute must be a boolean or \"mixed\""));
         }
+    }
+
+    [UpstreamTest("AR-178 active attribute")]
+    public async Task ActiveAttribute()
+    {
+        await Page.SetContentAsync("<button>Save</button><button>Cancel</button>");
+        var save = Page.GetByRole(AriaRole.Button, new() { Name = "Save" });
+        await save.FocusAsync();
+        await Expect(save).ToMatchAriaSnapshotAsync("- button \"Save\" [active]");
+        await Expect(save).ToMatchAriaSnapshotAsync("- button \"Save\" [active=true]");
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).FocusAsync();
+        await Expect(save).Not.ToBeFocusedAsync();
+        await Expect(save).ToMatchAriaSnapshotAsync("- button \"Save\" [active=false]");
+        await Expect(save).Not.ToMatchAriaSnapshotAsync("- button \"Save\" [active]", new() { Timeout = 500 });
     }
 
     [UpstreamTest("AR-120 disabled attribute")]

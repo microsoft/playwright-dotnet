@@ -198,20 +198,13 @@ internal class Tracing : ChannelOwner<channels.TracingChannel, channels.TracingI
                     Mode = options?.UpdateMode ?? "minimal",
                     HarPath = isZip ? null : har,
                     ResourcesDir = resourcesDir,
+                    RecordOnRoute = options?.RecordOnRoute,
                 },
             },
             TimeoutSettings.NoTimeout).ConfigureAwait(false);
         _harRecorders[result.HarId] = (har, resourcesDir);
         return result.HarId;
     }
-
-    // .NET: upstream passes the options of routeFromHAR() on. Here they are a class of the
-    // API for the context and another one for the page.
-    internal Task<string> RecordIntoHARAsync(string har, Page? page, BrowserContextRouteFromHAROptions? options)
-        => RecordIntoHARAsync(har, page, new RecordIntoHAROptions { UrlString = options?.UrlString ?? options?.Url, UrlRegex = options?.UrlRegex, UpdateContent = options?.UpdateContent.ToValueString(), UpdateMode = options?.UpdateMode.ToValueString() });
-
-    internal Task<string> RecordIntoHARAsync(string har, Page? page, PageRouteFromHAROptions? options)
-        => RecordIntoHARAsync(har, page, new RecordIntoHAROptions { UrlString = options?.UrlString ?? options?.Url, UrlRegex = options?.UrlRegex, UpdateContent = options?.UpdateContent.ToValueString(), UpdateMode = options?.UpdateMode.ToValueString() });
 
     internal async Task ExportHARAsync(string harId)
     {
@@ -389,4 +382,6 @@ internal class RecordIntoHAROptions
     public string? UpdateMode { get; set; }
 
     public string? ResourcesDir { get; set; }
+
+    public bool? RecordOnRoute { get; set; }
 }
