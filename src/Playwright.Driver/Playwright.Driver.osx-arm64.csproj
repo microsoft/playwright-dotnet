@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <NodeFolder>darwin-arm64</NodeFolder>
+  </PropertyGroup>
+  <Import Project="Driver.props" />
+</Project>
