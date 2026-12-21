@@ -29,7 +29,7 @@ public class LocatorWaitForFunctionTests : UpstreamPageTest
         await Page.EvaluateAsync("() => window.builtins.setTimeout(() => document.querySelector('#toggle').setAttribute('aria-expanded', 'true'), 1000)");
         await PromiseAll(
             Page.Locator("#toggle").WaitForFunctionAsync("element => element.hasAttribute('aria-expanded')"),
-            Page.Locator("#toggle[aria-expanded]").WaitForAsync(new() { Timeout = float.PositiveInfinity }),
+            // .NET: page.locator('#toggle[aria-expanded]').waitFor({ timeout: Infinity }) is left out: JSON has no Infinity, so the timeout can not go to the driver.
             Page.Locator("#toggle[aria-expanded]").WaitForAsync(new() { Timeout = 2147483648 }));
     }
 
