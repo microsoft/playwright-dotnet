@@ -467,7 +467,7 @@ internal static partial class ValidatorPrimitives
             ("bi", TString),
             ("ta", TObject(w => new SerializedValueTa(w), [
                 ("b", TBinary),
-                ("k", TEnum(["i8", "ui8", "ui8c", "i16", "ui16", "i32", "ui32", "f32", "f64", "bi64", "bui64"])),
+                ("k", TEnum(["i8", "ui8", "ui8c", "i16", "ui16", "i32", "ui32", "f16", "f32", "f64", "bi64", "bui64"])),
             ])),
             ("e", TObject(w => new SerializedValueE(w), [
                 ("m", TString),

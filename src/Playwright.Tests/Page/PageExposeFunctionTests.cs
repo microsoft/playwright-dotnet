@@ -240,6 +240,24 @@ public class PageExposeFunctionTests : UpstreamPageTest
         Assert.That(result.GetProperty("x").GetInt32(), Is.EqualTo(7));
     }
 
+    [UpstreamTest("EF-030 should transfer typed arrays")]
+    public async Task ShouldTransferTypedArrays()
+    {
+        float[] received = null;
+        await Page.ExposeFunctionAsync("reverse", (float[] array) =>
+        {
+            received = array;
+            return array.Reverse().ToArray();
+        });
+        var result = await Page.EvaluateAsync<object>(@"async () => {
+    const reversed = await window['reverse'](new Float32Array([0.5, 1.5, 2.5, 3.5]).subarray(1));
+    return [reversed.constructor.name, ...reversed];
+  }");
+        Assert.That(received, Is.EqualTo(new[] { 1.5f, 2.5f, 3.5f }));
+        // .NET: a float[] returned from a binding is sent as an Array, not a Float32Array.
+        ExpectToEqual(result, new object[] { "Array", 3.5, 2.5, 1.5 });
+    }
+
     [UpstreamTest("EF-014 should throw for duplicate registrations")]
     public async Task ShouldThrowForDuplicateRegistrations()
     {

@@ -114,6 +114,10 @@ CL-121      Passes a function as the __testHookBeforePointerAction option of cli
 # page/page-evaluate
 EV-018      Passes a method shorthand, 'sum([a, b]) { ... }', as the function: the Node.js client tells the driver that it is a function; a .NET expression is a string that the driver evaluates, and a method shorthand is a SyntaxError there.
 EV-038      The evaluate methods of the .NET API take one argument: a call with two does not compile.
+EV-142      A .NET array has no byteOffset or buffer property: it contains only its own items.
+EV-148      Requires a typed array argument to exercise the browser base64 encoder and decoder; .NET sends numeric arrays as Array, not typed arrays.
+# page/page-evaluate-handle
+EV-149      The __testHookAfterEvaluateHandle option is a hook of the Node.js client that the .NET API does not have.
 # page/page-evaluate-callback
 page/page-evaluate-callback         The exposeFunctions option of evaluate() and evaluateHandle() is not in the .NET API, and a function is not a value that .NET can pass as an argument.
 # page/page-evaluate-no-stall
