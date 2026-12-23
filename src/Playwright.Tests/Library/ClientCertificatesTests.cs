@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
@@ -36,7 +37,7 @@ namespace Microsoft.Playwright.Tests.Library;
 /// <summary>Port of tests/library/client-certificates.spec.ts.</summary>
 public class ClientCertificatesTests : UpstreamBrowserTest
 {
-    public sealed class StartCCServerOptions
+    private sealed class StartCCServerOptions
     {
         public bool? Http2 { get; set; }
 
@@ -45,14 +46,20 @@ public class ClientCertificatesTests : UpstreamBrowserTest
         public bool? UseFakeLocalhost { get; set; }
 
         public bool? RejectUnauthorized { get; set; }
+
+        public bool? RequestCert { get; set; }
+
+        public Action<Socket> OnConnection { get; set; }
+
+        public Action<TlsServerRequest, TlsServerResponse> OnRequest { get; set; }
     }
 
-    private TlsServer _ccServer;
+    private readonly List<TlsServer> _ccServers = [];
 
     private async Task<string> StartCCServer(StartCCServerOptions options = null)
     {
         Environment.SetEnvironmentVariable("PWTEST_UNSUPPORTED_CUSTOM_CA", Asset("client-certificates/server/server_cert.pem"));
-        _ccServer = (options?.Http2 == true ? (Func<TlsServerOptions, Action<TlsServerRequest, TlsServerResponse>, TlsServer>)CreateHttp2Server : CreateHttpsServer)(new()
+        var server = (options?.Http2 == true ? (Func<TlsServerOptions, Action<TlsServerRequest, TlsServerResponse>, TlsServer>)CreateHttp2Server : CreateHttpsServer)(new()
         {
             Key = File.ReadAllBytes(Asset("client-certificates/server/server_key.pem")),
             Cert = File.ReadAllBytes(Asset("client-certificates/server/server_cert.pem")),
@@ -60,11 +67,17 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             [
                 File.ReadAllBytes(Asset("client-certificates/server/server_cert.pem")),
             ],
-            RequestCert = true,
+            RequestCert = options?.RequestCert ?? true,
             RejectUnauthorized = options?.RejectUnauthorized ?? false,
             AllowHTTP1 = options?.EnableHTTP1FallbackWhenUsingHttp2,
+            OnConnection = options?.OnConnection,
         }, (req, res) =>
         {
+            if (options?.OnRequest != null)
+            {
+                options.OnRequest(req, res);
+                return;
+            }
             var tlsSocket = req.Socket;
             var parts = new List<(string key, object value)>();
             parts.Add(("alpn-protocol", tlsSocket.AlpnProtocol));
@@ -87,19 +100,17 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             }
             res.End(string.Join(string.Empty, parts.Select(part => $"<div data-testid=\"{part.key}\">{part.value}</div>")));
         });
-        await _ccServer.Listen(0, "127.0.0.1");
+        _ccServers.Add(server);
+        await server.Listen(0, "127.0.0.1");
         var host = options?.UseFakeLocalhost == true ? "local.playwright" : "127.0.0.1";
-        return $"https://{host}:{_ccServer.Address().Port}/";
+        return $"https://{host}:{server.Address().Port}/";
     }
 
     [TearDown]
     public async Task StartCCServerTearDown()
     {
-        if (_ccServer != null)
-        {
-            await _ccServer.Close();
-            _ccServer = null;
-        }
+        await Task.WhenAll(_ccServers.Select(server => server.Close()));
+        _ccServers.Clear();
     }
 
     // .NET: __filename is the path of this source file.
@@ -1094,6 +1105,160 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             await page.CloseAsync();
         }
 
+        [UpstreamTest("CC-044 should propagate a connection reset during an HTTP/2 session")]
+        public async Task ShouldPropagateAConnectionResetDuringAnHTTP2Session()
+        {
+            var errors = new List<string>();
+            foreach (var useClientCertificates in new[] { false, true })
+            {
+                // .NET: server callbacks run on separate threads; each socket is added once.
+                var sockets = new ConcurrentBag<Socket>();
+                var serverURL = await StartCCServer(new()
+                {
+                    Http2 = true,
+                    // The server asks for a client certificate only when the browser has one.
+                    RequestCert = useClientCertificates,
+                    UseFakeLocalhost = useClientCertificates && BrowserName == "webkit" && IsMac,
+                    OnConnection = socket => sockets.Add(socket),
+                    OnRequest = (req, res) =>
+                    {
+                        if (req.Url == "/reset")
+                        {
+                            foreach (var socket in sockets)
+                            {
+                                // .NET: Socket.Close(0) resets the TCP connection.
+                                socket.Close(0);
+                            }
+                            return;
+                        }
+                        res.WriteHead(200, new() { ["Content-Type"] = "text/html" });
+                        res.End("<title>Ready</title>");
+                    },
+                });
+                var page = await Browser.NewPageAsync(new(NewPageOptions())
+                {
+                    IgnoreHTTPSErrors = true,
+                    ClientCertificates = useClientCertificates ?
+                    [
+                        new()
+                        {
+                            Origin = new Uri(serverURL).GetLeftPart(UriPartial.Authority),
+                            CertPath = Asset("client-certificates/client/trusted/cert.pem"),
+                            KeyPath = Asset("client-certificates/client/trusted/key.pem"),
+                        },
+                    ] : null,
+                });
+                await page.GotoAsync(serverURL);
+                var (request, _) = await PromiseAll(
+                    Once<IRequest>(h => page.RequestFailed += h, h => page.RequestFailed -= h),
+                    page.EvaluateAsync("() => fetch('/reset', { method: 'POST' }).catch(() => {})"));
+                errors.Add(request.Failure);
+                await page.CloseAsync();
+            }
+            Assert.That(errors[1], Is.EqualTo(errors[0]));
+        }
+
+        [UpstreamTest("CC-045 should propagate a connection reset before the HTTP/2 server responds")]
+        public async Task ShouldPropagateAConnectionResetBeforeTheHTTP2ServerResponds()
+        {
+            var errors = new List<string>();
+            foreach (var useClientCertificates in new[] { false, true })
+            {
+                // .NET: server callbacks run on separate threads; each socket is added once.
+                var sockets = new ConcurrentBag<Socket>();
+                var server = CreateTlsServer(new()
+                {
+                    Key = File.ReadAllBytes(Asset("client-certificates/server/server_key.pem")),
+                    Cert = File.ReadAllBytes(Asset("client-certificates/server/server_cert.pem")),
+                    RequestCert = useClientCertificates,
+                    RejectUnauthorized = false,
+                    ALPNProtocols = ["h2"],
+                    OnConnection = socket => sockets.Add(socket),
+                }, async socket =>
+                {
+                    // The server gets the first bytes of the browser and resets without an answer.
+                    if (await socket.ReadAsync(new byte[1024]) > 0)
+                    {
+                        foreach (var rawSocket in sockets)
+                        {
+                            // .NET: Socket.Close(0) resets the TCP connection.
+                            rawSocket.Close(0);
+                        }
+                    }
+                });
+                await server.Listen(0, "127.0.0.1");
+                var host = useClientCertificates && BrowserName == "webkit" && IsMac ? "local.playwright" : "127.0.0.1";
+                var serverURL = $"https://{host}:{server.Address().Port}/";
+                var page = await Browser.NewPageAsync(new(NewPageOptions())
+                {
+                    IgnoreHTTPSErrors = true,
+                    ClientCertificates = useClientCertificates ?
+                    [
+                        new()
+                        {
+                            Origin = new Uri(serverURL).GetLeftPart(UriPartial.Authority),
+                            CertPath = Asset("client-certificates/client/trusted/cert.pem"),
+                            KeyPath = Asset("client-certificates/client/trusted/key.pem"),
+                        },
+                    ] : null,
+                });
+                var request = await PromiseAll(
+                    Once<IRequest>(h => page.RequestFailed += h, h => page.RequestFailed -= h),
+                    Catch(() => page.GotoAsync(serverURL)));
+                errors.Add(request.Item1.Failure);
+                await page.CloseAsync();
+                await server.Close();
+            }
+            Assert.That(errors[1], Is.EqualTo(errors[0]));
+        }
+
+        [UpstreamTest("CC-046 should fail the response after a TLS failure in an established connection")]
+        public async Task ShouldFailTheResponseAfterATLSFailureInAnEstablishedConnection()
+        {
+            // .NET: server callbacks run on separate threads; each socket is added once.
+            var sockets = new ConcurrentBag<Socket>();
+            var serverURL = await StartCCServer(new()
+            {
+                UseFakeLocalhost = BrowserName == "webkit" && IsMac,
+                OnConnection = socket => sockets.Add(socket),
+                OnRequest = (req, res) =>
+                {
+                    if (req.Url == "/corrupt")
+                    {
+                        res.WriteHead(200, new() { ["Content-Type"] = "text/plain" });
+                        res.Write("start", () =>
+                        {
+                            foreach (var socket in sockets)
+                            {
+                                // .NET: write to the raw socket, below the TLS stream.
+                                socket.Send(Encoding.UTF8.GetBytes("This is not a TLS record."));
+                            }
+                        });
+                        return;
+                    }
+                    res.WriteHead(200, new() { ["Content-Type"] = "text/html" });
+                    res.End("<title>Ready</title>");
+                },
+            });
+            var page = await Browser.NewPageAsync(new(NewPageOptions())
+            {
+                IgnoreHTTPSErrors = true,
+                ClientCertificates =
+                [
+                    new()
+                    {
+                        Origin = new Uri(serverURL).GetLeftPart(UriPartial.Authority),
+                        CertPath = Asset("client-certificates/client/trusted/cert.pem"),
+                        KeyPath = Asset("client-certificates/client/trusted/key.pem"),
+                    },
+                ],
+            });
+            await page.GotoAsync(serverURL);
+            var result = await page.EvaluateAsync<string>("() => fetch('/corrupt').then(response => response.text()).then(() => 'received', () => 'failed')");
+            Assert.That(result, Is.EqualTo("failed"));
+            await page.CloseAsync();
+        }
+
         [UpstreamTest("CC-037 support http2 if the browser only supports http1.1")]
         public async Task SupportHttp2IfTheBrowserOnlySupportsHttp11()
         {
@@ -1251,16 +1416,23 @@ public class ClientCertificatesTests : UpstreamBrowserTest
                     kestrel.Listen(address, 0, listen =>
                     {
                         listen.Protocols = protocols;
+                        listen.Use(next => async connection =>
+                        {
+                            options.OnConnection?.Invoke(connection.Features.Get<IConnectionSocketFeature>().Socket);
+                            await next(connection);
+                        });
                         listen.UseHttps(new TlsHandshakeCallbackOptions
                         {
                             OnConnection = _ => ValueTask.FromResult(createSslOptions()),
                         });
                     });
                 })
-                .Configure(app => app.Run(context =>
+                .Configure(app => app.Run(async context =>
                 {
-                    requestListener(new TlsServerRequest(new TlsSocket(context, ca)), new TlsServerResponse(context.Response));
-                    return Task.CompletedTask;
+                    var response = new TlsServerResponse(context.Response);
+                    using var aborted = context.RequestAborted.Register(() => response.End());
+                    requestListener(new TlsServerRequest(new TlsSocket(context, ca), context.Request.Path), response);
+                    await response.Completion;
                 }))
                 .Build();
             await host.StartAsync();
@@ -1275,6 +1447,15 @@ public class ClientCertificatesTests : UpstreamBrowserTest
     }
 
     private static TlsServer CreateTlsServer(TlsServerOptions options, Action secureConnectionListener)
+        => CreateTlsServer(options, async socket =>
+        {
+            secureConnectionListener();
+            while (await socket.ReadAsync(new byte[1024]) > 0)
+            {
+            }
+        });
+
+    private static TlsServer CreateTlsServer(TlsServerOptions options, Func<SslStream, Task> secureConnectionListener)
     {
         var createSslOptions = options.LoadSslOptions(options.LoadCa());
         return new TlsServer(address =>
@@ -1298,10 +1479,7 @@ public class ClientCertificatesTests : UpstreamBrowserTest
                             return ValueTask.FromResult(createSslOptions());
                         },
                         null);
-                    secureConnectionListener();
-                    while (await socket.ReadAsync(new byte[1024]) > 0)
-                    {
-                    }
+                    await secureConnectionListener(socket);
                 }
             }
 
@@ -1309,7 +1487,9 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             {
                 while (true)
                 {
-                    IgnoreErrors(ServeAsync(await listener.AcceptTcpClientAsync()));
+                    var client = await listener.AcceptTcpClientAsync();
+                    options.OnConnection?.Invoke(client.Client);
+                    IgnoreErrors(ServeAsync(client));
                 }
             }
 
@@ -1351,6 +1531,10 @@ public class ClientCertificatesTests : UpstreamBrowserTest
 
         public bool? AllowHTTP1 { get; set; }
 
+        public string[] ALPNProtocols { get; set; }
+
+        public Action<Socket> OnConnection { get; set; }
+
         public string MinVersion { get; set; }
 
         public string MaxVersion { get; set; }
@@ -1381,6 +1565,7 @@ public class ClientCertificatesTests : UpstreamBrowserTest
                 ServerCertificateContext = certificateContext,
                 EnabledSslProtocols = protocols,
                 ClientCertificateRequired = RequestCert,
+                ApplicationProtocols = ALPNProtocols?.Select(protocol => new SslApplicationProtocol(protocol)).ToList(),
                 RemoteCertificateValidationCallback = (_, clientCertificate, _, _) => !rejectUnauthorized || IsAuthorized(clientCertificate, ca),
             };
         }
@@ -1418,22 +1603,28 @@ public class ClientCertificatesTests : UpstreamBrowserTest
 
     private sealed class TlsServerRequest
     {
-        public TlsServerRequest(TlsSocket socket)
+        public TlsServerRequest(TlsSocket socket, string url)
         {
             Socket = socket;
+            Url = url;
         }
 
         public TlsSocket Socket { get; }
+
+        public string Url { get; }
     }
 
     private sealed class TlsServerResponse
     {
         private readonly HttpResponse _response;
+        private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TlsServerResponse(HttpResponse response)
         {
             _response = response;
         }
+
+        public Task Completion => _completion.Task;
 
         public void WriteHead(int statusCode, Dictionary<string, string> headers = null)
         {
@@ -1450,6 +1641,14 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             {
                 _response.Body.Write(Encoding.UTF8.GetBytes(data));
             }
+            _completion.TrySetResult();
+        }
+
+        public void Write(string data, Action callback)
+        {
+            _response.Body.Write(Encoding.UTF8.GetBytes(data));
+            _response.Body.Flush();
+            callback();
         }
     }
 

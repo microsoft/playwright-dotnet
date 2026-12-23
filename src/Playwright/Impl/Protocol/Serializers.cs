@@ -129,7 +129,7 @@ internal static class Serializers
         }
         if (value.Ta != null)
         {
-            return ParseTypedArray(value.Ta.K, value.Ta.B);
+            return TypedArrays.TypedArrayFromBytes(value.Ta.K, value.Ta.B);
         }
 
         if (value.A != null)
@@ -409,32 +409,6 @@ internal static class Serializers
             options |= RegexOptions.Singleline;
         }
         return options;
-    }
-
-    // .NET: a typed array is an array of the numbers of its kind.
-    private static object ParseTypedArray(string kind, byte[] buffer)
-    {
-        Array Make<T>(int size)
-            where T : struct
-        {
-            var result = new T[buffer.Length / size];
-            Buffer.BlockCopy(buffer, 0, result, 0, result.Length * size);
-            return result;
-        }
-        return kind switch
-        {
-            "i8" => Make<sbyte>(1),
-            "ui8" or "ui8c" => Make<byte>(1),
-            "i16" => Make<short>(2),
-            "ui16" => Make<ushort>(2),
-            "i32" => Make<int>(4),
-            "ui32" => Make<uint>(4),
-            "f32" => Make<float>(4),
-            "f64" => Make<double>(8),
-            "bi64" => Make<long>(8),
-            "bui64" => Make<ulong>(8),
-            _ => throw new PlaywrightException($"Unknown typed array kind \"{kind}\""),
-        };
     }
 
     private sealed class ReferenceEqualityComparer : IEqualityComparer<object>

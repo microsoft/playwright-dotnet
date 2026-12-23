@@ -16,6 +16,7 @@
 
 using System.Globalization;
 using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Assertions;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.Library;
@@ -149,6 +150,28 @@ public class PageClockTests : PageClockTestsBase
     }");
             await ThrowsAsync<PlaywrightException>(() => page.Clock.RunForAsync(120));
             Assert.That(calls, Has.Count.EqualTo(1));
+        }
+
+        [UpstreamTest("CK-224 reports all callback errors to the page")]
+        public async Task ReportsAllCallbackErrorsToThePage()
+        {
+            var page = await PageFixture();
+            var pageErrors = new List<string>();
+            // .NET: PageError is the error stack, whose first line contains the message.
+            page.PageError += (_, error) => pageErrors.Add(ReplaceFirst(error.Split('\n')[0], "Error: ", string.Empty));
+            var windowErrors = await page.EvaluateHandleAsync(@"() => {
+      const errors = [];
+      window.addEventListener('error', event => errors.push(event.message));
+      return errors;
+    }");
+            await page.EvaluateAsync(@"async () => {
+      setTimeout(() => { throw new Error('first'); }, 100);
+      setTimeout(() => { throw new Error('second'); }, 110);
+    }");
+            var error = await ThrowsAsync<PlaywrightException>(() => page.Clock.RunForAsync(120));
+            Assert.That(error.Message, Does.Contain("first"));
+            await Expect(() => Assert.That(pageErrors, Is.EqualTo(new[] { "first", "second" }))).ToPassAsync();
+            Assert.That(await windowErrors.JsonValueAsync<string[]>(), Has.Length.EqualTo(2));
         }
 
         [UpstreamTest("CK-008 creates updated Date while ticking")]
@@ -574,6 +597,26 @@ public class PageClockTests : PageClockTestsBase
 
     public class WhileRunning : PageClockTestsBase
     {
+        [UpstreamTest("CK-223 should report callback errors while running")]
+        public async Task ShouldReportCallbackErrorsWhileRunning()
+        {
+            var page = await PageFixture();
+            await page.Clock.InstallAsync();
+            var pageErrors = new List<string>();
+            // .NET: PageError is the error stack, whose first line contains the message.
+            page.PageError += (_, error) => pageErrors.Add(ReplaceFirst(error.Split('\n')[0], "Error: ", string.Empty));
+            var windowErrors = await page.EvaluateHandleAsync(@"() => {
+      const errors = [];
+      window.addEventListener('error', event => errors.push(event.message));
+      requestAnimationFrame(() => { throw new Error('animation frame'); });
+      setTimeout(() => { throw new Error('timeout'); }, 100);
+      setTimeout('throw new Error(""string timeout"")', 200);
+      return errors;
+    }");
+            await Expect(() => Assert.That(pageErrors, Is.EqualTo(new[] { "animation frame", "timeout", "string timeout" }))).ToPassAsync();
+            Assert.That(await windowErrors.JsonValueAsync<string[]>(), Has.Length.EqualTo(3));
+        }
+
         [UpstreamTest("CK-035 should progress time")]
         public async Task ShouldProgressTime()
         {
