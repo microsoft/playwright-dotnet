@@ -151,6 +151,115 @@ public class PageEvaluateTests : UpstreamPageTest
         }
     }
 
+    [UpstreamTest("EV-139 should transfer Float16Array")]
+    [LocalFixme("dotnet: float[] arguments round the Float16Array subnormal 2 ** -24 to 5.9604645E-08 through decimal text")]
+    public async Task ShouldTransferFloat16Array()
+    {
+        // The largest value, the smallest value, the values without a number.
+        var values = new[] { 1.5, -2.25, 65504, Math.Pow(2, -24), -0d, double.PositiveInfinity, double.NegativeInfinity, double.NaN };
+        var result = await Page.EvaluateAsync<float[]>("values => new Float16Array(values)", values);
+        // .NET: netstandard2.0 has no Half. Float16Array is read as float[], which is sent as an Array.
+        var expected = values.Select(value => (float)value).ToArray();
+        Assert.That(result, Is.EqualTo(expected));
+        ExpectToEqual(await Page.EvaluateAsync<object>("a => [a.constructor.name, ...a]", result), new object[] { "Array" }.Concat(values.Cast<object>()).ToArray());
+    }
+
+    [UpstreamTest("EV-140 should transfer a part of a typed array")]
+    public async Task ShouldTransferAPartOfATypedArray()
+    {
+        var result = await Page.EvaluateAsync<ushort[]>("() => new Uint16Array([1, 256, 65535, 4]).subarray(1, 3)");
+        Assert.That(result, Is.EqualTo(new ushort[] { 256, 65535 }));
+        // .NET: a numeric array argument is sent as an Array, not a typed array.
+        Assert.That(await Page.EvaluateAsync<double[]>("a => [...a]", new[] { 1.5, 2.5, 3.5, 4.5 }[1..3]), Is.EqualTo(new[] { 2.5, 3.5 }));
+    }
+
+    [UpstreamTest("EV-141 should transfer an empty typed array")]
+    public async Task ShouldTransferAnEmptyTypedArray()
+    {
+        // .NET: a numeric array argument is sent as an Array, not a typed array.
+        var result = await Page.EvaluateAsync<int[]>("a => a", Array.Empty<int>());
+        Assert.That(result, Is.EqualTo(Array.Empty<int>()));
+    }
+
+    [UpstreamTest("EV-143 should transfer a large typed array")]
+    public async Task ShouldTransferALargeTypedArray()
+    {
+        // The size of a 1920x1080 RGBA frame.
+        var length = 1920 * 1080;
+        var result = await Page.EvaluateAsync<uint[]>(@"length => {
+    const array = new Uint32Array(length);
+    for (let i = 0; i < length; i++)
+      array[i] = i * 2654435761;
+    return array;
+  }", length);
+        var expected = new uint[length];
+        for (var i = 0; i < length; i++)
+        {
+            expected[i] = unchecked((uint)((long)i * 2654435761));
+        }
+        Assert.That(result, Has.Length.EqualTo(length));
+        // .NET: uint[] holds the numbers of the typed array, without a separate buffer property.
+        Assert.That(result.SequenceEqual(expected), Is.True);
+        var firstDifference = await Page.EvaluateAsync<int>(@"array => {
+    for (let i = 0; i < array.length; i++) {
+      if (array[i] !== (i * 2654435761) % 2 ** 32)
+        return i;
+    }
+    return -1;
+  }", expected);
+        Assert.That(firstDifference, Is.EqualTo(-1));
+    }
+
+    [UpstreamTest("EV-144 should transfer a typed array of a subclass")]
+    public async Task ShouldTransferATypedArrayOfASubclass()
+    {
+        var result = await Page.EvaluateAsync<float[]>(@"() => {
+    class Vector extends Float32Array {}
+    return new Vector([1.5, 2.5]);
+  }");
+        Assert.That(result, Is.EqualTo(new[] { 1.5f, 2.5f }));
+        // .NET: no Buffer subclass. A byte[] is sent as an Array.
+        ExpectToEqual(await Page.EvaluateAsync<object>("a => [a.constructor.name, ...a]", new byte[] { 1, 2, 3 }), new object[] { "Array", 1, 2, 3 });
+    }
+
+    [UpstreamTest("EV-145 should return a typed array from another frame")]
+    public async Task ShouldReturnATypedArrayFromAnotherFrame()
+    {
+        await Page.GotoAsync(Server.EmptyPage);
+        var result = await Page.EvaluateAsync<double[]>(@"() => {
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    return new iframe.contentWindow.Float64Array([1.5, 2.5]);
+  }");
+        Assert.That(result, Is.EqualTo(new[] { 1.5, 2.5 }));
+    }
+
+    [UpstreamTest("EV-146 should return a typed array with redefined properties")]
+    public async Task ShouldReturnATypedArrayWithRedefinedProperties()
+    {
+        var result = await Page.EvaluateAsync<short[]>(@"() => {
+    const array = new Int16Array([1, -2, 3]);
+    Object.defineProperty(array, 'constructor', { value: Uint8Array });
+    Object.defineProperty(array, 'buffer', { value: new ArrayBuffer(1) });
+    Object.defineProperty(array, 'byteLength', { value: 1 });
+    return array;
+  }");
+        Assert.That(result, Is.EqualTo(new short[] { 1, -2, 3 }));
+    }
+
+    [UpstreamTest("EV-147 should return a typed array over a shared buffer")]
+    public async Task ShouldReturnATypedArrayOverASharedBuffer()
+    {
+        var result = await Page.EvaluateAsync<byte[]>(@"() => {
+    // The memory of WebAssembly gives a SharedArrayBuffer without the cross-origin isolation.
+    const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+    const array = new Uint8Array(memory.buffer, 16, 3);
+    array.set([1, 2, 3]);
+    return array;
+  }");
+        Assert.That(result, Is.EqualTo(new byte[] { 1, 2, 3 }));
+    }
+
     [UpstreamTest("EV-012 should transfer bigint")]
     public async Task ShouldTransferBigint()
     {

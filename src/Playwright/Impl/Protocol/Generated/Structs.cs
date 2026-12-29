@@ -1984,7 +1984,7 @@ internal class SerializedValueTa : IProtocolObject
 
     public required byte[] B { get; set; }
 
-    // 'i8' | 'ui8' | 'ui8c' | 'i16' | 'ui16' | 'i32' | 'ui32' | 'f32' | 'f64' | 'bi64' | 'bui64'
+    // 'i8' | 'ui8' | 'ui8c' | 'i16' | 'ui16' | 'i32' | 'ui32' | 'f16' | 'f32' | 'f64' | 'bi64' | 'bui64'
     public required string K { get; set; }
 
     object? IProtocolObject.this[string key]

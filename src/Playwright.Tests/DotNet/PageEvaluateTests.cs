@@ -43,6 +43,23 @@ public class PageEvaluateTests : UpstreamPageTest
     }
 
     [DotNetTest]
+    public async Task ShouldReadFloat16ArrayAsSinglePrecisionNumbers()
+    {
+        var result = await Page.EvaluateAsync<object>(@"() => new Float16Array(
+            new Uint16Array([0x0000, 0x8000, 0x0001, 0x8001, 0x03ff, 0x0400, 0x3c00, 0x7bff, 0x7c00, 0xfc00, 0x7e00]).buffer)");
+        Assert.That(result, Is.TypeOf<float[]>());
+        var numbers = (float[])result;
+        Assert.That(numbers, Is.EqualTo(new[]
+        {
+            0f, -0f, (float)Math.Pow(2, -24), (float)-Math.Pow(2, -24),
+            (float)(1023 * Math.Pow(2, -24)), (float)Math.Pow(2, -14),
+            1f, 65504f, float.PositiveInfinity, float.NegativeInfinity, float.NaN,
+        }));
+        Assert.That(BitConverter.SingleToInt32Bits(numbers[0]), Is.Zero);
+        Assert.That(BitConverter.SingleToInt32Bits(numbers[1]), Is.EqualTo(int.MinValue));
+    }
+
+    [DotNetTest]
     public async Task ShouldRoundtripGuid()
     {
         {

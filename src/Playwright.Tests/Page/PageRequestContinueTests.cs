@@ -817,12 +817,18 @@ public class PageRequestContinueTests : UpstreamPageTest
         Assert.That(serverRequest.Headers["custom"], Is.EqualTo("foo"));
     }
 
-    [UpstreamTest("RO-089 propagate headers cross origin redirect")]
-    public async Task PropagateHeadersCrossOriginRedirect()
+    [UpstreamTest("RO-089 propagate headers cross origin redirect${intercept ? ' with interception' : ''}")]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PropagateHeadersCrossOriginRedirect(bool intercept)
     {
         Info.Fixme(IsAndroid, "receives authorization:credentials header");
 
         await Page.GotoAsync(Server.Prefix + "/empty.html");
+        if (intercept)
+        {
+            await Page.RouteAsync("**/*", route => route.ContinueAsync());
+        }
         var serverRequestPromise = new TaskCompletionSource<ServerRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
         Server.SetRoute("/something", (request, response) =>
         {

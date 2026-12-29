@@ -361,4 +361,60 @@ public class BrowsercontextWebauthnTests : UpstreamBrowserTest
         Assert.That(fromBase64Url(registrationResponse["attestationObject"]).AsSpan().IndexOf(authData) != -1, Is.EqualTo(true));
         Assert.That(authData[32] & 0x40, Is.EqualTo(0x40));
     }
+
+    [UpstreamTest("AU-026 should register a credential from JSON options")]
+    public async Task ShouldRegisterACredentialFromJSONOptions()
+    {
+        var context = await ContextFactory();
+        await context.Credentials.InstallAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Server.EmptyPage);
+
+        var result = await page.EvaluateAsync<JsonElement>(@"async ({ rpId }) => {
+    const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON({
+      challenge: '-_8',
+      rp: { id: rpId, name: 'Test RP' },
+      user: { id: 'AQIDBA', name: 'u', displayName: 'User' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      authenticatorSelection: { residentKey: 'required' },
+    });
+    const created = await navigator.credentials.create({ publicKey });
+    return {
+      id: created.id,
+      challenge: JSON.parse(new TextDecoder().decode(created.response.clientDataJSON)).challenge,
+    };
+  }", new { rpId = Server.Hostname });
+
+        // The authenticator receives the challenge and the user id that the JSON options carry.
+        Assert.That(result.GetProperty("challenge").GetString(), Is.EqualTo("-_8"));
+        var credential = (await context.Credentials.GetAsync())[0];
+        Assert.That(credential.Id, Is.EqualTo(result.GetProperty("id").GetString()));
+        Assert.That(credential.UserHandle, Is.EqualTo("AQIDBA"));
+    }
+
+    [UpstreamTest("AU-027 should authenticate from JSON options")]
+    public async Task ShouldAuthenticateFromJSONOptions()
+    {
+        var context = await ContextFactory();
+        var known = await context.Credentials.CreateAsync(Server.Hostname);
+        await context.Credentials.InstallAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Server.EmptyPage);
+
+        var result = await page.EvaluateAsync<object>(@"async ({ rpId, credentialId }) => {
+    const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON({
+      challenge: '-_8',
+      rpId,
+      allowCredentials: [{ type: 'public-key', id: credentialId }],
+    });
+    const cred = await navigator.credentials.get({ publicKey });
+    return {
+      id: cred.id,
+      challenge: JSON.parse(new TextDecoder().decode(cred.response.clientDataJSON)).challenge,
+    };
+  }", new { rpId = Server.Hostname, credentialId = known.Id });
+
+        // The authenticator receives the challenge and the credential id that the JSON options carry.
+        ExpectToEqual(result, new { id = known.Id, challenge = "-_8" });
+    }
 }
