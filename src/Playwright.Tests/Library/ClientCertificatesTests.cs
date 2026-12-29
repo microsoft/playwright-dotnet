@@ -1394,10 +1394,56 @@ public class ClientCertificatesTests : UpstreamBrowserTest
     }
 
     // .NET: the rest of the class is the servers that upstream makes with createHttpsServer(), createHttp2Server()
-    // and tls.createServer() of Node.js. The first two run on Kestrel, the third on an SslStream. They have the
+    // and tls.createServer() of Node.js. HTTP/2 runs on Kestrel; raw socket writes use an SslStream. They have the
     // options and the members that the tests of this file use, under the names of Node.js.
-    private static TlsServer CreateHttpsServer(TlsServerOptions options, Action<TlsServerRequest, TlsServerResponse> requestListener) =>
-        CreateKestrelServer(options, HttpProtocols.Http1, requestListener);
+    private static TlsServer CreateHttpsServer(TlsServerOptions options, Action<TlsServerRequest, TlsServerResponse> requestListener)
+    {
+        if (options.OnConnection == null)
+        {
+            return CreateKestrelServer(options, HttpProtocols.Http1, requestListener);
+        }
+        // .NET: Kestrel buffers TLS writes after res.Write returns. Use the socket's SslStream
+        // so its encrypted response is sent before the callback writes raw bytes to that socket.
+        var ca = options.LoadCa();
+        return CreateTlsServer(options, async (client, ssl) =>
+        {
+            var socket = new ServerSocket(client) { Stream = ssl };
+            try
+            {
+                var head = socket.ReadHeadAsync();
+                while (await head is { } request)
+                {
+                    var body = socket.ReadBodyAsync(request);
+                    request.PostBody = body;
+                    var response = new ServerResponse(request, socket);
+                    requestListener(new TlsServerRequest(new TlsSocket(ssl, ca), request.PathWithSearch), new TlsServerResponse(response));
+                    await body;
+                    head = socket.ReadHeadAsync();
+                    await Task.WhenAny(response.Ended, head, socket.Closed);
+                    if (!response.Ended.IsCompleted)
+                    {
+                        if (head.IsCompletedSuccessfully && head.Result != null)
+                        {
+                            await Task.WhenAny(response.Ended, socket.Closed);
+                        }
+                        if (!response.Ended.IsCompleted)
+                        {
+                            break;
+                        }
+                    }
+                    if (!response.KeepAlive)
+                    {
+                        await socket.FlushAsync();
+                        break;
+                    }
+                }
+            }
+            finally
+            {
+                socket.Destroy();
+            }
+        });
+    }
 
     private static TlsServer CreateHttp2Server(TlsServerOptions options, Action<TlsServerRequest, TlsServerResponse> requestListener) =>
         CreateKestrelServer(options, options.AllowHTTP1 == true ? HttpProtocols.Http1AndHttp2 : HttpProtocols.Http2, requestListener);
@@ -1456,6 +1502,9 @@ public class ClientCertificatesTests : UpstreamBrowserTest
         });
 
     private static TlsServer CreateTlsServer(TlsServerOptions options, Func<SslStream, Task> secureConnectionListener)
+        => CreateTlsServer(options, (_, socket) => secureConnectionListener(socket));
+
+    private static TlsServer CreateTlsServer(TlsServerOptions options, Func<TcpClient, SslStream, Task> secureConnectionListener)
     {
         var createSslOptions = options.LoadSslOptions(options.LoadCa());
         return new TlsServer(address =>
@@ -1479,7 +1528,7 @@ public class ClientCertificatesTests : UpstreamBrowserTest
                             return ValueTask.FromResult(createSslOptions());
                         },
                         null);
-                    await secureConnectionListener(socket);
+                    await secureConnectionListener(client, socket);
                 }
             }
 
@@ -1617,6 +1666,7 @@ public class ClientCertificatesTests : UpstreamBrowserTest
     private sealed class TlsServerResponse
     {
         private readonly HttpResponse _response;
+        private readonly ServerResponse _socketResponse;
         private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TlsServerResponse(HttpResponse response)
@@ -1624,10 +1674,20 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             _response = response;
         }
 
-        public Task Completion => _completion.Task;
+        public TlsServerResponse(ServerResponse response)
+        {
+            _socketResponse = response;
+        }
+
+        public Task Completion => _socketResponse?.Ended ?? _completion.Task;
 
         public void WriteHead(int statusCode, Dictionary<string, string> headers = null)
         {
+            if (_socketResponse != null)
+            {
+                _socketResponse.WriteHead(statusCode, headers?.ToDictionary(header => header.Key, header => (object)header.Value));
+                return;
+            }
             _response.StatusCode = statusCode;
             foreach (var (name, value) in headers ?? [])
             {
@@ -1637,6 +1697,11 @@ public class ClientCertificatesTests : UpstreamBrowserTest
 
         public void End(string data = null)
         {
+            if (_socketResponse != null)
+            {
+                _socketResponse.End(data);
+                return;
+            }
             if (data != null)
             {
                 _response.Body.Write(Encoding.UTF8.GetBytes(data));
@@ -1646,6 +1711,12 @@ public class ClientCertificatesTests : UpstreamBrowserTest
 
         public void Write(string data, Action callback)
         {
+            if (_socketResponse != null)
+            {
+                _socketResponse.WriteAsync(data).GetAwaiter().GetResult();
+                callback();
+                return;
+            }
             _response.Body.Write(Encoding.UTF8.GetBytes(data));
             _response.Body.Flush();
             callback();
@@ -1656,6 +1727,7 @@ public class ClientCertificatesTests : UpstreamBrowserTest
     private sealed class TlsSocket
     {
         private readonly HttpContext _context;
+        private readonly SslStream _ssl;
         private readonly X509Certificate2[] _ca;
 
         public TlsSocket(HttpContext context, X509Certificate2[] ca)
@@ -1664,12 +1736,18 @@ public class ClientCertificatesTests : UpstreamBrowserTest
             _ca = ca;
         }
 
+        public TlsSocket(SslStream ssl, X509Certificate2[] ca)
+        {
+            _ssl = ssl;
+            _ca = ca;
+        }
+
         /// <summary>The text of <c>tlsSocket.alpnProtocol</c>: 'false' when no protocol was negotiated.</summary>
         public string AlpnProtocol
         {
             get
             {
-                var protocol = _context.Features.Get<ITlsApplicationProtocolFeature>()?.ApplicationProtocol ?? default;
+                var protocol = _ssl?.NegotiatedApplicationProtocol.Protocol ?? _context.Features.Get<ITlsApplicationProtocolFeature>()?.ApplicationProtocol ?? default;
                 return protocol.IsEmpty ? "false" : Encoding.ASCII.GetString(protocol.Span);
             }
         }
@@ -1679,17 +1757,17 @@ public class ClientCertificatesTests : UpstreamBrowserTest
         {
             get
             {
-                var hostName = _context.Features.Get<ITlsHandshakeFeature>()?.HostName;
+                var hostName = _ssl?.TargetHostName ?? _context.Features.Get<ITlsHandshakeFeature>()?.HostName;
                 return string.IsNullOrEmpty(hostName) ? "false" : hostName;
             }
         }
 
-        public bool Authorized => IsAuthorized(_context.Connection.ClientCertificate, _ca);
+        public bool Authorized => IsAuthorized(_ssl?.RemoteCertificate ?? _context?.Connection.ClientCertificate, _ca);
 
         /// <summary><c>tlsSocket.getPeerCertificate()</c>: an object without a subject when the client sent no certificate.</summary>
         public PeerCertificate GetPeerCertificate()
         {
-            var certificate = _context.Connection.ClientCertificate;
+            var certificate = _ssl?.RemoteCertificate as X509Certificate2 ?? _context?.Connection.ClientCertificate;
             return certificate == null
                 ? new PeerCertificate(null, null)
                 : new PeerCertificate(new(certificate.GetNameInfo(X509NameType.SimpleName, false)), new(certificate.GetNameInfo(X509NameType.SimpleName, true)));
