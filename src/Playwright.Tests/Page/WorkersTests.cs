@@ -81,6 +81,46 @@ public class WorkersTests : UpstreamPageTest
         Assert.That(Page.Url, Does.Not.Contain("blob"));
     }
 
+    [UpstreamTest("WO-033 should report worker console text on page and context")]
+    public async Task ShouldReportWorkerConsoleTextOnPageAndContext()
+    {
+        Info.Skip(BrowserName == "chromium" && BrowserMajorVersion < 143, "needs workerScriptLoaded event");
+
+        var (worker, _) = await PromiseAll(
+            Page.WaitForWorkerAsync(),
+            Page.EvaluateAsync("() => new Worker(URL.createObjectURL(new Blob(['42'], { type: 'application/javascript' })))"));
+        // .NET: the omitArgs listener option is the ConsoleWithoutArgs event.
+        var pageMessagePromise = Once<IConsoleMessage>(h => Page.ConsoleWithoutArgs += h, h => Page.ConsoleWithoutArgs -= h);
+        var contextMessagePromise = Once<IConsoleMessage>(h => Context.ConsoleWithoutArgs += h, h => Context.ConsoleWithoutArgs -= h);
+        var (pageMessage, contextMessage, _) = await PromiseAll(
+            pageMessagePromise,
+            contextMessagePromise,
+            worker.EvaluateAsync<object>("() => console.log('worker message', { foo: 'bar' })"));
+
+        Assert.That(pageMessage, Is.SameAs(contextMessage));
+        Assert.That(pageMessage.Text, Does.Contain("worker message"));
+        Assert.That(pageMessage.Page, Is.SameAs(Page));
+        Assert.That(pageMessage.Worker, Is.SameAs(worker));
+        Assert.That(pageMessage.Args, Is.Empty);
+    }
+
+    [UpstreamTest("WO-034 should keep reporting worker console logs after another listener is removed")]
+    public async Task ShouldKeepReportingWorkerConsoleLogsAfterAnotherListenerIsRemoved()
+    {
+        Info.Skip(BrowserName == "chromium" && BrowserMajorVersion < 143, "needs workerScriptLoaded event");
+
+        var (worker, _) = await PromiseAll(
+            Page.WaitForWorkerAsync(),
+            Page.EvaluateAsync("() => new Worker(URL.createObjectURL(new Blob(['42'], { type: 'application/javascript' })))"));
+        var messages = new List<string>();
+        worker.Console += (_, message) => messages.Add(message.Text);
+        await PromiseAll(
+            Once<IConsoleMessage>(h => worker.Console += h, h => worker.Console -= h),
+            worker.EvaluateAsync<object>("() => console.log('first')"));
+        await worker.EvaluateAsync<object>("() => console.log('second')");
+        await Expect(() => Assert.That(messages, Is.EqualTo(new[] { "first", "second" }))).ToPassAsync();
+    }
+
     [UpstreamTest("WO-005 should have timestamp on worker console messages")]
     public async Task ShouldHaveTimestampOnWorkerConsoleMessages()
     {

@@ -1124,8 +1124,8 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
         Assert.That(await server.Exited, Is.EqualTo(new ProcessExit(0, null)));
     }
 
-    [UpstreamTest("BT-108 run-server should accept only the Host headers from --allowed-hosts")]
-    public async Task RunServerShouldAcceptOnlyTheHostHeadersFromAllowedHosts()
+    [UpstreamTest("BT-108 run-server should accept the Host headers from --allowed-hosts")]
+    public async Task RunServerShouldAcceptTheHostHeadersFromAllowedHosts()
     {
         var server = new RunServer();
         await server.Start(ChildProcess, new() { AllowedHosts = ["playwright:3000", "pw.example.com"] });
@@ -1138,9 +1138,55 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
         }
         var hostError = await Catch(() => Connect(server.WsEndpoint(), new() { Headers = new Dictionary<string, string> { ["Host"] = "other:3000" } }));
         Assert.That(hostError.Message, Does.Contain("403 Forbidden"));
-        // The list replaces the default one.
-        var defaultHostError = await Catch(() => Connect(server.WsEndpoint()));
-        Assert.That(defaultHostError.Message, Does.Contain("403 Forbidden"));
+        Assert.That(hostError.Message, Does.Contain("Host \"other:3000\" is not allowed. To allow it, add \"other\" to --allowed-hosts."));
+        // The list adds to the default one.
+        // .NET: the foreach block above already declares browser (CS0136).
+        var browser2 = await Connect(server.WsEndpoint());
+        await browser2.CloseAsync();
+        await server.Close();
+    }
+
+    // A page of a different origin, also when that origin is on localhost.
+    [UpstreamTest("BT-115 run-server should refuse web pages on ${host}")]
+    [TestCase("localhost")]
+    [TestCase("0.0.0.0")]
+    public async Task RunServerShouldRefuseWebPagesOn(string host)
+    {
+        var page = await PageFixture();
+        var runServer = new RunServer();
+        await runServer.Start(ChildProcess, new() { Host = host, AllowedHosts = ["*"] });
+        await page.GotoAsync(Server.EmptyPage);
+        var result = await page.EvaluateAsync<string>(@"url => new Promise(f => {
+      const ws = new window.WebSocket(url);
+      ws.onopen = () => f('open');
+      ws.onerror = () => f('error');
+    })", ReplaceFirst(runServer.WsEndpoint(), "0.0.0.0", "127.0.0.1"));
+        Assert.That(result, Is.EqualTo("error"));
+        await runServer.Close();
+    }
+
+    [UpstreamTest("BT-116 run-server should accept any Host header on all interfaces")]
+    public async Task RunServerShouldAcceptAnyHostHeaderOnAllInterfaces()
+    {
+        var server = new RunServer();
+        await server.Start(ChildProcess, new() { Host = "0.0.0.0" });
+        var wsEndpoint = ReplaceFirst(server.WsEndpoint(), "0.0.0.0", "127.0.0.1");
+        var browser = await Connect(wsEndpoint, new() { Headers = new Dictionary<string, string> { ["Host"] = "playwright:3000" } });
+        await browser.CloseAsync();
+        await server.Close();
+    }
+
+    [UpstreamTest("BT-117 run-server should refuse all kinds of web page origins")]
+    public async Task RunServerShouldRefuseAllKindsOfWebPageOrigins()
+    {
+        var server = new RunServer();
+        await server.Start(ChildProcess);
+        foreach (var origin in new[] { "http://evil.com", "http://localhost:3000", "null", "file://", "chrome-extension://abcdefgh", "vscode-webview://abcdefgh" })
+        {
+            var error = await Catch(() => Connect(server.WsEndpoint(), new() { Headers = new Dictionary<string, string> { ["Origin"] = origin } }));
+            Assert.That(error.Message, Does.Contain("403 Forbidden"));
+            Assert.That(error.Message, Does.Contain($"Web pages from \"{origin}\" are not allowed."));
+        }
         await server.Close();
     }
 
@@ -1213,5 +1259,62 @@ public class BrowsertypeConnectTests : BrowsertypeConnectTestsBase
             }
         }
         Assert.That(error?.SocketErrorCode, Is.EqualTo(SocketError.ConnectionRefused));
+    }
+
+    [UpstreamTest("BT-112 should strip access-key headers case-insensitively on redirect")]
+    public async Task ShouldStripAccessKeyHeadersCaseInsensitivelyOnRedirect()
+    {
+        var upgradePromise = Server.WaitForUpgrade();
+        var requestPromise = new TaskCompletionSource<ServerRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Server.OnceWebSocketConnection((ws, req) =>
+        {
+            requestPromise.TrySetResult(req);
+            ws.Close();
+        });
+        var connectPromise = Catch(() => Connect($"ws://localhost:{Server.Port}/ws-redirect", new()
+        {
+            Headers = new Dictionary<string, string> { ["X-Access-Key"] = "secret", ["Authorization"] = "Bearer token", ["X-Custom"] = "keep" },
+        }));
+        var socket = (await upgradePromise).Socket;
+        socket.Write($"HTTP/1.1 302 Found\r\nLocation: ws://localhost:{Server.Port}/ws\r\nContent-Length: 0\r\n\r\n");
+        socket.End();
+        async Task<ServerRequest> ThrowConnectError() => throw await connectPromise;
+        var request = await await Task.WhenAny(requestPromise.Task, ThrowConnectError());
+        Assert.That(request.Headers["x-access-key"], Is.Null);
+        Assert.That(request.Headers["authorization"], Is.Null);
+        Assert.That(request.Headers["x-custom"], Is.EqualTo("keep"));
+        await connectPromise;
+    }
+
+    [UpstreamTest("BT-113 should resolve relative Location header on redirect")]
+    public async Task ShouldResolveRelativeLocationHeaderOnRedirect()
+    {
+        var upgradePromise = Server.WaitForUpgrade();
+        var requestPromise = new TaskCompletionSource<ServerRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Server.OnceWebSocketConnection((ws, req) =>
+        {
+            requestPromise.TrySetResult(req);
+            ws.Close();
+        });
+        var connectPromise = Catch(() => Connect($"ws://localhost:{Server.Port}/ws-redirect"));
+        var socket = (await upgradePromise).Socket;
+        socket.Write("HTTP/1.1 302 Found\r\nLocation: /ws\r\nContent-Length: 0\r\n\r\n");
+        socket.End();
+        async Task<ServerRequest> ThrowConnectError() => throw await connectPromise;
+        var request = await await Task.WhenAny(requestPromise.Task, ThrowConnectError());
+        Assert.That(request.Url, Is.EqualTo("/ws"));
+        await connectPromise;
+    }
+
+    [UpstreamTest("BT-114 should report HTTP error on redirect without Location header")]
+    public async Task ShouldReportHTTPErrorOnRedirectWithoutLocationHeader()
+    {
+        var upgradePromise = Server.WaitForUpgrade();
+        var connectPromise = Catch(() => Connect($"ws://localhost:{Server.Port}/ws-redirect"));
+        var socket = (await upgradePromise).Socket;
+        socket.Write("HTTP/1.1 302 Found\r\nContent-Length: 0\r\n\r\n");
+        socket.End();
+        var error = await connectPromise;
+        Assert.That(error.Message, Does.Contain("302 Found"));
     }
 }

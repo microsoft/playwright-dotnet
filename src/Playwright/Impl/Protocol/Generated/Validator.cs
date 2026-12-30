@@ -1271,7 +1271,6 @@ internal static partial class ValidatorPrimitives
         Scheme["BrowserContextConsoleEvent"] = TObject(w => new BrowserContextConsoleEvent(w), [
             ("type", TString),
             ("text", TString),
-            ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
             ("location", TObject(w => new ConsoleMessageLocation(w), [
                 ("url", TString),
                 ("lineNumber", TInt),
@@ -1279,6 +1278,7 @@ internal static partial class ValidatorPrimitives
             ])),
             ("timestamp", TFloat),
         ], [
+            ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
             ("page", TChannel(["Page"])),
             ("worker", TChannel(["Worker"])),
         ]);
@@ -1510,7 +1510,7 @@ internal static partial class ValidatorPrimitives
             ("rootDir", TChannel(["WritableStream"])),
         ]);
         Scheme["BrowserContextUpdateSubscriptionParams"] = TObject(w => new BrowserContextUpdateSubscriptionParams(w), [
-            ("event", TEnum(["console", "dialog", "dialogClosed", "request", "response", "requestFinished", "requestFailed"])),
+            ("event", TEnum(["console", "consoleText", "dialog", "dialogClosed", "request", "response", "requestFinished", "requestFailed"])),
             ("enabled", TBoolean),
         ]);
         Scheme["BrowserContextUpdateSubscriptionResult"] = TOptional(TObject([]));
@@ -1799,13 +1799,14 @@ internal static partial class ValidatorPrimitives
         Scheme["ElectronApplicationConsoleEvent"] = TObject(w => new ElectronApplicationConsoleEvent(w), [
             ("type", TString),
             ("text", TString),
-            ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
             ("location", TObject(w => new ConsoleMessageLocation(w), [
                 ("url", TString),
                 ("lineNumber", TInt),
                 ("columnNumber", TInt),
             ])),
             ("timestamp", TFloat),
+        ], [
+            ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
         ]);
         Scheme["ElectronApplicationBrowserWindowParams"] = TObject(w => new ElectronApplicationBrowserWindowParams(w), [
             ("page", TChannel(["Page"])),
@@ -2980,6 +2981,9 @@ internal static partial class ValidatorPrimitives
             ("viewportWidth", TInt),
             ("viewportHeight", TInt),
         ]);
+        Scheme["PageWebmcpToolsUpdatedEvent"] = TObject(w => new PageWebmcpToolsUpdatedEvent(w), [
+            ("frame", TChannel(["Frame"])),
+        ]);
         Scheme["PageWebSocketRouteEvent"] = TObject(w => new PageWebSocketRouteEvent(w), [
             ("webSocketRoute", TChannel(["WebSocketRoute"])),
         ]);
@@ -3010,13 +3014,14 @@ internal static partial class ValidatorPrimitives
             ("messages", TArray<PageConsoleMessagesResultMessages>(TObject(w => new PageConsoleMessagesResultMessages(w), [
                 ("type", TString),
                 ("text", TString),
-                ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
                 ("location", TObject(w => new ConsoleMessageLocation(w), [
                     ("url", TString),
                     ("lineNumber", TInt),
                     ("columnNumber", TInt),
                 ])),
                 ("timestamp", TFloat),
+            ], [
+                ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
             ]))),
         ]);
         Scheme["PageEmulateMediaParams"] = TObject(_ => new PageEmulateMediaParams(), [], [
@@ -3361,7 +3366,7 @@ internal static partial class ValidatorPrimitives
         Scheme["PageScreencastStopParams"] = TOptional(TObject(_ => new PageScreencastStopParams(), []));
         Scheme["PageScreencastStopResult"] = TOptional(TObject([]));
         Scheme["PageUpdateSubscriptionParams"] = TObject(w => new PageUpdateSubscriptionParams(w), [
-            ("event", TEnum(["console", "dialog", "dialogClosed", "fileChooser", "request", "response", "requestFinished", "requestFailed"])),
+            ("event", TEnum(["console", "consoleText", "dialog", "dialogClosed", "fileChooser", "request", "response", "requestFinished", "requestFailed", "webmcpToolsUpdated"])),
             ("enabled", TBoolean),
         ]);
         Scheme["PageUpdateSubscriptionResult"] = TOptional(TObject([]));
@@ -3753,13 +3758,14 @@ internal static partial class ValidatorPrimitives
         Scheme["WorkerConsoleEvent"] = TObject(w => new WorkerConsoleEvent(w), [
             ("type", TString),
             ("text", TString),
-            ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
             ("location", TObject(w => new ConsoleMessageLocation(w), [
                 ("url", TString),
                 ("lineNumber", TInt),
                 ("columnNumber", TInt),
             ])),
             ("timestamp", TFloat),
+        ], [
+            ("args", TArray<JSHandleChannel>(TChannel(["ElementHandle", "JSHandle"]))),
         ]);
         Scheme["WorkerCloseEvent"] = TOptional(TObject(_ => new WorkerCloseEvent(), []));
         Scheme["WorkerWebSocketEvent"] = TObject(w => new WorkerWebSocketEvent(w), [

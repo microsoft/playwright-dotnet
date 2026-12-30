@@ -63,7 +63,9 @@ internal class Frame : ChannelOwner<channels.FrameChannel, channels.FrameInitial
     internal List<Frame> _childFrames = new();
     internal Page? _page;
 
-    public IWebMCP Webmcp { get; }
+    public WebMCP Webmcp { get; }
+
+    IWebMCP IFrame.Webmcp => Webmcp;
 
     internal static Frame From(channels.FrameChannel frame)
     {

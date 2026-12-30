@@ -22,6 +22,7 @@
  * SOFTWARE.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -39,7 +40,7 @@ namespace Microsoft.Playwright;
 /// is the instance of the main frame.
 /// </para>
 /// <para>
-/// WebMCP is an experimental browser feature. Chromium enables it with the <c>--enable-features=WebMCP</c>
+/// WebMCP is an experimental browser feature. Chromium enables it with the <c>--enable-features=WebMCP,WebMCPv2</c>
 /// launch argument, Firefox with the <c>dom.modelcontext.enabled</c> and <c>dom.modelcontext.testing.enabled</c>
 /// preferences. WebKit does not implement it.
 /// </para>
@@ -50,13 +51,28 @@ namespace Microsoft.Playwright;
 /// </summary>
 /// <remarks>
 /// <para>
-/// WebMCP is an experimental browser feature. Chromium enables it with the <c>--enable-features=WebMCP</c>
+/// WebMCP is an experimental browser feature. Chromium enables it with the <c>--enable-features=WebMCP,WebMCPv2</c>
 /// launch argument, Firefox with the <c>dom.modelcontext.enabled</c> and <c>dom.modelcontext.testing.enabled</c>
 /// preferences. WebKit does not implement it.
 /// </para>
 /// </remarks>
 public partial interface IWebMCP
 {
+    /// <summary>
+    /// <para>
+    /// Fired when the frame registers or unregisters tools, including declarative tools.
+    /// Use <see cref="IWebMCP.ToolsAsync"/> to read the current list of tools. Navigation
+    /// and frame detachment reset the frame's tools without firing this event.
+    /// </para>
+    /// <para>
+    /// <see cref="IPage.Webmcp"/> reports the main frame's tools only. Listen on a child
+    /// frame's <see cref="IFrame.Webmcp"/> for its tools.
+    /// </para>
+    /// <para>WebMCP events are currently supported only in Chromium with WebMCP enabled.</para>
+    /// </summary>
+    /// <remarks><para>WebMCP events are currently supported only in Chromium with WebMCP enabled.</para></remarks>
+    event EventHandler ToolsUpdated;
+
     /// <summary>
     /// <para>
     /// Calls a tool registered by the frame and returns its result. The result is whatever

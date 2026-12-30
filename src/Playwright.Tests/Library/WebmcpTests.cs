@@ -15,12 +15,13 @@
  */
 
 using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Assertions;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.Library;
 
 /// <summary>Port of tests/library/webmcp.spec.ts.</summary>
-public class WebmcpTests : UpstreamPageTest
+public abstract class WebmcpTestsBase : UpstreamPageTest
 {
     // test.use({
     //   launchOptions: async ({ launchOptions, browserName }, use) => {
@@ -35,7 +36,7 @@ public class WebmcpTests : UpstreamPageTest
     //       });
     //       return;
     //     }
-    //     await use({ ...launchOptions, args: [...(launchOptions.args ?? []), '--enable-features=WebMCP'] });
+    //     await use({ ...launchOptions, args: [...(launchOptions.args ?? []), '--enable-features=WebMCP,WebMCPv2'] });
     //   },
     // });
     public override BrowserTypeLaunchOptions LaunchOptions()
@@ -57,7 +58,7 @@ public class WebmcpTests : UpstreamPageTest
                 },
             };
         }
-        return new(base.LaunchOptions()) { Args = [.. base.LaunchOptions().Args ?? [], "--enable-features=WebMCP"] };
+        return new(base.LaunchOptions()) { Args = [.. base.LaunchOptions().Args ?? [], "--enable-features=WebMCP,WebMCPv2"] };
     }
 
     [SetUp]
@@ -66,27 +67,27 @@ public class WebmcpTests : UpstreamPageTest
     [SetUp]
     public void Skip2() => Info.Skip(IsBidi, "WebMCP is not implemented over BiDi");
 
-    private static string RegisterScript(string tools)
+    protected static string RegisterScript(string tools)
     {
         return $@"<script>
     const modelContext = document.modelContext || navigator.modelContext;
+    {RegisterAnnotatedWebMCPTool}
     {tools}
   </script>";
     }
 
-    private const string kAdd = @"
-  modelContext.registerTool({
+    protected const string kAdd = @"
+  registerAnnotatedTool({
     name: 'add',
     description: 'Adds two numbers',
     inputSchema: { type: 'object', properties: { a: { type: 'number' }, b: { type: 'number' } }, required: ['a', 'b'] },
-    annotations: { readOnlyHint: true },
     async execute(input) { return { content: [{ type: 'text', text: String(input.a + input.b) }] }; },
-  });
+  }, { readOnly: true });
 ";
 
-    private static readonly object kAddSchema = new { type = "object", properties = new { a = new { type = "number" }, b = new { type = "number" } }, required = new[] { "a", "b" } };
+    protected static readonly object kAddSchema = new { type = "object", properties = new { a = new { type = "number" }, b = new { type = "number" } }, required = new[] { "a", "b" } };
 
-    private static void Serve(Server server, string path, string body)
+    protected static void Serve(Server server, string path, string body)
     {
         server.SetRoute(path, (req, res) =>
         {
@@ -94,7 +95,11 @@ public class WebmcpTests : UpstreamPageTest
             res.End($"<title>WebMCP</title>{body}");
         });
     }
+}
 
+/// <summary>Port of tests/library/webmcp.spec.ts.</summary>
+public class WebmcpTests : WebmcpTestsBase
+{
     [UpstreamTest("WM-001 should list tools registered by the page")]
     public async Task ShouldListToolsRegisteredByThePage()
     {
@@ -171,8 +176,8 @@ public class WebmcpTests : UpstreamPageTest
         await Page.GotoAsync(Server.Prefix + "/");
 
         var error = await Catch(() => Page.Webmcp.CallToolAsync<object>("throwing"));
-        // Chromium does not report the error that the tool threw.
-        Assert.That(error.Message, Does.Match(BrowserName == "chromium" ? "the invocation failed|Tool execution failed" : "boom"));
+        // Chromium before 162 does not report the error that the tool threw.
+        Assert.That(error.Message, Does.Match(BrowserName == "chromium" ? "the invocation failed|Tool execution failed|ToolExecutionError: boom" : "boom"));
     }
 
     [UpstreamTest("WM-006 should throw for an unknown tool")]
@@ -344,5 +349,287 @@ public class WebmcpTests : UpstreamPageTest
         ExpectToEqual(await nested.Webmcp.ToolsAsync(), new[] { new { name = "echo-nested", description = "Echoes nested" } });
         ExpectToEqual(await frame.Webmcp.CallToolAsync<object>("echo-frame"), new { content = new[] { new { type = "text", text = "frame" } } });
         ExpectToEqual(await nested.Webmcp.CallToolAsync<object>("echo-nested"), new { content = new[] { new { type = "text", text = "nested" } } });
+    }
+
+    [UpstreamTest("WM-028 should list consequential and untrusted content annotations")]
+    public async Task ShouldListConsequentialAndUntrustedContentAnnotations()
+    {
+        Info.Skip(BrowserName != "chromium" || BrowserMajorVersion < 154, "The consequential annotation needs Chromium 154 or later");
+        Serve(Server, "/", RegisterScript(@"
+    registerAnnotatedTool({
+      name: 'checkout',
+      description: 'Places the order',
+      inputSchema: { type: 'object' },
+      async execute() {},
+    }, { consequential: true });
+    registerAnnotatedTool({
+      name: 'reviews',
+      description: 'Lists the reviews',
+      inputSchema: { type: 'object' },
+      async execute() {},
+    }, { readOnly: true, untrustedContent: true });
+  "));
+        await Page.GotoAsync(Server.Prefix + "/");
+
+        // .NET: sort((a, b) => a.name.localeCompare(b.name)) is a stable sort with the comparison of a culture.
+        var tools = (await Page.Webmcp.ToolsAsync()).OrderBy(a => a.Name, StringComparer.InvariantCulture);
+        ExpectToEqual(tools, new object[]
+        {
+            new { name = "checkout", description = "Places the order", inputSchema = new { type = "object" }, annotations = new { consequential = true } },
+            new { name = "reviews", description = "Lists the reviews", inputSchema = new { type = "object" }, annotations = new { readOnly = true, untrustedContent = true } },
+        });
+    }
+
+    public class WebMCPEvents : WebmcpTestsBase
+    {
+        [SetUp]
+        public void Skip3() => Info.Skip(BrowserName != "chromium", "WebMCP events are only supported in Chromium");
+
+        [UpstreamTest("WM-016 should emit toolsupdated during page load")]
+        public async Task ShouldEmitToolsupdatedDuringPageLoad()
+        {
+            Serve(Server, "/", RegisterScript(kAdd));
+            var events = new List<EventArgs>();
+            Page.Webmcp.ToolsUpdated += (_, args) => events.Add(args);
+
+            await Page.GotoAsync(Server.Prefix + "/");
+            // .NET: toolsupdated has no JavaScript arguments; the C# event carries EventArgs.Empty.
+            await Expect(() => Assert.That(events, Is.EqualTo(new[] { EventArgs.Empty }))).ToPassAsync();
+            ExpectToEqual(await Page.Webmcp.ToolsAsync(), new[] { new { name = "add", description = "Adds two numbers", inputSchema = kAddSchema, annotations = new { readOnly = true } } });
+        }
+
+        [UpstreamTest("WM-017 should emit toolsupdated without listing tools first")]
+        public async Task ShouldEmitToolsupdatedWithoutListingToolsFirst()
+        {
+            await Page.GotoAsync(Server.EmptyPage);
+            var updates = 0;
+            Page.Webmcp.ToolsUpdated += (_, _) => ++updates;
+
+            await Page.EvaluateAsync(@"() => {
+      const modelContext = document.modelContext || navigator.modelContext;
+      modelContext.registerTool({ name: 'late', description: 'Registered later', async execute() {} });
+    }");
+            await Expect(() => Assert.That(updates, Is.EqualTo(1))).ToPassAsync();
+            ExpectToEqual(await Page.Webmcp.ToolsAsync(), new[] { new { name = "late", description = "Registered later" } });
+            await Page.EvaluateAsync(@"() => {
+      const modelContext = document.modelContext || navigator.modelContext;
+      modelContext.registerTool({ name: 'later', description: 'Registered after listing', async execute() {} });
+    }");
+            await Expect(() => Assert.That(updates, Is.EqualTo(2))).ToPassAsync();
+        }
+
+        [UpstreamTest("WM-018 should emit toolsupdated when a tool is removed")]
+        public async Task ShouldEmitToolsupdatedWhenAToolIsRemoved()
+        {
+            await Page.GotoAsync(Server.EmptyPage);
+            await Page.EvaluateAsync(@"async schema => {
+      const modelContext = document.modelContext || navigator.modelContext;
+      const controller = window.controller = new AbortController();
+      await modelContext.registerTool({
+        name: 'add',
+        description: 'Adds two numbers',
+        inputSchema: schema,
+        annotations: { readOnlyHint: true },
+        async execute() {},
+      }, { signal: controller.signal });
+    }", kAddSchema);
+            var updates = 0;
+            Page.Webmcp.ToolsUpdated += (_, _) => ++updates;
+
+            await Page.EvaluateAsync("() => window.controller.abort()");
+            await Expect(() => Assert.That(updates, Is.EqualTo(1))).ToPassAsync();
+            Assert.That(await Page.Webmcp.ToolsAsync(), Is.Empty);
+        }
+
+        [UpstreamTest("WM-019 should track tools registered again under the same name")]
+        public async Task ShouldTrackToolsRegisteredAgainUnderTheSameName()
+        {
+            await Page.GotoAsync(Server.EmptyPage);
+            var updates = 0;
+            Page.Webmcp.ToolsUpdated += (_, _) => ++updates;
+
+            await Page.EvaluateAsync(@"async () => {
+      const modelContext = document.modelContext || navigator.modelContext;
+      for (const description of ['First registration', 'Second registration']) {
+        const controller = new AbortController();
+        await modelContext.registerTool({ name: 'echo', description, async execute() {} }, { signal: controller.signal });
+        controller.abort();
+      }
+    }");
+            await Expect(() => Assert.That(updates, Is.EqualTo(4))).ToPassAsync();
+            Assert.That(await Page.Webmcp.ToolsAsync(), Is.Empty);
+        }
+
+        [UpstreamTest("WM-020 should reset tools on navigation without emitting toolsupdated")]
+        public async Task ShouldResetToolsOnNavigationWithoutEmittingToolsupdated()
+        {
+            Serve(Server, "/", RegisterScript(kAdd));
+            await Page.GotoAsync(Server.Prefix + "/");
+            var updates = 0;
+            Page.Webmcp.ToolsUpdated += (_, _) => ++updates;
+
+            await Page.GotoAsync(Server.EmptyPage);
+            Assert.That(await Page.Webmcp.ToolsAsync(), Is.Empty);
+            Assert.That(updates, Is.EqualTo(0));
+        }
+
+        // .NET: the loop chooses two registry identifiers, so each copy has its own method.
+        [UpstreamTest("WM-021 should scope events to same-origin frames")]
+        public Task ShouldScopeEventsToSameOriginFrames() => ShouldScopeEventsToFrames(false);
+
+        [UpstreamTest("WM-022 should scope events to cross-origin frames")]
+        public Task ShouldScopeEventsToCrossOriginFrames() => ShouldScopeEventsToFrames(true);
+
+        private async Task ShouldScopeEventsToFrames(bool crossOrigin)
+        {
+            var mainUpdates = 0;
+            var childUpdates = 0;
+            Serve(Server, "/", $"<iframe allow=\"tools\" src=\"{(crossOrigin ? Server.CrossProcessPrefix : Server.Prefix)}/frame.html\"></iframe>");
+            Serve(Server, "/frame.html", "");
+
+            await Page.GotoAsync(Server.Prefix + "/");
+            var childFrame = Page.Frames[1];
+            Page.Webmcp.ToolsUpdated += (_, _) => ++mainUpdates;
+            childFrame.Webmcp.ToolsUpdated += (_, _) => ++childUpdates;
+            await Page.EvaluateAsync(@"() => {
+        const modelContext = document.modelContext || navigator.modelContext;
+        modelContext.registerTool({ name: 'add', description: 'Adds two numbers', async execute() {} });
+      }");
+            await childFrame.EvaluateAsync(@"() => {
+        const modelContext = document.modelContext || navigator.modelContext;
+        modelContext.registerTool({ name: 'add', description: 'Adds in the child frame', async execute() {} });
+      }");
+            await Expect(() => Assert.That(mainUpdates, Is.EqualTo(1))).ToPassAsync();
+            await Expect(() => Assert.That(childUpdates, Is.EqualTo(1))).ToPassAsync();
+            ExpectToEqual(await Page.Webmcp.ToolsAsync(), new[] { ObjectContaining(new { description = "Adds two numbers" }) });
+            ExpectToEqual(await Page.Frames[1].Webmcp.ToolsAsync(), new[] { ObjectContaining(new { description = "Adds in the child frame" }) });
+            await Page.Locator("iframe").EvaluateAsync("iframe => iframe.remove()");
+            Assert.That(childUpdates, Is.EqualTo(1));
+            Assert.That(mainUpdates, Is.EqualTo(1));
+        }
+
+        [UpstreamTest("WM-023 should emit toolsupdated for declarative tools")]
+        public async Task ShouldEmitToolsupdatedForDeclarativeTools()
+        {
+            await Page.GotoAsync(Server.EmptyPage);
+            var updates = 0;
+            Page.Webmcp.ToolsUpdated += (_, _) => ++updates;
+
+            await Page.SetContentAsync(@"
+      <form toolname=""subscribe"" tooldescription=""Subscribes to the newsletter"">
+        <input name=""email"" type=""email"">
+        <button>Subscribe</button>
+      </form>
+    ");
+            await Expect(() => Assert.That(updates, Is.EqualTo(1))).ToPassAsync();
+            ExpectToEqual(await Page.Webmcp.ToolsAsync(), new[] { ObjectContaining(new
+            {
+                name = "subscribe",
+                description = "Subscribes to the newsletter",
+                inputSchema = ObjectContaining(new { type = "object", properties = new { email = new { type = "string" } } }),
+            }) });
+        }
+
+        [UpstreamTest("WM-024 should emit toolsupdated when declarative tools are removed")]
+        public async Task ShouldEmitToolsupdatedWhenDeclarativeToolsAreRemoved()
+        {
+            Serve(Server, "/", "<form toolname=\"subscribe\" tooldescription=\"Subscribes to the newsletter\"><button>Subscribe</button></form>");
+            await Page.GotoAsync(Server.Prefix + "/");
+            var updates = 0;
+            Page.Webmcp.ToolsUpdated += (_, _) => ++updates;
+
+            await Page.Locator("form").EvaluateAsync("form => form.remove()");
+            await Expect(() => Assert.That(updates, Is.EqualTo(1))).ToPassAsync();
+            Assert.That(await Page.Webmcp.ToolsAsync(), Is.Empty);
+        }
+
+        [UpstreamTest("WM-025 should subscribe only while tool event listeners are present")]
+        public async Task ShouldSubscribeOnlyWhileToolEventListenersArePresent()
+        {
+            await Page.GotoAsync(Server.EmptyPage);
+            var protocolUpdates = 0;
+            // .NET: the generated channel exposes the internal protocol event.
+            ((Impl.Page)Page)._channel.WebmcpToolsUpdated += _ => ++protocolUpdates;
+
+            var onceUpdates = 0;
+            EventHandler onceUpdated = null;
+            onceUpdated = (_, _) =>
+            {
+                Page.Webmcp.ToolsUpdated -= onceUpdated;
+                ++onceUpdates;
+            };
+            Page.Webmcp.ToolsUpdated += onceUpdated;
+
+            await Page.EvaluateAsync(@"async () => {
+      const modelContext = document.modelContext || navigator.modelContext;
+      const controller = window.controller = new AbortController();
+      await modelContext.registerTool({ name: 'echo', description: 'Echoes', async execute() {} }, { signal: controller.signal });
+    }");
+            await Expect(() => Assert.That(onceUpdates, Is.EqualTo(1))).ToPassAsync();
+            Assert.That(protocolUpdates, Is.EqualTo(1));
+
+            await Page.EvaluateAsync("() => window.controller.abort()");
+            Assert.That(await Page.Webmcp.ToolsAsync(), Is.Empty);
+            Assert.That(protocolUpdates, Is.EqualTo(1));
+
+            var updates = 0;
+            EventHandler onUpdated = (_, _) => ++updates;
+            Page.Webmcp.ToolsUpdated += onUpdated;
+            Page.Webmcp.ToolsUpdated += onUpdated;
+            Page.Webmcp.ToolsUpdated -= onUpdated;
+            await Page.EvaluateAsync(@"() => {
+      const modelContext = document.modelContext || navigator.modelContext;
+      modelContext.registerTool({ name: 'echo', description: 'Echoes', async execute() {} });
+    }");
+            await Expect(() => Assert.That(updates, Is.EqualTo(1))).ToPassAsync();
+            Assert.That(onceUpdates, Is.EqualTo(1));
+            Assert.That(protocolUpdates, Is.EqualTo(2));
+
+            Page.Webmcp.ToolsUpdated -= onUpdated;
+            await Page.EvaluateAsync(@"() => {
+      const modelContext = document.modelContext || navigator.modelContext;
+      modelContext.registerTool({ name: 'late', description: 'Registered later', async execute() {} });
+    }");
+            Assert.That(await Page.Webmcp.ToolsAsync(), Has.Count.EqualTo(2));
+            Assert.That(protocolUpdates, Is.EqualTo(2));
+        }
+
+        [UpstreamTest("WM-026 should keep events in one frame when another frame removes its listener")]
+        public async Task ShouldKeepEventsInOneFrameWhenAnotherFrameRemovesItsListener()
+        {
+            Serve(Server, "/", $"<iframe src=\"{Server.Prefix}/frame.html\"></iframe>");
+            Serve(Server, "/frame.html", "");
+            await Page.GotoAsync(Server.Prefix + "/");
+            var childFrame = Page.Frames[1];
+            var childUpdates = 0;
+            EventHandler onMainUpdated = (_, _) => { };
+            Page.Webmcp.ToolsUpdated += onMainUpdated;
+            childFrame.Webmcp.ToolsUpdated += (_, _) => ++childUpdates;
+            Page.Webmcp.ToolsUpdated -= onMainUpdated;
+
+            await childFrame.EvaluateAsync(@"() => {
+      const modelContext = document.modelContext || navigator.modelContext;
+      modelContext.registerTool({ name: 'add', description: 'Adds two numbers', async execute() {} });
+    }");
+            await Expect(() => Assert.That(childUpdates, Is.EqualTo(1))).ToPassAsync();
+        }
+
+        [UpstreamTest("WM-027 should emit toolsupdated in a cross-origin frame attached after subscribing")]
+        public async Task ShouldEmitToolsupdatedInACrossOriginFrameAttachedAfterSubscribing()
+        {
+            Serve(Server, "/frame.html", "");
+            await Page.GotoAsync(Server.EmptyPage);
+            Page.Webmcp.ToolsUpdated += (_, _) => { };
+            await Page.SetContentAsync($"<iframe allow=\"tools\" src=\"{Server.CrossProcessPrefix}/frame.html\"></iframe>");
+            var childFrame = Page.Frames[1];
+            var childUpdates = 0;
+            childFrame.Webmcp.ToolsUpdated += (_, _) => ++childUpdates;
+
+            await childFrame.EvaluateAsync(@"() => {
+      const modelContext = document.modelContext || navigator.modelContext;
+      modelContext.registerTool({ name: 'add', description: 'Adds two numbers', async execute() {} });
+    }");
+            await Expect(() => Assert.That(childUpdates, Is.EqualTo(1))).ToPassAsync();
+        }
     }
 }

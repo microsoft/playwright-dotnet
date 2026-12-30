@@ -34,17 +34,6 @@ namespace Microsoft.Playwright;
 /// Playwright script runs.
 /// </para>
 /// <para>
-/// You probably want to <a href="https://playwright.dev/docs/api/class-testoptions#test-options-trace">enable
-/// tracing in your config file</a> instead of using <c>context.tracing</c>.
-/// </para>
-/// <para>
-/// The <c>context.tracing</c> API captures browser operations and network activity,
-/// but it doesn't record test assertions (like <c>expect</c> calls). We recommend <a
-/// href="https://playwright.dev/docs/api/class-testoptions#test-options-trace">enabling
-/// tracing through Playwright Test configuration</a>, which includes those assertions
-/// and provides a more complete trace for debugging test failures.
-/// </para>
-/// <para>
 /// Start recording a trace before performing actions. At the end, stop tracing and
 /// save it to a file.
 /// </para>
@@ -65,16 +54,6 @@ namespace Microsoft.Playwright;
 /// });
 /// </code>
 /// </summary>
-/// <remarks>
-/// <para>
-/// You probably want to <a href="https://playwright.dev/docs/api/class-testoptions#test-options-trace">enable
-/// tracing in your config file</a> instead of using <c>context.tracing</c>.  The <c>context.tracing</c>
-/// API captures browser operations and network activity, but it doesn't record test
-/// assertions (like <c>expect</c> calls). We recommend <a href="https://playwright.dev/docs/api/class-testoptions#test-options-trace">enabling
-/// tracing through Playwright Test configuration</a>, which includes those assertions
-/// and provides a more complete trace for debugging test failures.
-/// </para>
-/// </remarks>
 public partial interface ITracing
 {
     /// <summary>
@@ -82,17 +61,6 @@ public partial interface ITracing
     /// Start tracing. Disposing the returned <see cref="Disposable"/> stops tracing without
     /// saving the trace, similarly to calling <see cref="ITracing.StopAsync"/> without
     /// a path.
-    /// </para>
-    /// <para>
-    /// You probably want to <a href="https://playwright.dev/docs/api/class-testoptions#test-options-trace">enable
-    /// tracing in your config file</a> instead of using <c>Tracing.start</c>.
-    /// </para>
-    /// <para>
-    /// The <c>context.tracing</c> API captures browser operations and network activity,
-    /// but it doesn't record test assertions (like <c>expect</c> calls). We recommend <a
-    /// href="https://playwright.dev/docs/api/class-testoptions#test-options-trace">enabling
-    /// tracing through Playwright Test configuration</a>, which includes those assertions
-    /// and provides a more complete trace for debugging test failures.
     /// </para>
     /// <para>**Usage**</para>
     /// <code>
@@ -112,16 +80,6 @@ public partial interface ITracing
     /// });
     /// </code>
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// You probably want to <a href="https://playwright.dev/docs/api/class-testoptions#test-options-trace">enable
-    /// tracing in your config file</a> instead of using <c>Tracing.start</c>.  The <c>context.tracing</c>
-    /// API captures browser operations and network activity, but it doesn't record test
-    /// assertions (like <c>expect</c> calls). We recommend <a href="https://playwright.dev/docs/api/class-testoptions#test-options-trace">enabling
-    /// tracing through Playwright Test configuration</a>, which includes those assertions
-    /// and provides a more complete trace for debugging test failures.
-    /// </para>
-    /// </remarks>
     /// <param name="options">Call options</param>
     Task<IAsyncDisposable> StartAsync(TracingStartOptions? options = default);
 

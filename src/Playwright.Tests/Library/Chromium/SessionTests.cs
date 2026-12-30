@@ -225,4 +225,22 @@ public class SessionTests : UpstreamBrowserTest
 
         await session.DetachAsync();
     }
+
+    [UpstreamTest("CD-060 should emit close event for browser CDP session when browser closes")]
+    public async Task ShouldEmitCloseEventForBrowserCDPSessionWhenBrowserCloses()
+    {
+        var browser = await BrowserType.LaunchAsync(LaunchOptions());
+        try
+        {
+            var session = await browser.NewBrowserCDPSessionAsync();
+            var closed = new List<ICDPSession>();
+            session.Close += (_, s) => closed.Add(s);
+            await browser.CloseAsync();
+            Assert.That(closed, Is.EqualTo(new[] { session }));
+        }
+        finally
+        {
+            await browser.CloseAsync();
+        }
+    }
 }

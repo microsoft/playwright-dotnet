@@ -127,7 +127,7 @@ public class PageAddScriptTagTests : UpstreamPageTest
         await Page.GotoAsync(Server.Prefix + "/csp.html");
         Exception error = null;
         error = await Catch(() => Page.AddScriptTagAsync(new() { Content = "window[\"__injected\"] = 35;" }));
-        Assert.That(error, Is.Not.Null);
+        Assert.That(error.Message, Does.Match("Content[- ]Security[- ]Policy"));
     }
 
     [UpstreamTest("AT-011 should throw when added with URL to the CSP page")]
@@ -138,7 +138,7 @@ public class PageAddScriptTagTests : UpstreamPageTest
         await Page.GotoAsync(Server.Prefix + "/csp.html");
         Exception error = null;
         error = await Catch(() => Page.AddScriptTagAsync(new() { Url = Server.CrossProcessPrefix + "/injectedfile.js" }));
-        Assert.That(error, Is.Not.Null);
+        Assert.That(error.Message, Does.Match("Content[- ]Security[- ]Policy"));
     }
 
     [UpstreamTest("AT-012 should throw a nice error when the request fails")]
@@ -148,5 +148,37 @@ public class PageAddScriptTagTests : UpstreamPageTest
         var url = Server.Prefix + "/this_does_not_exist.js";
         var error = await Catch(() => Page.AddScriptTagAsync(new() { Url = url }));
         Assert.That(error.Message, Does.Contain(url));
+    }
+
+    [UpstreamTest("AT-021 should ignore unrelated CSP errors when added with URL")]
+    public async Task ShouldIgnoreUnrelatedCSPErrorsWhenAddedWithURL()
+    {
+        Server.SetCSP("/empty.html", "connect-src 'none'");
+        await Page.GotoAsync(Server.EmptyPage);
+        Server.SetRoute("/slow", async (request, response) =>
+        {
+            await Page.EvaluateAsync("() => fetch('/blocked').catch(() => {})");
+            response.SetHeader("Content-Type", "text/javascript");
+            response.End("window['__injected'] = 35;");
+        });
+        await Page.AddScriptTagAsync(new() { Url = "/slow" });
+        Assert.That(await Page.EvaluateAsync<int>("() => window['__injected']"), Is.EqualTo(35));
+    }
+
+    [UpstreamTest("AT-022 should ignore CSP errors caused by the added content")]
+    public async Task ShouldIgnoreCSPErrorsCausedByTheAddedContent()
+    {
+        Server.SetCSP("/empty.html", "connect-src 'none'");
+        await Page.GotoAsync(Server.EmptyPage);
+        await Page.AddScriptTagAsync(new() { Content = "fetch('/blocked').catch(() => {}); window['__injected'] = 35;" });
+        Assert.That(await Page.EvaluateAsync<int>("() => window['__injected']"), Is.EqualTo(35));
+    }
+
+    [UpstreamTest("AT-023 should not throw when the added content navigates the page")]
+    public async Task ShouldNotThrowWhenTheAddedContentNavigatesThePage()
+    {
+        await Page.GotoAsync(Server.EmptyPage);
+        await Page.AddScriptTagAsync(new() { Content = "location.href = '/title.html'" });
+        await Page.WaitForURLAsync("**/title.html");
     }
 }

@@ -96,4 +96,19 @@ public class BrowserServerTests : UpstreamBrowserTest
         await browser2.CloseAsync();
         await Browser.UnbindAsync();
     }
+
+    [UpstreamTest("BR-011 should refuse web pages when bound to ${host}")]
+    [TestCase("localhost")]
+    [TestCase("0.0.0.0")]
+    public async Task ShouldRefuseWebPagesWhenBoundTo(string host)
+    {
+        var serverInfo = await Browser.BindAsync("default", new() { Host = host, Port = 0 });
+        var endpoint = ReplaceFirst(serverInfo.Endpoint, "0.0.0.0", "127.0.0.1");
+        foreach (var origin in new[] { "http://evil.com", "http://localhost:1234", "null", "chrome-extension://abcdefgh" })
+        {
+            var error = await Catch(() => BrowserType.ConnectAsync(endpoint, new() { Headers = new Dictionary<string, string> { ["Origin"] = origin } }));
+            Assert.That(error.Message, Does.Contain("403 Forbidden"));
+        }
+        await Browser.UnbindAsync();
+    }
 }

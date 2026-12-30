@@ -18,6 +18,9 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright.Tests.Fixtures;
 
 namespace Microsoft.Playwright.Tests.Library;
@@ -188,6 +191,68 @@ public class SignalsTests : SignalsTestsBase
             NodeProcess.Kill(remoteServer.Child().Id, "SIGTERM");
             Assert.That(await remoteServer.ChildExitCode(), Is.Null);
             Assert.That(await remoteServer.ChildSignal(), Is.EqualTo("SIGTERM"));
+        }
+
+        [UpstreamTest("SI-011 should handle SIGINT as the run-server browser exits")]
+        public async Task ShouldHandleSIGINTAsTheRunServerBrowserExits()
+        {
+            Info.Skip(Mode != "default", "Starting remote server is not supported in remote modes");
+
+            var preload = Info.OutputPath("sigint-on-browser-exit.cjs");
+            File.WriteAllText(preload, @"
+      const off = process.off;
+      process.off = function(event, listener) {
+        if (event === 'exit' && process.listenerCount('SIGINT')) {
+          // Queue SIGINT before the browser's process handlers are removed.
+          process.kill(process.pid, 'SIGINT');
+          console.log('%%SIGINT%%');
+        }
+        return off.call(this, event, listener);
+      };
+    ");
+            var remoteServer = ChildProcess(new()
+            {
+                Command = [NodeProcess.ExecPath, "--require", preload, NodeProcess.CliPath, "run-server"],
+            });
+            await remoteServer.WaitForOutput("Listening on ");
+            var endpoint = Regex.Match(remoteServer.Stdout, @"Listening on (\S+)").Groups[1].Value;
+            // .NET: browserType._playwright._defaultLaunchOptions is LaunchOptions(); the wire header also sends TracesDir, which ConnectLaunchOptions does not expose.
+            var browser = await BrowserType.ConnectAsync(endpoint, new()
+            {
+                Headers = new Dictionary<string, string>
+                {
+                    ["x-playwright-launch-options"] = JsonSerializer.Serialize(LaunchOptions(), new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull }),
+                },
+            });
+            await browser.NewPageAsync(NewPageOptions());
+            await browser.CloseAsync();
+            await remoteServer.WaitForOutput("%%SIGINT%%");
+            Assert.That(await remoteServer.Exited, Is.EqualTo(new ProcessExit(130, null)));
+        }
+
+        [UpstreamTest("SI-012 should exit run-server with a running browser on SIGTERM")]
+        [LocalFixme("harness: TestChildProcess maps exit code 143 to SIGTERM and cannot distinguish normal exit(143) from signal termination")]
+        public async Task ShouldExitRunServerWithARunningBrowserOnSIGTERM()
+        {
+            Info.Skip(Mode != "default", "Starting remote server is not supported in remote modes");
+
+            var remoteServer = ChildProcess(new()
+            {
+                Command = [NodeProcess.ExecPath, NodeProcess.CliPath, "run-server"],
+            });
+            await remoteServer.WaitForOutput("Listening on ");
+            var endpoint = Regex.Match(remoteServer.Stdout, @"Listening on (\S+)").Groups[1].Value;
+            // .NET: browserType._playwright._defaultLaunchOptions is LaunchOptions(); the wire header also sends TracesDir, which ConnectLaunchOptions does not expose.
+            var browser = await BrowserType.ConnectAsync(endpoint, new()
+            {
+                Headers = new Dictionary<string, string>
+                {
+                    ["x-playwright-launch-options"] = JsonSerializer.Serialize(LaunchOptions(), new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull }),
+                },
+            });
+            await browser.NewPageAsync(NewPageOptions());
+            NodeProcess.Kill(remoteServer.Process.Id, "SIGTERM");
+            Assert.That(await remoteServer.Exited, Is.EqualTo(new ProcessExit(143, null)));
         }
     }
 }
