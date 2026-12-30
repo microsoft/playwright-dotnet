@@ -245,6 +245,32 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         Assert.That(error.Message, Does.Contain("Target page, context or browser has been closed"));
     }
 
+    [UpstreamTest("CD-061 should emit close event on CDPSessions when connectOverCDP disconnects")]
+    public async Task ShouldEmitCloseEventOnCDPSessionsWhenConnectOverCDPDisconnects()
+    {
+        var port = 9339 + Info.WorkerIndex;
+        var browserServer = await BrowserType.LaunchAsync(new(LaunchOptions()) { Args = ["--remote-debugging-port=" + port] });
+        try
+        {
+            var cdpBrowser = await BrowserType.ConnectOverCDPAsync($"http://127.0.0.1:{port}/");
+            var context = cdpBrowser.Contexts[0];
+            var page = await context.NewPageAsync();
+            var pageSession = await context.NewCDPSessionAsync(page);
+            var browserSession = await cdpBrowser.NewBrowserCDPSessionAsync();
+            var pageClosed = new List<ICDPSession>();
+            var browserClosed = new List<ICDPSession>();
+            pageSession.Close += (_, s) => pageClosed.Add(s);
+            browserSession.Close += (_, s) => browserClosed.Add(s);
+            await cdpBrowser.CloseAsync();
+            Assert.That(pageClosed, Is.EqualTo(new[] { pageSession }));
+            Assert.That(browserClosed, Is.EqualTo(new[] { browserSession }));
+        }
+        finally
+        {
+            await browserServer.CloseAsync();
+        }
+    }
+
     [UpstreamTest("CD-008 should connectOverCDP and manage downloads in default context")]
     public async Task ShouldConnectOverCDPAndManageDownloadsInDefaultContext()
     {
@@ -1001,6 +1027,50 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
             await Expect(page.GetByRole(AriaRole.Button)).ToHaveTextAsync("Clicked");
 
             await browser.CloseAsync();
+        }
+        finally
+        {
+            await browserServer.CloseAsync();
+        }
+    }
+
+    [UpstreamTest("CD-059 should not attribute a child frame request to the main frame when connecting to a busy page")]
+    public async Task ShouldNotAttributeAChildFrameRequestToTheMainFrameWhenConnectingToABusyPage()
+    {
+        Server.SetRoute("/child.html", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/html");
+            res.End("<button>child</button>");
+        });
+        var port = 9339 + Info.WorkerIndex;
+        var browserServer = await BrowserType.LaunchAsync(new(LaunchOptions()) { Args = ["--remote-debugging-port=" + port] });
+        try
+        {
+            var hostPage = await browserServer.NewPageAsync(NewPageOptions());
+            await hostPage.GotoAsync(Server.EmptyPage);
+            await hostPage.SetContentAsync("<button>main</button>");
+            // The page is busy while we connect, so the frame tree arrives late. The request
+            // for the iframe is reported by the browser process, before the frame tree.
+            await hostPage.EvaluateAsync(@"() => {
+      const busy = ms => {
+        const start = performance.now();
+        while (performance.now() - start < ms) {}
+      };
+      setTimeout(() => {
+        busy(1500);
+        const iframe = document.createElement('iframe');
+        iframe.name = 'child';
+        iframe.src = '/child.html';
+        document.body.appendChild(iframe);
+        busy(500);
+      }, 0);
+    }");
+
+            var cdpBrowser = await BrowserType.ConnectOverCDPAsync($"http://127.0.0.1:{port}/");
+            var page = cdpBrowser.Contexts.SelectMany(context => context.Pages).FirstOrDefault(page => page.Url == Server.EmptyPage);
+            await page.GetByRole(AriaRole.Button, new() { Name = "main" }).ClickAsync(new() { Timeout = 5000 });
+            await page.FrameLocator("iframe").GetByRole(AriaRole.Button, new() { Name = "child" }).ClickAsync(new() { Timeout = 5000 });
+            await cdpBrowser.CloseAsync();
         }
         finally
         {

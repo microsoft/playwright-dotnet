@@ -655,6 +655,7 @@ public sealed class Server
         lock (_lock)
         {
             upgradeCallback = _upgradeCallback;
+            _upgradeCallback = null;
         }
         if (upgradeCallback != null)
         {

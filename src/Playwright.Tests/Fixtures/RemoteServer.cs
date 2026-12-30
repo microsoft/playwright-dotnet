@@ -66,6 +66,8 @@ public sealed class RunServerOptions
 
     public bool Unsafe { get; set; }
 
+    public string Host { get; set; }
+
     public string[] AllowedHosts { get; set; }
 }
 
@@ -89,6 +91,10 @@ public sealed class RunServer : PlaywrightServer
         if (options?.Unsafe == true)
         {
             command.Add("--unsafe");
+        }
+        if (!string.IsNullOrEmpty(options?.Host))
+        {
+            command.Add($"--host={options.Host}");
         }
         if (options?.AllowedHosts != null)
         {

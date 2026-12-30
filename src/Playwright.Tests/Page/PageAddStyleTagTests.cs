@@ -16,6 +16,7 @@
  */
 
 using Microsoft.Playwright.Tests.Fixtures;
+using static Microsoft.Playwright.Assertions;
 using static Microsoft.Playwright.Tests.Fixtures.Utils;
 
 namespace Microsoft.Playwright.Tests.Page;
@@ -99,7 +100,7 @@ public class PageAddStyleTagTests : UpstreamPageTest
         await Page.GotoAsync(Server.Prefix + "/csp.html");
         Exception error = null;
         error = await Catch(() => Page.AddStyleTagAsync(new() { Content = "body { background-color: green; }" }));
-        Assert.That(error, Is.Not.Null);
+        Assert.That(error.Message, Does.Match("Content[- ]Security[- ]Policy"));
     }
 
     [UpstreamTest("AT-020 should throw when added with URL to the CSP page")]
@@ -110,6 +111,21 @@ public class PageAddStyleTagTests : UpstreamPageTest
         await Page.GotoAsync(Server.Prefix + "/csp.html");
         Exception error = null;
         error = await Catch(() => Page.AddStyleTagAsync(new() { Url = Server.CrossProcessPrefix + "/injectedstyle.css" }));
-        Assert.That(error, Is.Not.Null);
+        Assert.That(error.Message, Does.Match("Content[- ]Security[- ]Policy"));
+    }
+
+    [UpstreamTest("AT-024 should ignore unrelated CSP errors when added with URL")]
+    public async Task ShouldIgnoreUnrelatedCSPErrorsWhenAddedWithURL()
+    {
+        Server.SetCSP("/empty.html", "connect-src 'none'");
+        await Page.GotoAsync(Server.EmptyPage);
+        Server.SetRoute("/slow", async (request, response) =>
+        {
+            await Page.EvaluateAsync("() => fetch('/blocked').catch(() => {})");
+            response.SetHeader("Content-Type", "text/css");
+            response.End("body { color: rgb(0, 128, 0); }");
+        });
+        await Page.AddStyleTagAsync(new() { Url = "/slow" });
+        await Expect(Page.Locator("body")).ToHaveCSSAsync("color", "rgb(0, 128, 0)");
     }
 }

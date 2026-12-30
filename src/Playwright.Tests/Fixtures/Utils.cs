@@ -38,6 +38,24 @@ public static partial class Utils
     /// <summary><c>kTargetClosedErrorMessage</c>.</summary>
     public const string TargetClosedErrorMessage = "Target page, context or browser has been closed";
 
+    // Page script that defines registerAnnotatedTool(tool, { readOnly, consequential, untrustedContent }).
+    // Chromium 162+ takes annotations only through toolManager, as enum hints.
+    public const string RegisterAnnotatedWebMCPTool = @"
+  function registerAnnotatedTool(tool, hints) {
+    const chromiumVersion = +(navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] ?? 0);
+    if (chromiumVersion < 162) {
+      const modelContext = document.modelContext || navigator.modelContext;
+      return modelContext.registerTool({ ...tool, annotations: { readOnlyHint: hints.readOnly, consequentialHint: hints.consequential, untrustedContentHint: hints.untrustedContent } });
+    }
+    const { name, execute, ...properties } = tool;
+    const annotations = {
+      effectHint: hints.consequential ? 'consequential' : hints.readOnly ? 'none' : 'unknown',
+      outputTrustHint: hints.untrustedContent ? 'untrusted' : 'unknown',
+    };
+    return toolManager.registerTool({ name, execute, naturalLanguageProperties: { inputSchema: { type: 'object' }, outputSchema: { type: 'object' }, ...properties, annotations } });
+  }
+";
+
     private static readonly Regex _ansiRegex = new(
         "[\\u001B\\u009B][[\\]()#?]*(?:(?:(?:[a-zA-Z\\d]*(?:;[-a-zA-Z\\d\\/#&.:=?%@~_]*)*)?\\u0007)|(?:(?:\\d{0,4}(?:;\\d{0,4})*)?[\\dA-PR-TZcf-ntqry=><~]))",
         RegexOptions.Compiled);

@@ -61,6 +61,7 @@ internal static class Events
     internal static class BrowserContext
     {
         internal static readonly PlaywrightEvent<IConsoleMessage> Console = new("Console");
+        internal static readonly PlaywrightEvent<IConsoleMessage> ConsoleWithoutArgs = new("ConsoleWithoutArgs");
         internal static readonly PlaywrightEvent<IBrowserContext> Close = new("Close");
         internal static readonly PlaywrightEvent<IDialog> Dialog = new("Dialog");
         internal static readonly PlaywrightEvent<IDialog> DialogClosed = new("DialogClosed");
@@ -86,6 +87,7 @@ internal static class Events
         internal static readonly PlaywrightEvent<IPage> Close = new("Close");
         internal static readonly PlaywrightEvent<IPage> Crash = new("Crash");
         internal static readonly PlaywrightEvent<IConsoleMessage> Console = new("Console");
+        internal static readonly PlaywrightEvent<IConsoleMessage> ConsoleWithoutArgs = new("ConsoleWithoutArgs");
         internal static readonly PlaywrightEvent<IDialog> Dialog = new("Dialog");
         internal static readonly PlaywrightEvent<IDialog> DialogClosed = new("DialogClosed");
         internal static readonly PlaywrightEvent<IDownload> Download = new("Download");
@@ -114,6 +116,11 @@ internal static class Events
         internal static readonly PlaywrightEvent<string> Error = new("SocketError");
         internal static readonly PlaywrightEvent<IWebSocketFrame> FrameReceived = new("FrameReceived");
         internal static readonly PlaywrightEvent<IWebSocketFrame> FrameSent = new("FrameSent");
+    }
+
+    internal static class WebMCP
+    {
+        internal static readonly PlaywrightEvent<EventArgs> ToolsUpdated = new("ToolsUpdated");
     }
 
     internal static class Worker

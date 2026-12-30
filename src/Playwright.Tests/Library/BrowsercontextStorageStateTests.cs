@@ -946,6 +946,63 @@ public class BrowsercontextStorageStateTests : UpstreamBrowserTest
         ExpectToEqual(entries, names.Order(StringComparer.Ordinal).Select(name => new[] { name, name, "2,3" }).ToArray());
     }
 
+    [UpstreamTest("ST-035 should round-trip cyclic and shared references in IndexedDB")]
+    public async Task ShouldRoundTripCyclicAndSharedReferencesInIndexedDB()
+    {
+        var page = await PageFixture();
+        await page.GotoAsync(Server.EmptyPage);
+        await page.EvaluateAsync(@"() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('references', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('store');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const transaction = db.transaction('store', 'readwrite');
+      const store = transaction.objectStore('store');
+      const object = { name: 'object' };
+      object.self = object;
+      const array = ['array'];
+      array.push(array);
+      const child = { name: 'child' };
+      store.put(object, 'object');
+      store.put(array, 'array');
+      store.put({ first: child, second: child }, 'shared');
+      transaction.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      transaction.onerror = () => reject(transaction.error);
+    };
+  })");
+
+        var path = Info.OutputPath("storage-state.json");
+        await page.Context.StorageStateAsync(new() { IndexedDB = true, Path = path });
+        var context = await ContextFactory(new() { StorageStatePath = path });
+        var restoredPage = await context.NewPageAsync();
+        await restoredPage.GotoAsync(Server.EmptyPage);
+        var result = await restoredPage.EvaluateAsync<object>(@"async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('references', 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    const transaction = db.transaction('store', 'readonly');
+    const store = transaction.objectStore('store');
+    transaction.oncomplete = () => db.close();
+    const [object, array, shared] = await Promise.all(['object', 'array', 'shared'].map(key => new Promise((resolve, reject) => {
+      const request = store.get(key);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    })));
+    return {
+      object: object.name === 'object' && object.self === object,
+      array: array[0] === 'array' && array[1] === array,
+      shared: shared.first.name === 'child' && shared.first === shared.second,
+    };
+  }");
+        ExpectToEqual(result, new { @object = true, array = true, shared = true });
+    }
+
     [UpstreamTest("ST-033 should read IndexedDB values in the encoding of older versions")]
     public async Task ShouldReadIndexedDBValuesInTheEncodingOfOlderVersions()
     {

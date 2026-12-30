@@ -92,16 +92,22 @@ internal abstract class ChannelOwner
     private void UpdateSubscription(string @event)
     {
         _connection.Dispatcher.AssertCurrent();
-        if (!_eventToSubscriptionMapping.TryGetValue(@event, out string? protocolEvent))
-        {
-            return;
-        }
         // .NET: upstream takes "enabled" from the caller. Here the caller is another thread, so
         // the dispatcher thread reads the handlers as they are now and sends only a change.
         bool enabled;
         lock (_listenerCount)
         {
             enabled = _listenerCount.TryGetValue(@event, out int count) && count > 0;
+        }
+        UpdateSubscription(@event, enabled);
+    }
+
+    internal void UpdateSubscription(string @event, bool enabled)
+    {
+        _connection.Dispatcher.AssertCurrent();
+        if (!_eventToSubscriptionMapping.TryGetValue(@event, out string? protocolEvent))
+        {
+            return;
         }
         _subscriptions.TryGetValue(@event, out bool wasEnabled);
         if (wasEnabled == enabled)

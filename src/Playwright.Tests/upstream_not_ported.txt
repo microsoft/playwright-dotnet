@@ -30,6 +30,7 @@ TV-001..TV-003                      Tests the trace viewer, which runs in the dr
 TV-005..TV-065                      Tests the trace viewer, which runs in the driver.
 TV-067..TV-122                      Tests the trace viewer, which runs in the driver.
 TV-139..TV-140                      Tests the trace viewer, which runs in the driver.
+TV-141..TV-142                      Tests the trace viewer, which runs in the driver.
 library/snapshot-renderer           The trace viewer runs in the driver.
 library/debug-controller            Internal protocol of the VS Code extension.
 
@@ -124,6 +125,8 @@ page/page-evaluate-callback         The exposeFunctions option of evaluate() and
 page/page-evaluate-no-stall         Calls nonStallingRawEvaluateInExistingMainContext() of the server frame through toImpl(), which only the Node.js tests can reach.
 # page/page-event-console
 CM-003      Checks util.inspect() of Node.js on a ConsoleMessage.
+CM-026      removeAllListeners() and prependListener() are not in the .NET API.
+CM-028      prependListener() is not in the .NET API: a .NET event has no way to add a handler before the others.
 # page/page-expose-function
 # page/page-filechooser
 FC-003      prependListener() is not in the .NET API: a .NET event has no way to add a handler before the others.
@@ -297,6 +300,7 @@ DC-036      Passes a function as the __testHookOnConnectToBrowser option of laun
 GE-004      Calls setGeolocation() without latitude (@ts-expect-error); Geolocation.Latitude is a float in .NET and can not be missing.
 GE-006      Passes a geolocation without longitude (@ts-expect-error); Geolocation.Longitude is a float in .NET and can not be missing.
 # library/global-fetch
+FE-193      Mocks performance.now() and setTimeout() of the Node.js test process; .NET uses a separate driver process.
 FE-027      Expects the user agent of the Node.js client: masks it with os.arch() and getPlaywrightVersion() of the Node.js client (coreBundle) and expects it to end with 'node/X.X'. The .NET client sends 'csharp/X.X' there, so a port would expect another string than upstream.
 FE-028      Passes the options through playwright._instrumentation.runBeforeCreateRequestContext(), the hook where Playwright Test adds its options. Nothing registers a listener for it in .NET, so the call does nothing, and the test would only reach into the internals of the .NET client.
 FE-046      Posts an object with a toJSON() function, which must be called while post() is on the stack and not in the driver of the same process; .NET has no toJSON, and its driver is another process.

@@ -3400,7 +3400,7 @@ internal class BrowserContextConsoleEvent : IProtocolObject, IConsoleMessageMixi
 
     public required string Text { get; set; }
 
-    public required List<JSHandleChannel> Args { get; set; }
+    public List<JSHandleChannel>? Args { get; set; }
 
     public required ConsoleMessageLocation Location { get; set; }
 
@@ -3429,7 +3429,7 @@ internal class BrowserContextConsoleEvent : IProtocolObject, IConsoleMessageMixi
             {
                 case "type": Type = (string)value!; break;
                 case "text": Text = (string)value!; break;
-                case "args": Args = (List<JSHandleChannel>)value!; break;
+                case "args": Args = (List<JSHandleChannel>?)value; break;
                 case "location": Location = (ConsoleMessageLocation)value!; break;
                 case "timestamp": Timestamp = (double)value!; break;
                 case "page": Page = (PageChannel?)value; break;
@@ -4888,7 +4888,7 @@ internal class BrowserContextUpdateSubscriptionParams : IProtocolObject
     [SetsRequiredMembers]
     internal BrowserContextUpdateSubscriptionParams(FromWire wire) { }
 
-    // 'console' | 'dialog' | 'dialogClosed' | 'request' | 'response' | 'requestFinished' | 'requestFailed'
+    // 'console' | 'consoleText' | 'dialog' | 'dialogClosed' | 'request' | 'response' | 'requestFinished' | 'requestFailed'
     public required string Event { get; set; }
 
     public required bool Enabled { get; set; }
@@ -6117,7 +6117,7 @@ internal class ElectronApplicationConsoleEvent : IProtocolObject, IConsoleMessag
 
     public required string Text { get; set; }
 
-    public required List<JSHandleChannel> Args { get; set; }
+    public List<JSHandleChannel>? Args { get; set; }
 
     public required ConsoleMessageLocation Location { get; set; }
 
@@ -6140,7 +6140,7 @@ internal class ElectronApplicationConsoleEvent : IProtocolObject, IConsoleMessag
             {
                 case "type": Type = (string)value!; break;
                 case "text": Text = (string)value!; break;
-                case "args": Args = (List<JSHandleChannel>)value!; break;
+                case "args": Args = (List<JSHandleChannel>?)value; break;
                 case "location": Location = (ConsoleMessageLocation)value!; break;
                 case "timestamp": Timestamp = (double)value!; break;
             }
@@ -13298,6 +13298,8 @@ internal class PageChannel : Channel
 
     public event Action<PageScreencastFrameEvent>? ScreencastFrame;
 
+    public event Action<PageWebmcpToolsUpdatedEvent>? WebmcpToolsUpdated;
+
     public event Action<PageWebSocketRouteEvent>? WebSocketRoute;
 
     public event Action<PageWebSocketEvent>? WebSocket;
@@ -13437,6 +13439,7 @@ internal class PageChannel : Channel
             case "locatorHandlerTriggered": LocatorHandlerTriggered?.Invoke((PageLocatorHandlerTriggeredEvent)@params!); break;
             case "route": Route?.Invoke((PageRouteEvent)@params!); break;
             case "screencastFrame": ScreencastFrame?.Invoke((PageScreencastFrameEvent)@params!); break;
+            case "webmcpToolsUpdated": WebmcpToolsUpdated?.Invoke((PageWebmcpToolsUpdatedEvent)@params!); break;
             case "webSocketRoute": WebSocketRoute?.Invoke((PageWebSocketRouteEvent)@params!); break;
             case "webSocket": WebSocket?.Invoke((PageWebSocketEvent)@params!); break;
             case "worker": Worker?.Invoke((PageWorkerEvent)@params!); break;
@@ -13750,6 +13753,32 @@ internal class PageScreencastFrameEvent : IProtocolObject
     }
 }
 
+internal class PageWebmcpToolsUpdatedEvent : IProtocolObject
+{
+    public PageWebmcpToolsUpdatedEvent() { }
+
+    [SetsRequiredMembers]
+    internal PageWebmcpToolsUpdatedEvent(FromWire wire) { }
+
+    public required FrameChannel Frame { get; set; }
+
+    object? IProtocolObject.this[string key]
+    {
+        get => key switch
+        {
+            "frame" => Frame,
+            _ => null,
+        };
+        set
+        {
+            switch (key)
+            {
+                case "frame": Frame = (FrameChannel)value!; break;
+            }
+        }
+    }
+}
+
 internal class PageWebSocketRouteEvent : IProtocolObject
 {
     public PageWebSocketRouteEvent() { }
@@ -13978,7 +14007,7 @@ internal class PageConsoleMessagesResultMessages : IProtocolObject, IConsoleMess
 
     public required string Text { get; set; }
 
-    public required List<JSHandleChannel> Args { get; set; }
+    public List<JSHandleChannel>? Args { get; set; }
 
     public required ConsoleMessageLocation Location { get; set; }
 
@@ -14001,7 +14030,7 @@ internal class PageConsoleMessagesResultMessages : IProtocolObject, IConsoleMess
             {
                 case "type": Type = (string)value!; break;
                 case "text": Text = (string)value!; break;
-                case "args": Args = (List<JSHandleChannel>)value!; break;
+                case "args": Args = (List<JSHandleChannel>?)value; break;
                 case "location": Location = (ConsoleMessageLocation)value!; break;
                 case "timestamp": Timestamp = (double)value!; break;
             }
@@ -16058,7 +16087,7 @@ internal class PageUpdateSubscriptionParams : IProtocolObject
     [SetsRequiredMembers]
     internal PageUpdateSubscriptionParams(FromWire wire) { }
 
-    // 'console' | 'dialog' | 'dialogClosed' | 'fileChooser' | 'request' | 'response' | 'requestFinished' | 'requestFailed'
+    // 'console' | 'consoleText' | 'dialog' | 'dialogClosed' | 'fileChooser' | 'request' | 'response' | 'requestFinished' | 'requestFailed' | 'webmcpToolsUpdated'
     public required string Event { get; set; }
 
     public required bool Enabled { get; set; }
@@ -18461,7 +18490,7 @@ internal class WorkerConsoleEvent : IProtocolObject, IConsoleMessageMixin
 
     public required string Text { get; set; }
 
-    public required List<JSHandleChannel> Args { get; set; }
+    public List<JSHandleChannel>? Args { get; set; }
 
     public required ConsoleMessageLocation Location { get; set; }
 
@@ -18484,7 +18513,7 @@ internal class WorkerConsoleEvent : IProtocolObject, IConsoleMessageMixin
             {
                 case "type": Type = (string)value!; break;
                 case "text": Text = (string)value!; break;
-                case "args": Args = (List<JSHandleChannel>)value!; break;
+                case "args": Args = (List<JSHandleChannel>?)value; break;
                 case "location": Location = (ConsoleMessageLocation)value!; break;
                 case "timestamp": Timestamp = (double)value!; break;
             }

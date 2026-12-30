@@ -150,6 +150,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
         _channel.WebSocketRoute += e => _ = OnWebSocketRouteAsync(WebSocketRoute.From(e.WebSocketRoute));
         _channel.ViewportSizeChanged += e => _viewportSize = e.ViewportSize != null ? new() { Width = e.ViewportSize.Width, Height = e.ViewportSize.Height } : null;
         _channel.WebSocket += e => WebSocket?.Invoke(this, Impl.WebSocket.From(e.WebSocket));
+        _channel.WebmcpToolsUpdated += e => Impl.Frame.From(e.Frame).Webmcp.EmitToolsUpdated();
         _channel.Worker += e => OnWorker(Impl.Worker.From(e.Worker));
 
         EventHandler<IPage>? onClose = null;
@@ -170,6 +171,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
         SetEventToSubscriptionMapping(new()
         {
             [Events.Page.Console.Name] = "console",
+            [Events.Page.ConsoleWithoutArgs.Name] = "consoleText",
             [Events.Page.Dialog.Name] = "dialog",
             [Events.Page.DialogClosed.Name] = "dialogClosed",
             [Events.Page.Request.Name] = "request",
@@ -177,6 +179,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
             [Events.Page.RequestFinished.Name] = "requestFinished",
             [Events.Page.RequestFailed.Name] = "requestFailed",
             [Events.Page.FileChooser.Name] = "fileChooser",
+            [Events.WebMCP.ToolsUpdated.Name] = "webmcpToolsUpdated",
         });
     }
 
@@ -190,6 +193,15 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
     {
         add => UpdateEventHandler(Events.Page.Console, ref _consoleImpl, value, true);
         remove => UpdateEventHandler(Events.Page.Console, ref _consoleImpl, value, false);
+    }
+
+    // .NET: the omitArgs option is a separate event in the .NET API.
+    private EventHandler<IConsoleMessage>? _consoleWithoutArgsImpl;
+
+    public event EventHandler<IConsoleMessage> ConsoleWithoutArgs
+    {
+        add => UpdateEventHandler(Events.Page.ConsoleWithoutArgs, ref _consoleWithoutArgsImpl, value, true);
+        remove => UpdateEventHandler(Events.Page.ConsoleWithoutArgs, ref _consoleWithoutArgsImpl, value, false);
     }
 
     private EventHandler<IDialog>? _dialogImpl;
@@ -269,7 +281,14 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
     public event EventHandler<IWorker>? Worker;
 
     // .NET: "page.emit(Events.Page.Xxx, ...)" of browserContext.ts and frame.ts.
-    internal void EmitConsole(IConsoleMessage consoleMessage) => _consoleImpl?.Invoke(this, consoleMessage);
+    internal void EmitConsole(IConsoleMessage? consoleMessage, IConsoleMessage messageWithoutArgs)
+    {
+        if (consoleMessage != null)
+        {
+            _consoleImpl?.Invoke(this, consoleMessage);
+        }
+        _consoleWithoutArgsImpl?.Invoke(this, messageWithoutArgs);
+    }
 
     // .NET: returns whether the event has listeners, as emit() does upstream.
     internal bool EmitDialog(IDialog dialog)

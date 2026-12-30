@@ -983,4 +983,23 @@ Keyup: Escape Escape STANDARD []
         await Expect(dialog).ToHaveJSPropertyAsync("open", false);
         await Expect(widget).Not.ToBeVisibleAsync();
     }
+
+    [UpstreamTest("KB-054 should reject an unknown shortcut key without sending events")]
+    public async Task ShouldRejectAnUnknownShortcutKeyWithoutSendingEvents()
+    {
+        await Page.SetContentAsync("<input>");
+        await Page.Locator("input").FocusAsync();
+        var events = await Page.EvaluateHandleAsync(@"() => {
+    const events = [];
+    for (const type of ['keydown', 'keypress', 'keyup'])
+      document.addEventListener(type, () => events.push(type));
+    return events;
+  }");
+
+        var error = await ThrowsAsync<PlaywrightException>(() => Page.Keyboard.PressAsync("Shift+NotARealKey"));
+        Assert.That(error.Message, Does.Contain("Unknown key: \"NotARealKey\""));
+        ExpectToEqual(await events.JsonValueAsync<object>(), Array.Empty<object>());
+        await Page.Keyboard.PressAsync("KeyA");
+        await Expect(Page.Locator("input")).ToHaveValueAsync("a");
+    }
 }

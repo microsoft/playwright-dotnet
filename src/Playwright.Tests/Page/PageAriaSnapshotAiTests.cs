@@ -868,6 +868,53 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
   ");
     }
 
+    [UpstreamTest("AR-181 should snapshot a lazy iframe before and after it loads")]
+    public async Task ShouldSnapshotALazyIframeBeforeAndAfterItLoads()
+    {
+        Server.SetRoute("/lazy-iframe.html", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/html");
+            res.End("<h1>Title</h1><div style=\"height: 9000px\"></div><iframe loading=\"lazy\" src=\"/iframe-content.html\"></iframe>");
+        });
+        Server.SetRoute("/iframe-content.html", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/html");
+            res.End("<button>Inside frame</button>");
+        });
+        await Page.GotoAsync(Server.Prefix + "/lazy-iframe.html");
+
+        // Child frame timeouts return a partial snapshot, so disable the timeout to catch the wait.
+        var snapshot = await SnapshotForAI(Page, new() { Timeout = 0 });
+        Assert.That(snapshot, Does.Contain("heading \"Title\""));
+        Assert.That(snapshot, Does.Contain("- iframe"));
+        Assert.That(snapshot, Does.Not.Contain("Inside frame"));
+
+        await Page.Locator("iframe").ScrollIntoViewIfNeededAsync();
+        await Expect(Page.FrameLocator("iframe").GetByRole(AriaRole.Button)).ToHaveTextAsync("Inside frame");
+        Assert.That(await SnapshotForAI(Page), Does.Contain("button \"Inside frame\""));
+    }
+
+    [UpstreamTest("AR-182 should wait for an iframe that is still loading")]
+    public async Task ShouldWaitForAnIframeThatIsStillLoading()
+    {
+        Info.Fixme(BrowserName == "firefox", "Firefox has an execution context in the initial empty document, so the snapshot does not wait");
+
+        Server.SetRoute("/slow-iframe.html", (req, res) =>
+        {
+            res.SetHeader("Content-Type", "text/html");
+            SetTimeout(() => res.End("<button>Inside frame</button>"), 1000);
+        });
+        await Page.GotoAsync(Server.EmptyPage);
+        await PromiseAll(
+            Page.WaitForRequestAsync("**/slow-iframe.html"),
+            Page.EvaluateAsync(@"() => {
+      const iframe = document.createElement('iframe');
+      iframe.src = '/slow-iframe.html';
+      document.body.appendChild(iframe);
+    }"));
+        Assert.That(await SnapshotForAI(Page), Does.Contain("button \"Inside frame\""));
+    }
+
     [UpstreamTest("AR-081 should support many properties on iframes")]
     public async Task ShouldSupportManyPropertiesOnIframes()
     {
@@ -1204,5 +1251,33 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
   ");
         Assert.That(snapshot, Does.Not.Contain("Hidden"));
         Assert.That(snapshot, Does.Not.Contain("None"));
+    }
+
+    [UpstreamTest("AR-183 should respect depth limit across iframe boundaries")]
+    public async Task ShouldRespectDepthLimitAcrossIframeBoundaries()
+    {
+        await Page.SetContentAsync(@"
+    <nav>
+      <iframe srcdoc=""<h3><a href='https://example.com'>Title</a></h3>"">Your browser does not support iframes.</iframe>
+    </nav>
+  ");
+
+        var depth1 = await SnapshotForAI(Page, new() { Depth = 1 });
+        ExpectToContainYaml(depth1, @"
+    - navigation [ref=e2]:
+      - iframe [ref=e3]
+  ");
+        Assert.That(depth1, Does.Not.Contain("Your browser does not support iframes"));
+        Assert.That(depth1, Does.Not.Contain("baseURI"));
+        Assert.That(depth1, Does.Not.Contain("heading"));
+
+        var depth2 = await SnapshotForAI(Page, new() { Depth = 2 });
+        ExpectToContainYaml(depth2, @"
+    - navigation [ref=e2]:
+      - iframe [ref=e3]:
+        - /baseURI: about:blank
+        - heading ""Title"" [level=3] [ref=f1e2]
+  ");
+        Assert.That(depth2, Does.Not.Contain("link"));
     }
 }

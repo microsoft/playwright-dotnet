@@ -159,7 +159,7 @@ public class ProtocolValidatorTests
         Assert.That(JsonSerializer.Serialize(wire), Is.EqualTo("""{"event":"console","enabled":true,"__testHookKeep":"kept"}"""));
         @params["event"] = "nope";
         var exception = Assert.Throws<ValidationException>(() => FindValidator("Page", "updateSubscription", "Params")(@params, string.Empty, ToWire));
-        Assert.That(exception.Message, Does.StartWith("event: expected one of (console|dialog|"));
+        Assert.That(exception.Message, Does.StartWith("event: expected one of (console|consoleText|dialog|"));
     }
 
     [DotNetTest]

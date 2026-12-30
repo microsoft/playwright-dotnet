@@ -1019,4 +1019,25 @@ public class PageAriaSnapshotTests : UpstreamPageTest
         - option ""Large""
   ");
     }
+
+    [UpstreamTest("AR-187 should respect aria-owns inside shadow dom")]
+    public async Task ShouldRespectAriaOwnsInsideShadowDom()
+    {
+        await Page.SetContentAsync(@"
+    <div id=""host""></div>
+    <p id=""p"">Light</p>
+    <script>
+      const s = document.getElementById('host').attachShadow({ mode: 'open' });
+      s.innerHTML = '<a href=""about:blank"" aria-owns=""p"">Link</a><p id=""p"">Owned</p>';
+    </script>
+  ");
+
+        await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - link ""Link Owned"":
+      - /url: about:blank
+      - text: Link
+      - paragraph: Owned
+    - paragraph: Light
+  ");
+    }
 }

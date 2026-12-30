@@ -24,6 +24,165 @@ namespace Microsoft.Playwright.Tests.Page;
 /// <summary>Port of tests/page/page-event-console.spec.ts.</summary>
 public class PageEventConsoleTests : UpstreamPageTest
 {
+    private static Task<int> CountClientHandlesAsync(IPage page)
+    {
+        var connection = ((Impl.Page)page)._connection;
+        // .NET: read the client's object table on its dispatcher thread.
+        return ((Impl.Page)page).RunOnDispatcherAsync(() => Task.FromResult(
+            connection._objects.Values.Count(obj => obj._type is "JSHandle" or "ElementHandle")));
+    }
+
+    [UpstreamTest("CM-021 should stream console text without argument handles")]
+    public async Task ShouldStreamConsoleTextWithoutArgumentHandles()
+    {
+        var before = await CountClientHandlesAsync(Page);
+        var messages = new List<IConsoleMessage>();
+        // .NET: the omitArgs listener option is the ConsoleWithoutArgs event.
+        Page.ConsoleWithoutArgs += (_, message) => messages.Add(message);
+
+        Server.SetContent("/consoletext.html", @"<body><script>
+    for (let i = 0; i < 300; i++)
+      console.log('message', { i }, document.body);
+  </script></body>", "text/html");
+        await Page.GotoAsync(Server.Prefix + "/consoletext.html");
+
+        Assert.That(messages, Has.Count.EqualTo(300));
+        Assert.That(messages[0].Type, Is.EqualTo("log"));
+        Assert.That(messages[0].Text, Does.Contain("message"));
+        // .NET: Location is the string URL:line:column, not an object.
+        Assert.That(messages[0].Location, Does.Match("^" + System.Text.RegularExpressions.Regex.Escape(Server.Prefix + "/consoletext.html") + @":2:\d+$"));
+        Assert.That(messages[0].Timestamp, Is.InstanceOf<float>());
+        Assert.That(messages[0].Page, Is.SameAs(Page));
+        Assert.That(messages[0].Worker, Is.Null);
+        Assert.That(messages[0].Args, Is.Empty);
+        Assert.That(await CountClientHandlesAsync(Page), Is.EqualTo(before));
+        await Page.ClearConsoleMessagesAsync();
+        Assert.That(await CountClientHandlesAsync(Page), Is.EqualTo(before));
+    }
+
+    [UpstreamTest("CM-022 should keep console arguments with a console text listener")]
+    public async Task ShouldKeepConsoleArgumentsWithAConsoleTextListener()
+    {
+        // .NET: the omitArgs listener option is the ConsoleWithoutArgs event.
+        var textPromise = Once<IConsoleMessage>(h => Page.ConsoleWithoutArgs += h, h => Page.ConsoleWithoutArgs -= h);
+        var (text, message, _) = await PromiseAll(
+            textPromise,
+            Context.WaitForConsoleMessageAsync(),
+            Page.EvaluateAsync("() => console.log({ foo: 'bar' }, document.body)"));
+
+        Assert.That(text.Text, Is.EqualTo(message.Text));
+        Assert.That(text.Type, Is.EqualTo(message.Type));
+        Assert.That(text.Location, Is.EqualTo(message.Location));
+        Assert.That(text.Timestamp, Is.EqualTo(message.Timestamp));
+        Assert.That(text.Args, Is.Empty);
+        ExpectToEqual(await message.Args[0].JsonValueAsync<object>(), new { foo = "bar" });
+        Assert.That(await message.Args[1].AsElement().EvaluateAsync<string>("element => element.tagName"), Is.EqualTo("BODY"));
+    }
+
+    [UpstreamTest("CM-023 should stream context console text without argument handles")]
+    public async Task ShouldStreamContextConsoleTextWithoutArgumentHandles()
+    {
+        var before = await CountClientHandlesAsync(Page);
+        // .NET: the omitArgs listener option is the ConsoleWithoutArgs event.
+        var messagePromise = Once<IConsoleMessage>(h => Context.ConsoleWithoutArgs += h, h => Context.ConsoleWithoutArgs -= h);
+        var (message, _) = await PromiseAll(
+            messagePromise,
+            Page.EvaluateAsync("() => console.log('context message', { foo: 'bar' })"));
+
+        Assert.That(message.Text, Does.Contain("context message"));
+        Assert.That(message.Page, Is.SameAs(Page));
+        Assert.That(message.Args, Is.Empty);
+        Assert.That(await CountClientHandlesAsync(Page), Is.EqualTo(before));
+    }
+
+    [UpstreamTest("CM-024 should remove console text subscriptions independently")]
+    public async Task ShouldRemoveConsoleTextSubscriptionsIndependently()
+    {
+        var textMessages = new List<IConsoleMessage>();
+        var consoleMessages = new List<IConsoleMessage>();
+        EventHandler<IConsoleMessage> onText = (_, message) => textMessages.Add(message);
+        EventHandler<IConsoleMessage> onConsole = (_, message) => consoleMessages.Add(message);
+        // .NET: the omitArgs listener option is the ConsoleWithoutArgs event.
+        Page.ConsoleWithoutArgs += onText;
+        Page.Console += onConsole;
+        await Page.EvaluateAsync("() => console.log({ first: true })");
+        Page.ConsoleWithoutArgs -= onText;
+        await Page.EvaluateAsync("() => console.log({ second: true })");
+
+        Assert.That(textMessages, Has.Count.EqualTo(1));
+        Assert.That(consoleMessages, Has.Count.EqualTo(2));
+        ExpectToEqual(await consoleMessages[1].Args[0].JsonValueAsync<object>(), new { second = true });
+
+        Page.ConsoleWithoutArgs += onText;
+        Page.Console -= onConsole;
+        var before = await CountClientHandlesAsync(Page);
+        await Page.EvaluateAsync("() => console.log({ third: true })");
+        Assert.That(textMessages, Has.Count.EqualTo(2));
+        Assert.That(consoleMessages, Has.Count.EqualTo(2));
+        Assert.That(await CountClientHandlesAsync(Page), Is.EqualTo(before));
+    }
+
+    [UpstreamTest("CM-025 should omit console arguments per listener on the same page")]
+    public async Task ShouldOmitConsoleArgumentsPerListenerOnTheSamePage()
+    {
+        var textMessages = new List<IConsoleMessage>();
+        var messages = new List<IConsoleMessage>();
+        // .NET: omitArgs true and false select ConsoleWithoutArgs and Console.
+        Page.ConsoleWithoutArgs += (_, message) => textMessages.Add(message);
+        Page.Console += (_, message) => messages.Add(message);
+        await Page.EvaluateAsync("() => console.log({ foo: 'bar' })");
+
+        Assert.That(textMessages, Has.Count.EqualTo(1));
+        Assert.That(messages, Has.Count.EqualTo(1));
+        Assert.That(textMessages[0].Text, Is.EqualTo(messages[0].Text));
+        Assert.That(textMessages[0].Args, Is.Empty);
+        ExpectToEqual(await messages[0].Args[0].JsonValueAsync<object>(), new { foo = "bar" });
+    }
+
+    [UpstreamTest("CM-027 should keep console history arguments with omitted listener arguments")]
+    public async Task ShouldKeepConsoleHistoryArgumentsWithOmittedListenerArguments()
+    {
+        var messages = new List<IConsoleMessage>();
+        // .NET: the omitArgs listener option is the ConsoleWithoutArgs event.
+        Page.ConsoleWithoutArgs += (_, message) => messages.Add(message);
+        await Page.EvaluateAsync("() => console.log({ foo: 'bar' })");
+        var history = await Page.ConsoleMessagesAsync();
+        Assert.That(messages, Has.Count.EqualTo(1));
+        Assert.That(messages[0].Args, Is.Empty);
+        Assert.That(history, Has.Count.EqualTo(1));
+        ExpectToEqual(await history[0].Args[0].JsonValueAsync<object>(), new { foo = "bar" });
+    }
+
+    [UpstreamTest("CM-029 should receive all messages after consoleMessages with omitted arguments")]
+    public async Task ShouldReceiveAllMessagesAfterConsoleMessagesWithOmittedArguments()
+    {
+        await Page.EvaluateAsync(@"() => {
+    let i = 0;
+    const log = () => {
+      for (let j = 0; j < 5; j++)
+        console.log('message' + i++);
+      if (i < 100)
+        setTimeout(log, 0);
+    };
+    setTimeout(log, 0);
+  }");
+        // .NET: upstream subscribes immediately after the history reply, before the next event.
+        // Keep both statements on the dispatcher; a thread-pool continuation can miss messages.
+        var messages = await ((Impl.Page)Page).RunOnDispatcherAsync(async () =>
+        {
+            // .NET: ConsoleMessagesAsync returns a read-only list; copy it to append the events.
+            // Use messages2 because C# does not permit redeclaring the outer messages variable.
+            var messages2 = (await Page.ConsoleMessagesAsync()).ToList();
+            // .NET: the omitArgs listener option is the ConsoleWithoutArgs event.
+            Page.ConsoleWithoutArgs += (_, message) => messages2.Add(message);
+            return messages2;
+        });
+        // .NET: the event handler mutates the list on the dispatcher; take the poll snapshot there.
+        await Expect(async () => Assert.That(
+            await ((Impl.Page)Page).RunOnDispatcherAsync(() => Task.FromResult(messages.Select(message => message.Text).ToArray())),
+            Is.EqualTo(Enumerable.Range(0, 100).Select(i => "message" + i)))).ToPassAsync();
+    }
+
     [UpstreamTest("CM-001 should work @smoke")]
     public async Task ShouldWork()
     {

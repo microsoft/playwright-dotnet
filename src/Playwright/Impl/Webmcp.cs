@@ -22,10 +22,12 @@
  * SOFTWARE.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Microsoft.Playwright.Impl;
@@ -36,10 +38,35 @@ namespace Microsoft.Playwright.Impl;
 internal class WebMCP : IWebMCP
 {
     private readonly Frame _frame;
+    private readonly object _listenerLock = new();
+    private EventHandler? _toolsUpdated;
 
     internal WebMCP(Frame frame)
     {
         _frame = frame;
+    }
+
+    public event EventHandler ToolsUpdated
+    {
+        add => UpdateListener(value, true);
+        remove => UpdateListener(value, false);
+    }
+
+    internal void EmitToolsUpdated() => Volatile.Read(ref _toolsUpdated)?.Invoke(this, EventArgs.Empty);
+
+    // .NET: event accessors run on the caller's thread; the page subscription runs on its dispatcher.
+    private void UpdateListener(EventHandler handler, bool add)
+    {
+        lock (_listenerLock)
+        {
+            _toolsUpdated = (EventHandler?)(add ? Delegate.Combine(_toolsUpdated, handler) : Delegate.Remove(_toolsUpdated, handler));
+        }
+        _frame._connection.Dispatcher.RunOrPost(() =>
+        {
+            // All frames share the subscription of the page.
+            var page = _frame._page!;
+            page.UpdateSubscription(Events.WebMCP.ToolsUpdated.Name, page.Frames.Cast<Frame>().Any(frame => Volatile.Read(ref frame.Webmcp._toolsUpdated) != null));
+        });
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
