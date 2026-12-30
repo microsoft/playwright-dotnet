@@ -259,6 +259,7 @@ test.describe('without a build', () => {
     expect(result.output).toContain(`Node.js not found: ${missing}`);
   });
 
+  // See https://github.com/microsoft/playwright-dotnet/issues/3534
   test('should find Node.js in the folder of nuget.exe', async ({ project }) => {
     // `nuget.exe install` makes one folder for each package, with the version in its name.
     const packageDir = path.join(project.dir, 'flat', `Microsoft.Playwright.${playwrightVersion}`);
@@ -266,6 +267,10 @@ test.describe('without a build', () => {
     await fs.promises.cp(
         path.join(project.packagesDir, `microsoft.playwright.driver.${currentPlatform}`, playwrightVersion),
         path.join(project.dir, 'flat', `Microsoft.Playwright.Driver.${currentPlatform}.${playwrightVersion}`), { recursive: true });
+    const wrongNode = path.join(project.dir, `microsoft.playwright.driver.${currentPlatform}`, `Microsoft.Playwright.${playwrightVersion}`,
+        '.playwright', 'node', nodeFolders[currentPlatform], process.platform === 'win32' ? 'node.exe' : 'node');
+    await fs.promises.mkdir(path.dirname(wrongNode), { recursive: true });
+    await fs.promises.writeFile(wrongNode, '');
     const result = await project.startInteractive(`
 #r "nuget: Microsoft.Bcl.AsyncInterfaces, 6.0.0"
 #r @"${path.join(packageDir, 'lib', 'netstandard2.0', 'Microsoft.Playwright.dll')}"`);

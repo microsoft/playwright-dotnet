@@ -128,21 +128,22 @@ internal static class Driver
     // - <root>/Microsoft.Playwright.<version> in a folder of nuget.exe.
     private static string? FindNodeInPackages(DirectoryInfo packageDirectory)
     {
+        var isNuGetCache = string.Equals(packageDirectory.Parent?.Name, "microsoft.playwright", StringComparison.OrdinalIgnoreCase);
+        var root = isNuGetCache ? packageDirectory.Parent?.Parent : packageDirectory.Parent;
+        if (root == null || (!isNuGetCache && !packageDirectory.Name.StartsWith(PackagePrefix, StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+        var version = isNuGetCache ? packageDirectory.Name : packageDirectory.Name.Substring(PackagePrefix.Length);
         foreach (var (folder, packageSuffix) in GetNodePlatforms())
         {
             var package = DriverPackagePrefix + packageSuffix;
             var node = Path.Combine(".playwright", "node", folder, NodeExecutable);
-            var candidates = new[]
+            var packageFolder = isNuGetCache ? Path.Combine(package.ToLowerInvariant(), version) : $"{package}.{version}";
+            var candidate = Path.Combine(root.FullName, packageFolder, node);
+            if (File.Exists(candidate))
             {
-                Path.Combine(packageDirectory.Parent?.Parent?.FullName ?? string.Empty, package.ToLowerInvariant(), packageDirectory.Name, node),
-                Path.Combine(packageDirectory.Parent?.FullName ?? string.Empty, packageDirectory.Name.Replace(PackagePrefix, $"{package}."), node),
-            };
-            foreach (var candidate in candidates)
-            {
-                if (File.Exists(candidate))
-                {
-                    return candidate;
-                }
+                return candidate;
             }
         }
         return null;
