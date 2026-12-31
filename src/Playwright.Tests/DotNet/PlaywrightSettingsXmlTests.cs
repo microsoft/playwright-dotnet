@@ -108,4 +108,30 @@ public class PlaywrightSettingsXmlTests
         Assert.That(settings.LaunchOptions.Headless, Is.EqualTo(false));
         Assert.That(settings.LaunchOptions.SlowMo, Is.EqualTo(100));
     }
+
+    // See https://github.com/microsoft/playwright-dotnet/issues/3539
+    [DotNetTest]
+    public void ShouldReadTheSettingAfterAnEmptyElement()
+    {
+        // No whitespace between the elements, so that skipping the next element would show.
+        var settings = Parse(
+            "<Playwright>" +
+            "<BrowserName/><ExpectTimeout>1000</ExpectTimeout>" +
+            "<ActionTimeout></ActionTimeout><NavigationTimeout>3000</NavigationTimeout>" +
+            "<TestIdAttribute/><MaxBrowsersPerWorker>2</MaxBrowsersPerWorker>" +
+            "<LaunchOptions><Headless/><Channel>msedge</Channel><SlowMo></SlowMo><Timeout>5000</Timeout></LaunchOptions>" +
+            "<ContextOptions/><BrowserName>webkit</BrowserName>" +
+            "</Playwright>");
+        Assert.That(settings.ExpectTimeout, Is.EqualTo(1000));
+        Assert.That(settings.ActionTimeout, Is.Null);
+        Assert.That(settings.NavigationTimeout, Is.EqualTo(3000));
+        Assert.That(settings.TestIdAttribute, Is.Null);
+        Assert.That(settings.MaxBrowsersPerWorker, Is.EqualTo(2));
+        Assert.That(settings.LaunchOptions.Headless, Is.Null);
+        Assert.That(settings.LaunchOptions.Channel, Is.EqualTo("msedge"));
+        Assert.That(settings.LaunchOptions.SlowMo, Is.Null);
+        Assert.That(settings.LaunchOptions.Timeout, Is.EqualTo(5000));
+        Assert.That(settings.ContextOptions, Is.Not.Null);
+        Assert.That(settings.BrowserName, Is.EqualTo("webkit"));
+    }
 }

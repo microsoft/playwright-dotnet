@@ -53,8 +53,7 @@ public class PlaywrightSettingsXml
             switch (reader.Name)
             {
                 case "BrowserName":
-                    reader.Read();
-                    BrowserName = reader.Value;
+                    BrowserName = ReadText(reader) ?? BrowserName;
                     break;
                 case "LaunchOptions":
                     LaunchOptions = (BrowserTypeLaunchOptions)ParseXmlIntoClass(typeof(BrowserTypeLaunchOptions), reader);
@@ -63,24 +62,31 @@ public class PlaywrightSettingsXml
                     ContextOptions = (BrowserNewContextOptions)ParseXmlIntoClass(typeof(BrowserNewContextOptions), reader);
                     break;
                 case "ExpectTimeout":
-                    reader.Read();
-                    ExpectTimeout = float.Parse(reader.Value, CultureInfo.InvariantCulture);
+                    if (ReadText(reader) is { } expectTimeout)
+                    {
+                        ExpectTimeout = float.Parse(expectTimeout, CultureInfo.InvariantCulture);
+                    }
                     break;
                 case "ActionTimeout":
-                    reader.Read();
-                    ActionTimeout = float.Parse(reader.Value, CultureInfo.InvariantCulture);
+                    if (ReadText(reader) is { } actionTimeout)
+                    {
+                        ActionTimeout = float.Parse(actionTimeout, CultureInfo.InvariantCulture);
+                    }
                     break;
                 case "NavigationTimeout":
-                    reader.Read();
-                    NavigationTimeout = float.Parse(reader.Value, CultureInfo.InvariantCulture);
+                    if (ReadText(reader) is { } navigationTimeout)
+                    {
+                        NavigationTimeout = float.Parse(navigationTimeout, CultureInfo.InvariantCulture);
+                    }
                     break;
                 case "MaxBrowsersPerWorker":
-                    reader.Read();
-                    MaxBrowsersPerWorker = int.Parse(reader.Value, CultureInfo.InvariantCulture);
+                    if (ReadText(reader) is { } maxBrowsersPerWorker)
+                    {
+                        MaxBrowsersPerWorker = int.Parse(maxBrowsersPerWorker, CultureInfo.InvariantCulture);
+                    }
                     break;
                 case "TestIdAttribute":
-                    reader.Read();
-                    TestIdAttribute = reader.Value;
+                    TestIdAttribute = ReadText(reader) ?? TestIdAttribute;
                     break;
                 default:
                     Console.WriteLine($"Playwright RunSettings Parsing Error: Playwright>{reader.Name} is not implemented");
@@ -108,10 +114,26 @@ public class PlaywrightSettingsXml
         }
     }
 
+    // The text of the element that the reader is on, or null when it has none (<X/>, <X></X>).
+    // An empty element has no end tag, so reading past it would skip the next setting.
+    private static string? ReadText(XmlReader reader)
+    {
+        if (reader.IsEmptyElement)
+        {
+            return null;
+        }
+        reader.Read();
+        return reader.NodeType == XmlNodeType.Text ? reader.Value : null;
+    }
+
     private static object ParseXmlIntoClass(Type classType, XmlReader reader)
     {
         var endTag = reader.Name;
         var options = Activator.CreateInstance(classType);
+        if (reader.IsEmptyElement)
+        {
+            return options;
+        }
         while (reader.Read())
         {
             if (reader.NodeType == XmlNodeType.EndElement && reader.Name == endTag)
@@ -132,13 +154,10 @@ public class PlaywrightSettingsXml
                 var isArrayLike = type.IsArray || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IEnumerable<>));
                 if (type.IsPrimitive || type.IsEnum || type == typeof(string) || isArrayLike)
                 {
-                    reader.Read();
-                    if (reader.NodeType != XmlNodeType.Text)
+                    if (ReadText(reader) is { } value)
                     {
-                        Console.WriteLine($"Playwright RunSettings Parsing Error: Playwright>{endTag}>{key} is not supported");
-                        continue;
+                        ApplyParameter(key, value, options);
                     }
-                    ApplyParameter(key, reader.Value, options);
                 }
                 else
                 {
