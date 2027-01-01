@@ -25,7 +25,7 @@ namespace Microsoft.Playwright.Tests.Library;
 /// <summary>Port of tests/library/channels.spec.ts.</summary>
 public class ChannelsTests : UpstreamBrowserTest
 {
-    // Use something worker-scoped (e.g. expectScopeState) forces a new worker for this file.
+    // Force a separate worker for this file.
     // Otherwise, a browser launched for other tests in this worker will affect the expectations.
     // .NET: the worker of the harness serves the whole run, with its driver and its browser. So every test
     // of this file has a driver of its own, and 'browserType' and 'page' are fixtures on that driver.
@@ -49,8 +49,8 @@ public class ChannelsTests : UpstreamBrowserTest
     private async Task ExpectScopeState(object @object, object golden)
     {
         golden = TrimGuids(golden);
-        // .NET: left out, toImplInWorkerScope() is not available, so the objects of the server are not compared:
-        // const remoteRoot = toImplInWorkerScope();
+        // .NET: left out, toImpl() is not available, so the objects of the server are not compared:
+        // const remoteRoot = toImpl();
         // const remoteState = trimGuids(remoteRoot._debugScopeState());
         // .NET: object._connection._rootObject upstream. _rootObject is private in the .NET client, and
         // ParentOfType() gives the same object. The objects of the client are read on its dispatcher thread,

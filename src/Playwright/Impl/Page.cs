@@ -171,7 +171,6 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
         SetEventToSubscriptionMapping(new()
         {
             [Events.Page.Console.Name] = "console",
-            [Events.Page.ConsoleWithoutArgs.Name] = "consoleText",
             [Events.Page.Dialog.Name] = "dialog",
             [Events.Page.DialogClosed.Name] = "dialogClosed",
             [Events.Page.Request.Name] = "request",
@@ -193,15 +192,6 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
     {
         add => UpdateEventHandler(Events.Page.Console, ref _consoleImpl, value, true);
         remove => UpdateEventHandler(Events.Page.Console, ref _consoleImpl, value, false);
-    }
-
-    // .NET: the omitArgs option is a separate event in the .NET API.
-    private EventHandler<IConsoleMessage>? _consoleWithoutArgsImpl;
-
-    public event EventHandler<IConsoleMessage> ConsoleWithoutArgs
-    {
-        add => UpdateEventHandler(Events.Page.ConsoleWithoutArgs, ref _consoleWithoutArgsImpl, value, true);
-        remove => UpdateEventHandler(Events.Page.ConsoleWithoutArgs, ref _consoleWithoutArgsImpl, value, false);
     }
 
     private EventHandler<IDialog>? _dialogImpl;
@@ -281,14 +271,7 @@ internal class Page : ChannelOwner<channels.PageChannel, channels.PageInitialize
     public event EventHandler<IWorker>? Worker;
 
     // .NET: "page.emit(Events.Page.Xxx, ...)" of browserContext.ts and frame.ts.
-    internal void EmitConsole(IConsoleMessage? consoleMessage, IConsoleMessage messageWithoutArgs)
-    {
-        if (consoleMessage != null)
-        {
-            _consoleImpl?.Invoke(this, consoleMessage);
-        }
-        _consoleWithoutArgsImpl?.Invoke(this, messageWithoutArgs);
-    }
+    internal void EmitConsole(IConsoleMessage consoleMessage) => _consoleImpl?.Invoke(this, consoleMessage);
 
     // .NET: returns whether the event has listeners, as emit() does upstream.
     internal bool EmitDialog(IDialog dialog)

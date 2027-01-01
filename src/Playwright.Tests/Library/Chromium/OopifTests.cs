@@ -610,6 +610,82 @@ public class OopifTests : UpstreamBrowserTest
         await Expect(() => Assert.That(page.Frames.Count, Is.EqualTo(1))).ToPassAsync();
     }
 
+    [UpstreamTest("OO-031 should preserve replacement oopif sessions during old-session cleanup")]
+    public async Task ShouldPreserveReplacementOopifSessionsDuringOldSessionCleanup()
+    {
+        var page = await PageFixture();
+        await page.GotoAsync(Server.Prefix + "/dynamic-oopif.html");
+        await AssertOOPIFCount(Browser, 1);
+        var frame = page.Frames[1];
+        var holdRequest = new TaskCompletionSource<Action>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Server.SetRoute("/hold", (req, res) => holdRequest.TrySetResult(() => res.End()));
+        // The load handler for about:blank runs right after the frame goes back to the parent's process.
+        // It sends the frame to another process again, where it gets a replacement session.
+        // The synchronous request keeps the page there, so Playwright cannot dispose the old oopif session yet.
+        await page.EvaluateAsync(@"url => {
+    const iframe = document.querySelector('iframe');
+    iframe.addEventListener('load', () => {
+      iframe.src = url;
+      const request = new XMLHttpRequest();
+      request.open('GET', '/hold', false);
+      request.send();
+    }, { once: true });
+    iframe.src = 'about:blank';
+  }", Server.CrossProcessPrefix + "/empty.html");
+        var releaseRequest = await holdRequest.Task;
+        await Expect(() => Assert.That(frame.Url, Is.EqualTo(Server.CrossProcessPrefix + "/empty.html"))).ToPassAsync();
+        releaseRequest();
+        // The page answers Playwright in order, so the old session is disposed when this call returns.
+        await page.EvaluateAsync("() => {}");
+        await frame.EvaluateAsync("() => location.hash = 'after-swap'");
+        await Expect(() => Assert.That(frame.Url, Is.EqualTo(Server.CrossProcessPrefix + "/empty.html#after-swap"))).ToPassAsync();
+        await AssertOOPIFCount(Browser, 1);
+    }
+
+    [UpstreamTest("OO-032 should detach a frame that was removed right after remote to local transition")]
+    public async Task ShouldDetachAFrameThatWasRemovedRightAfterRemoteToLocalTransition()
+    {
+        var page = await PageFixture();
+        await page.GotoAsync(Server.Prefix + "/dynamic-oopif.html");
+        await AssertOOPIFCount(Browser, 1);
+        Assert.That(page.Frames.Count, Is.EqualTo(2));
+        // The load handler for about:blank runs right after the frame goes back to the parent's process,
+        // before Playwright disposes the oopif session.
+        await page.EvaluateAsync(@"() => {
+    const iframe = document.querySelector('iframe');
+    iframe.addEventListener('load', () => iframe.remove(), { once: true });
+    iframe.src = 'about:blank';
+  }");
+        await Expect(() => Assert.That(page.Frames.Count, Is.EqualTo(1))).ToPassAsync();
+    }
+
+    [UpstreamTest("OO-033 should navigate a frame right after remote to local transition")]
+    public async Task ShouldNavigateAFrameRightAfterRemoteToLocalTransition()
+    {
+        var page = await PageFixture();
+        await page.GotoAsync(Server.Prefix + "/dynamic-oopif.html");
+        await AssertOOPIFCount(Browser, 1);
+        var frame = page.Frames[1];
+        var holdRequest = new TaskCompletionSource<Action>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Server.SetRoute("/hold", (req, res) => holdRequest.TrySetResult(() => res.End()));
+        // The load handler for about:blank runs right after the frame goes back to the parent's process.
+        // The synchronous request keeps the page there, so Playwright cannot dispose the oopif session yet.
+        await page.EvaluateAsync(@"() => {
+    const iframe = document.querySelector('iframe');
+    iframe.addEventListener('load', () => {
+      const request = new XMLHttpRequest();
+      request.open('GET', '/hold', false);
+      request.send();
+    }, { once: true });
+    iframe.src = 'about:blank';
+  }");
+        var releaseRequest = await holdRequest.Task;
+        var gotoPromise = frame.GotoAsync(Server.EmptyPage);
+        releaseRequest();
+        await gotoPromise;
+        Assert.That(await frame.EvaluateAsync<string>("() => '' + location.href"), Is.EqualTo(Server.EmptyPage));
+    }
+
     private static async Task AssertOOPIFCount(IBrowser browser, int count)
     {
         if (browser.BrowserType.Name != "chromium")

@@ -116,12 +116,8 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
             var worker = Worker.FromNullable(@event.Worker);
             var page = Impl.Page.FromNullable(@event.Page);
             var consoleMessage = new ConsoleMessage(@event, page, worker);
-            var messageWithoutArgs = new ConsoleMessage(@event, page, worker, omitArgs: true);
-            if (@event.Args != null)
-            {
-                worker?.EmitConsole(consoleMessage);
-            }
-            page?.EmitConsole(@event.Args != null ? consoleMessage : null, messageWithoutArgs);
+            worker?.EmitConsole(consoleMessage);
+            page?.EmitConsole(consoleMessage);
             if (worker != null && _serviceWorkers.Contains(worker))
             {
                 string? scope = ServiceWorkerScope(worker);
@@ -129,15 +125,11 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
                 {
                     if (!string.IsNullOrEmpty(scope) && scopePage.Url.StartsWith(scope!, StringComparison.Ordinal))
                     {
-                        scopePage.EmitConsole(@event.Args != null ? consoleMessage : null, messageWithoutArgs);
+                        scopePage.EmitConsole(consoleMessage);
                     }
                 }
             }
-            if (@event.Args != null)
-            {
-                _consoleImpl?.Invoke(this, consoleMessage);
-            }
-            _consoleWithoutArgsImpl?.Invoke(this, messageWithoutArgs);
+            _consoleImpl?.Invoke(this, consoleMessage);
         };
         _channel.PageError += e =>
         {
@@ -193,7 +185,6 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
         SetEventToSubscriptionMapping(new()
         {
             [Events.BrowserContext.Console.Name] = "console",
-            [Events.BrowserContext.ConsoleWithoutArgs.Name] = "consoleText",
             [Events.BrowserContext.Dialog.Name] = "dialog",
             [Events.BrowserContext.DialogClosed.Name] = "dialogClosed",
             [Events.BrowserContext.Request.Name] = "request",
@@ -228,15 +219,6 @@ internal class BrowserContext : ChannelOwner<channels.BrowserContextChannel, cha
     {
         add => UpdateEventHandler(Events.BrowserContext.Console, ref _consoleImpl, value, true);
         remove => UpdateEventHandler(Events.BrowserContext.Console, ref _consoleImpl, value, false);
-    }
-
-    // .NET: the omitArgs option is a separate event in the .NET API.
-    private EventHandler<IConsoleMessage>? _consoleWithoutArgsImpl;
-
-    public event EventHandler<IConsoleMessage> ConsoleWithoutArgs
-    {
-        add => UpdateEventHandler(Events.BrowserContext.ConsoleWithoutArgs, ref _consoleWithoutArgsImpl, value, true);
-        remove => UpdateEventHandler(Events.BrowserContext.ConsoleWithoutArgs, ref _consoleWithoutArgsImpl, value, false);
     }
 
     private EventHandler<IDialog>? _dialogImpl;

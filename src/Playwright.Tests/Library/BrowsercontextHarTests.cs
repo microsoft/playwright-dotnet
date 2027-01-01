@@ -28,6 +28,19 @@ namespace Microsoft.Playwright.Tests.Library;
 /// <summary>Port of tests/library/browsercontext-har.spec.ts.</summary>
 public class BrowsercontextHarTests : UpstreamBrowserTest
 {
+    [UpstreamTest("HA-124 should follow a HAR subresource redirect with a fragment")]
+    public async Task ShouldFollowAHARSubresourceRedirectWithAFragment()
+    {
+        var context = await ContextFixture();
+        var harPath = Info.OutputPath("redirect.har");
+        var har = File.ReadAllText(Asset("har-fulfill.har"));
+        File.WriteAllText(harPath, ReplaceFirst(har, "\"value\": \"http://no.playwright/script2.js\"", "\"value\": \"http://no.playwright/script2.js#section\""));
+        await context.RouteFromHARAsync(harPath);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("http://no.playwright/");
+        Assert.That(await page.EvaluateAsync<string>("window.value"), Is.EqualTo("foo"));
+    }
+
     [UpstreamTest("HA-068 should context.routeFromHAR, matching the method and following redirects")]
     public async Task ShouldContextRouteFromHARMatchingTheMethodAndFollowingRedirects()
     {

@@ -60,21 +60,18 @@ internal static class UrlMatch
 
     // URLs hold these characters percent-encoded, except in opaque paths such as data:.
     // .NET: the regex tests UTF-16 code units; LiteralToRegexPattern checks for lone surrogates.
-    private static readonly Regex _encodedChars = new("[ \"<>\\u0080-\\uFFFF]");
+    private static readonly Regex _encodedChars = new("[ \"<>^`{}\\u0080-\\uFFFF]");
 
     private static readonly char[] _globMetacharacters = { '*', '?', '{', '}', '\\' };
 
     private static string LiteralToRegexPattern(string @char)
     {
-        if (@char.Length == 1 && _escapedChars.Contains(@char[0]))
-        {
-            return "\\" + @char;
-        }
+        string escaped = @char.Length == 1 && _escapedChars.Contains(@char[0]) ? "\\" + @char : @char;
         if (_encodedChars.IsMatch(@char) && (@char.Length == 2 || !char.IsSurrogate(@char[0])))
         {
-            return $"(?:{@char}|{Uri.EscapeDataString(@char)})";
+            return $"(?:{escaped}|{Uri.EscapeDataString(@char)})";
         }
-        return @char;
+        return escaped;
     }
 
     // .NET: the escapes of the pattern are valid in a .NET regular expression too.

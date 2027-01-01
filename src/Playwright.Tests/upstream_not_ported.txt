@@ -125,8 +125,6 @@ page/page-evaluate-callback         The exposeFunctions option of evaluate() and
 page/page-evaluate-no-stall         Calls nonStallingRawEvaluateInExistingMainContext() of the server frame through toImpl(), which only the Node.js tests can reach.
 # page/page-event-console
 CM-003      Checks util.inspect() of Node.js on a ConsoleMessage.
-CM-026      removeAllListeners() and prependListener() are not in the .NET API.
-CM-028      prependListener() is not in the .NET API: a .NET event has no way to add a handler before the others.
 # page/page-expose-function
 # page/page-filechooser
 FC-003      prependListener() is not in the .NET API: a .NET event has no way to add a handler before the others.
@@ -254,18 +252,16 @@ CR-024      Sets process.env.PLAYWRIGHT_DISABLE_SERVICE_WORKER_NETWORK of the No
 CR-025      The serviceworker event of BrowserContext is not in the .NET API.
 CR-026      The serviceworker event of BrowserContext is not in the .NET API.
 CR-032      Counts the CDP sessions of the server browser through toImpl(browser)._connection._sessions, which only the Node.js tests can reach.
-CR-047      Disables focus emulation through toImpl(page).delegate._mainFrameSession._client; only the server's existing CDP session can disable it.
+CR-047      The __testHookNoFocusEmulation option of browser.newContext() is not in the .NET API.
 CR-048      The serviceworker event of BrowserContext is not in the .NET API.
 # library/chromium/connect-over-cdp
 CD-005      Reads options.artifactsDir of the server browser through toImpl(), which only the Node.js tests can reach.
-CD-007      Checks options.artifactsDir and options.tracesDir of the server browser through toImpl(), which only the Node.js tests can reach.
 CD-011      The serviceworker event of BrowserContext and browserContext.serviceWorkers() are not in the .NET API.
 CD-030      Reads _isBrowserCollocatedWithServer of the server browser through toImpl(), which only the Node.js tests can reach.
 CD-032      Runs evaluateExpression in the utility world through toImpl(), which only the Node.js tests can reach.
 CD-036      Passes a WebSocketTransport of the server internals (coreBundle) to connectOverCDP(); ConnectOverCDPAsync() of the .NET API takes an endpoint URL.
 CD-054      The maxPageAttachTime option of browserType.connectOverCDP() is not in the .NET API: upstream passes it with "as any".
 # library/chromium/oopif
-OO-031      Replaces dispose() of a server frame session and reads crPage._sessions through toImpl(), which only the Node.js tests can reach.
 # library/chromium/extensions
 CR-036      context.serviceWorkers() and the 'serviceworker' event of the context are not in the .NET API.
 CR-037      context.serviceWorkers() and the 'serviceworker' event of the context are not in the .NET API.
@@ -300,7 +296,7 @@ DC-036      Passes a function as the __testHookOnConnectToBrowser option of laun
 GE-004      Calls setGeolocation() without latitude (@ts-expect-error); Geolocation.Latitude is a float in .NET and can not be missing.
 GE-006      Passes a geolocation without longitude (@ts-expect-error); Geolocation.Longitude is a float in .NET and can not be missing.
 # library/global-fetch
-FE-193      Mocks performance.now() and setTimeout() of the Node.js test process; .NET uses a separate driver process.
+FE-193      Checks process.on('warning') of the Node.js process that runs the server; .NET uses a separate driver process.
 FE-027      Expects the user agent of the Node.js client: masks it with os.arch() and getPlaywrightVersion() of the Node.js client (coreBundle) and expects it to end with 'node/X.X'. The .NET client sends 'csharp/X.X' there, so a port would expect another string than upstream.
 FE-028      Passes the options through playwright._instrumentation.runBeforeCreateRequestContext(), the hook where Playwright Test adds its options. Nothing registers a listener for it in .NET, so the call does nothing, and the test would only reach into the internals of the .NET client.
 FE-046      Posts an object with a toJSON() function, which must be called while post() is on the stack and not in the driver of the same process; .NET has no toJSON, and its driver is another process.
@@ -317,7 +313,7 @@ FE-083      Passes a function as the __testHookLookup option of get(), a DNS loo
 FE-085      Passes a function as the __testHookLookup option of get(), a DNS lookup hook that the Node.js client hands to the driver in the same process; the .NET API has no such option, and www.a.b.one.com does not resolve without it.
 # library/har
 HA-006      dotnet: race: the response of /delayed-fetch can come before the test waits for it. Upstream blocks the event loop of Node.js with a busy loop, so that the client and the driver, which run in the test process, see the request late; in .NET the busy loop blocks neither the driver nor the dispatcher thread of the client.
-HA-115      Replaces response.internalBody() of the server with toImpl(context), which only the Node.js tests have.
+HA-115      The __testHookAfterHarResponseBody option of browser.newContext() is a function that the .NET API cannot pass to the driver.
 # library/har-websocket
 HA-105      dotnet: race: frameSent and frameReceived of the WebSocket can come before the test subscribes to them. The driver sends the 'webSocket' event and the four frames in a row, and the test waits for them one after the other.
 # library/launcher
@@ -335,7 +331,7 @@ library/network-timeout             Tests utils.httpRequest() of the coreBundle 
 # library/page-clock
 CK-048      Calls clock.runFor(0.5): RunForAsync takes a long or a string, not a fraction of a millisecond.
 # library/page-event-crash
-ER-024      Reads the server frame manager and emits a server lifecycle event through toImpl(), which only the Node.js tests can reach.
+ER-024      Reads the server frame manager through toImpl(), which only the Node.js tests can reach.
 # library/proxy
 PR-001      Passes a number as proxy.server (@ts-expect-error): Proxy.Server is a string in .NET.
 # library/proxy-pattern
@@ -352,6 +348,8 @@ SE-161      Registers the engines on require('@playwright/test').selectors, the 
 library/slowmo                      Replaces dispatcherConnection._doSlowMo of the server through toImpl(), which only the Node.js tests can reach.
 # library/video
 VI-002      recordVideo without a dir (recordVideo: {}) can not be written in .NET: the options are RecordVideoDir, RecordVideoSize and RecordVideoFps, and the client sends no recordVideo without RecordVideoDir.
+# library/tracing
+TR-001      The __testHookAfterHarResponseBody option of browser.newContext() is a function that the .NET API cannot pass to the driver.
 # library/unroute-behavior
 RO-209      The 'error' event of Page is not in the .NET API (langs: js, python).
 # library/web-socket

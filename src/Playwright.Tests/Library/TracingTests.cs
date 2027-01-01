@@ -30,67 +30,6 @@ public class TracingTests : UpstreamBrowserTest
     [SetUp]
     public void Skip() => Info.Skip(Trace == "on");
 
-    [UpstreamTest("TR-001 should collect trace with resources, but no js")]
-    public async Task ShouldCollectTraceWithResourcesButNoJs()
-    {
-        var context = await ContextFixture();
-        var page = await PageFixture();
-        // .NET: left out, toImplInWorkerScope() is of the Node.js client:
-        // const fetchedBodies: string[] = [];
-        // if (mode === 'default') { toImplInWorkerScope(context).on('response', response => { ... fetchedBodies.push(response.url()) ... }); }
-        await context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
-        await page.GotoAsync(Server.Prefix + "/frames/frame.html");
-        await page.SetContentAsync("<button>Click</button>");
-        await page.ClickAsync("\"Click\"");
-        await page.Mouse.MoveAsync(20, 20);
-        await page.Mouse.DblClickAsync(30, 30);
-        await page.Keyboard.InsertTextAsync("abc");
-        await page.GotoAsync(Server.Prefix + "/input/fileupload.html");
-        await page.Locator("input[type=\"file\"]").SetInputFilesAsync(Asset("file-to-upload.txt"));
-        var input = await page.QuerySelectorAsync("input[type=\"file\"]");
-        await input.SetInputFilesAsync(Asset("file-to-upload.txt"));
-        await page.AddLocatorHandlerAsync(page.Locator("dialog"), () => Task.CompletedTask);
-        await page.AddLocatorHandlerAsync(page.Locator("dialog"), () => Task.CompletedTask);
-        await page.RemoveLocatorHandlerAsync(page.Locator("dialog"));
-        await page.WaitForTimeoutAsync(2000);  // Give it some time to produce screenshots.
-        await page.CloseAsync();
-        await context.Tracing.StopAsync(new() { Path = Info.OutputPath("trace.zip") });
-
-        var (events, _, actions, _, _) = await ParseTraceRaw(Info.OutputPath("trace.zip"));
-        Assert.That(events[0].GetProperty("type").GetString(), Is.EqualTo("context-options"));
-        Assert.That(actions, Is.EqualTo(new[]
-        {
-            $"Navigate {Server.Host}/frames/frame.html",
-            "Set content",
-            "Click locator('text=\"Click\"')",
-            "Mouse move",
-            "Double click",
-            "Insert \"abc\"",
-            $"Navigate {Server.Host}/input/fileupload.html",
-            "Set input files locator('input[type=\"file\"]')",
-            "Query selector locator('input[type=\"file\"]')",
-            "Set input files",
-            "Register locator handler locator('dialog')",
-            "Register locator handler locator('dialog')",
-            "Unregister locator handler",
-            "Wait for timeout",
-            "Close page",
-        }));
-
-        Assert.That(events.Any(e => e.GetProperty("type").GetString() == "frame-snapshot"), Is.True);
-        Assert.That(events.Any(e => e.GetProperty("type").GetString() == "screencast-frame"), Is.True);
-        var style = events.FirstOrDefault(e => e.GetProperty("type").GetString() == "resource-snapshot" && e.GetProperty("snapshot").GetProperty("request").GetProperty("url").GetString().EndsWith("style.css", StringComparison.Ordinal));
-        Assert.That(style.ValueKind, Is.EqualTo(JsonValueKind.Object));
-        Assert.That(style.GetProperty("snapshot").GetProperty("response").GetProperty("content").GetProperty("_file").GetString(), Is.Not.Empty);
-        var script = events.FirstOrDefault(e => e.GetProperty("type").GetString() == "resource-snapshot" && e.GetProperty("snapshot").GetProperty("request").GetProperty("url").GetString().EndsWith("script.js", StringComparison.Ordinal));
-        Assert.That(script.ValueKind, Is.EqualTo(JsonValueKind.Object));
-        Assert.That(script.GetProperty("snapshot").GetProperty("response").GetProperty("content").TryGetProperty("_file", out _), Is.False);
-        Assert.That(script.GetProperty("snapshot").GetProperty("response").GetProperty("bodySize").GetDouble(), Is.GreaterThan(0));
-        Assert.That(script.GetProperty("snapshot").GetProperty("response").GetProperty("headersSize").GetDouble(), Is.GreaterThan(0));
-        // .NET: left out, see above:
-        // if (mode === 'default') { expect(fetchedBodies.some(url => url.endsWith('style.css'))).toBeTruthy(); expect(fetchedBodies.some(url => url.endsWith('script.js'))).toBeFalsy(); }
-    }
-
     [UpstreamTest("TR-002 should use the correct title for event driven callbacks")]
     public async Task ShouldUseTheCorrectTitleForEventDrivenCallbacks()
     {
@@ -351,7 +290,6 @@ public class TracingTests : UpstreamBrowserTest
     {
         var context = await ContextFixture();
         var page = await PageFixture();
-        // .NET: toImplInWorkerScope(page) and its server-side lifecycle listeners are not accessible.
         await context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
         await page.GotoAsync(Server.EmptyPage);
         await page.SetContentAsync("<button>Click</button>");

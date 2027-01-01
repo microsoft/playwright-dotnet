@@ -36,14 +36,12 @@ internal class ConsoleMessage : IConsoleMessage
     // .NET: channels.BrowserContextConsoleEvent | channels.WorkerConsoleEvent upstream, and a
     // message of channels.PageConsoleMessagesResult. They share the mixin.
     private readonly channels.IConsoleMessageMixin _event;
-    private readonly bool _omitArgs;
 
-    internal ConsoleMessage(channels.IConsoleMessageMixin @event, Page? page, Worker? worker, bool omitArgs = false)
+    internal ConsoleMessage(channels.IConsoleMessageMixin @event, Page? page, Worker? worker)
     {
         _page = page;
         _worker = worker;
         _event = @event;
-        _omitArgs = omitArgs;
         // .NET: no inspect.custom and no _inspect(), they are for util.inspect() of Node.js.
     }
 
@@ -55,8 +53,7 @@ internal class ConsoleMessage : IConsoleMessage
 
     public string Text => _event.Text;
 
-    // .NET: omitArgs listeners share the event data, but never expose its handles.
-    public IReadOnlyList<IJSHandle> Args => _omitArgs || _event.Args == null ? System.Array.Empty<IJSHandle>() : _event.Args.Select(JSHandle.From).ToList();
+    public IReadOnlyList<IJSHandle> Args => _event.Args.Select(JSHandle.From).ToList();
 
     // .NET: the location is a string, "URL:line:column", not an object.
     public string Location
