@@ -61,7 +61,6 @@ internal static class Events
     internal static class BrowserContext
     {
         internal static readonly PlaywrightEvent<IConsoleMessage> Console = new("Console");
-        internal static readonly PlaywrightEvent<IConsoleMessage> ConsoleWithoutArgs = new("ConsoleWithoutArgs");
         internal static readonly PlaywrightEvent<IBrowserContext> Close = new("Close");
         internal static readonly PlaywrightEvent<IDialog> Dialog = new("Dialog");
         internal static readonly PlaywrightEvent<IDialog> DialogClosed = new("DialogClosed");
@@ -87,7 +86,6 @@ internal static class Events
         internal static readonly PlaywrightEvent<IPage> Close = new("Close");
         internal static readonly PlaywrightEvent<IPage> Crash = new("Crash");
         internal static readonly PlaywrightEvent<IConsoleMessage> Console = new("Console");
-        internal static readonly PlaywrightEvent<IConsoleMessage> ConsoleWithoutArgs = new("ConsoleWithoutArgs");
         internal static readonly PlaywrightEvent<IDialog> Dialog = new("Dialog");
         internal static readonly PlaywrightEvent<IDialog> DialogClosed = new("DialogClosed");
         internal static readonly PlaywrightEvent<IDownload> Download = new("Download");

@@ -521,7 +521,7 @@ internal interface IConsoleMessageMixin
 
     string Text { get; set; }
 
-    List<JSHandleChannel>? Args { get; set; }
+    List<JSHandleChannel> Args { get; set; }
 
     ConsoleMessageLocation Location { get; set; }
 

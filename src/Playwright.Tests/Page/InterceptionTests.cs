@@ -148,7 +148,7 @@ public class InterceptionTests : UpstreamPageTest
         Assert.That(globToRegex("\\\\").ToString(), Is.EqualTo(@"^\\$"));
         Assert.That(globToRegex("\\[").ToString(), Is.EqualTo(@"^\[$"));
         Assert.That(globToRegex("[a-z]").ToString(), Is.EqualTo(@"^\[a-z\]$"));
-        Assert.That(globToRegex("$^+.\\*()|\\?\\{\\}\\[\\]").ToString(), Is.EqualTo(@"^\$\^\+\.\*\(\)\|\?\{\}\[\]$"));
+        Assert.That(globToRegex("$^+.\\*()|\\?\\{\\}\\[\\]").ToString(), Is.EqualTo(@"^\$(?:\^|%5E)\+\.\*\(\)\|\?(?:\{|%7B)(?:\}|%7D)\[\]$"));
 
         Assert.That(urlMatches(null, "http://playwright.dev/", "http://playwright.dev"), Is.True);
         Assert.That(urlMatches(null, "http://playwright.dev/?a=b", "http://playwright.dev?a=b"), Is.True);
@@ -187,6 +187,12 @@ public class InterceptionTests : UpstreamPageTest
         Assert.That(urlMatches(null, "http://example.com/caf%C3%A9", "**/{caf\u00e9,tea}"), Is.True);
         Assert.That(urlMatches(null, "http://example.com/search?q=cafe", "**/search?q=caf\u00e9"), Is.False);
         Assert.That(urlMatches(null, "data:text/html,hello world", "**hello world"), Is.True);
+
+        Assert.That(urlMatches(null, "http://example.com/a%5Ebfoo", "**/a^b*"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/a%5E%60%7Bb%7Dfoo", "**/a^`\\{b\\}*"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/a^`{b}foo", "**/a^`\\{b\\}*"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/a%5E%60%7Bb%7Dfoo", "http://example.com/a^`\\{b\\}*"), Is.True);
+        Assert.That(urlMatches(null, "http://example.com/a%5E%60%7Bc%7Dfoo", "**/a^`\\{b\\}*"), Is.False);
 
         Assert.That(urlMatches(null, "https://localhost:3000/?a=b", "**/?a=b"), Is.True);
         Assert.That(urlMatches(null, "https://localhost:3000/?a=b", "**?a=b"), Is.True);

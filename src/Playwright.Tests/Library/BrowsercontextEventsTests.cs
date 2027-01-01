@@ -23,62 +23,6 @@ namespace Microsoft.Playwright.Tests.Library;
 /// <summary>Port of tests/library/browsercontext-events.spec.ts.</summary>
 public class BrowsercontextEventsTests : UpstreamBrowserTest
 {
-    [UpstreamTest("BC-090 should omit context console arguments with a regular page listener")]
-    public async Task ShouldOmitContextConsoleArgumentsWithARegularPageListener()
-    {
-        var context = await ContextFixture();
-        var page = await PageFixture();
-        var textMessages = new List<IConsoleMessage>();
-        context.ConsoleWithoutArgs += (_, msg) => textMessages.Add(msg);
-        var (message, _) = await PromiseAll(
-            page.WaitForConsoleMessageAsync(),
-            page.EvaluateAsync("() => console.log({ foo: 'bar' })"));
-        Assert.That(textMessages, Has.Count.EqualTo(1));
-        Assert.That(textMessages[0].Text, Is.EqualTo(message.Text));
-        Assert.That(textMessages[0].Args, Is.Empty);
-        ExpectToEqual(await message.Args[0].JsonValueAsync<object>(), new { foo = "bar" });
-    }
-
-    [UpstreamTest("BC-091 should not transfer omitted console arguments from unrelated pages")]
-    public async Task ShouldNotTransferOmittedConsoleArgumentsFromUnrelatedPages()
-    {
-        var context = await ContextFixture();
-        var page = await PageFixture();
-        var otherPage = await context.NewPageAsync();
-        var messages = new List<IConsoleMessage>();
-        page.ConsoleWithoutArgs += (_, message) => messages.Add(message);
-        // .NET: the generated channel gives the internal console event a typed argument.
-        var channel = ((Impl.BrowserContext)context)._channel;
-        var events = new List<Protocol.BrowserContextConsoleEvent>();
-        channel.Console += message => events.Add(message);
-        await otherPage.EvaluateAsync("() => console.log({ unrelated: true })");
-        Assert.That(events, Has.Count.EqualTo(0));
-        Assert.That(messages, Has.Count.EqualTo(0));
-        await page.EvaluateAsync("() => console.log({ related: true })");
-        Assert.That(events, Has.Count.EqualTo(1));
-        Assert.That(messages, Has.Count.EqualTo(1));
-        Assert.That(messages[0].Args, Is.Empty);
-    }
-
-    [UpstreamTest("BC-092 should omit console arguments with a regular listener on another page")]
-    public async Task ShouldOmitConsoleArgumentsWithARegularListenerOnAnotherPage()
-    {
-        var context = await ContextFixture();
-        var page = await PageFixture();
-        var otherPage = await context.NewPageAsync();
-        otherPage.Console += (_, _) => { };
-        var messages = new List<IConsoleMessage>();
-        page.ConsoleWithoutArgs += (_, message) => messages.Add(message);
-        // .NET: the generated channel gives the internal console event a typed argument.
-        var channel = ((Impl.BrowserContext)context)._channel;
-        var events = new List<Protocol.BrowserContextConsoleEvent>();
-        channel.Console += message => events.Add(message);
-        await page.EvaluateAsync("() => console.log({ foo: 'bar' })");
-        Assert.That(messages, Has.Count.EqualTo(1));
-        Assert.That(events, Has.Count.EqualTo(1));
-        Assert.That(events[0].Args, Is.Null);
-    }
-
     [UpstreamTest("BC-032 console event should work @smoke")]
     [LocalFixme("dotnet: the wait for the console event times out (only in webkit). The client sends updateSubscription for console a moment after the call of WaitForConsoleMessageAsync(), after evaluateExpression, and the evaluate has run by then; the Node.js client sends both in one tick, so the event arrives.")]
     public async Task ConsoleEventShouldWork()

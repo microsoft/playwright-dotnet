@@ -26,20 +26,8 @@ public class PageEventCrashTests : UpstreamPageTest
 {
     private void Crash()
     {
-        if (BrowserName == "chromium")
-        {
-            IgnoreErrors(Page.GotoAsync("chrome://crash"));
-        }
-        else if (BrowserName == "webkit")
-        {
-            // .NET: toImpl(page).delegate._session.send('Page.crash', {}).catch(e => {}) needs toImpl, which only the Node.js tests have.
-            throw new NotSupportedException("toImpl(page).delegate._session.send('Page.crash', {}) is not available");
-        }
-        else if (BrowserName == "firefox")
-        {
-            // .NET: toImpl(page).delegate._session.send('Page.crash', {}).catch(e => {}) needs toImpl, which only the Node.js tests have.
-            throw new NotSupportedException("toImpl(page).delegate._session.send('Page.crash', {}) is not available");
-        }
+        // .NET: the test calls the generated channel of the internal Page implementation.
+        IgnoreErrors(((Impl.Page)Page)._channel.CrashForTestsAsync(new(), Impl.TimeoutSettings.NoTimeout));
     }
 
     // Force a separate worker to avoid messing up with other tests.
@@ -52,8 +40,6 @@ public class PageEventCrashTests : UpstreamPageTest
         Info.Slow(Platform == "linux" && (BrowserName == "webkit"), "WebKit/Linux tests are consistently slower on some Linux environments. Most likely WebContent process is not getting terminated properly and is causing the slowdown.");
         Info.Skip(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")) && Platform == "linux" && BrowserName == "webkit", "crash event takes about a minute to arrive and often exceeds the test timeout");
         Info.Skip(Channel == "webkit-wsl", "WebKit on WSL is even slower than above ^^ - skipping for now");
-        // .NET: the crash fixture needs toImpl(page) in Firefox and WebKit, which only the Node.js tests have.
-        Info.Skip(BrowserName != "chromium", "the crash fixture needs toImpl(page)");
     }
 
     [UpstreamTest("ER-014 should emit crash event when page crashes")]

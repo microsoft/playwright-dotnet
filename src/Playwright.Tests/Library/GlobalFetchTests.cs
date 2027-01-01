@@ -241,6 +241,53 @@ public class GlobalFetchTests : UpstreamBrowserTest
         await request.DisposeAsync();
     }
 
+    [UpstreamTest("FE-194 should send basic credentials when the server offers other schemes first")]
+    public async Task ShouldSendBasicCredentialsWhenTheServerOffersOtherSchemesFirst()
+    {
+        Server.SetRoute("/empty.html", (req, res) =>
+        {
+            var authorized = req.Headers["authorization"] == "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("user:pass"));
+            res.WriteHead(authorized ? 200 : 401, new() { ["WWW-Authenticate"] = new[] { "Negotiate", "NTLM", "Basic realm=\"site\"" } });
+            res.End();
+        });
+        var request = await Playwright.APIRequest.NewContextAsync(new() { HttpCredentials = new() { Username = "user", Password = "pass" } });
+        var response = await request.GetAsync(Server.EmptyPage);
+        Assert.That(response.Status, Is.EqualTo(200));
+        await request.DisposeAsync();
+    }
+
+    [UpstreamTest("FE-195 should match the Basic scheme case-insensitively")]
+    public async Task ShouldMatchTheBasicSchemeCaseInsensitively()
+    {
+        Server.SetRoute("/empty.html", (req, res) =>
+        {
+            var authorized = req.Headers["authorization"] == "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("user:pass"));
+            res.WriteHead(authorized ? 200 : 401, new() { ["WWW-Authenticate"] = "basic realm=\"site\"" });
+            res.End();
+        });
+        var request = await Playwright.APIRequest.NewContextAsync(new() { HttpCredentials = new() { Username = "user", Password = "pass" } });
+        var response = await request.GetAsync(Server.EmptyPage);
+        Assert.That(response.Status, Is.EqualTo(200));
+        await request.DisposeAsync();
+    }
+
+    [UpstreamTest("FE-196 should not send basic credentials when only the realm of another scheme mentions Basic")]
+    public async Task ShouldNotSendBasicCredentialsWhenOnlyTheRealmOfAnotherSchemeMentionsBasic()
+    {
+        var authorizationHeaders = new List<string>();
+        Server.SetRoute("/empty.html", (req, res) =>
+        {
+            authorizationHeaders.Add(req.Headers["authorization"]);
+            res.WriteHead(401, new() { ["WWW-Authenticate"] = "Digest realm=\"Not \\\"this\\\", Basic realm\", nonce=\"1\"" });
+            res.End();
+        });
+        var request = await Playwright.APIRequest.NewContextAsync(new() { HttpCredentials = new() { Username = "user", Password = "pass" } });
+        var response = await request.GetAsync(Server.EmptyPage);
+        Assert.That(response.Status, Is.EqualTo(401));
+        Assert.That(authorizationHeaders, Is.EqualTo(new string[] { null }));
+        await request.DisposeAsync();
+    }
+
     [UpstreamTest("FE-015 should support HTTPCredentials.send")]
     public async Task ShouldSupportHTTPCredentialsSend()
     {

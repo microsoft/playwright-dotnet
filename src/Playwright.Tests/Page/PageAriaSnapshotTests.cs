@@ -1040,4 +1040,101 @@ public class PageAriaSnapshotTests : UpstreamPageTest
     - paragraph: Light
   ");
     }
+
+    [UpstreamTest("AR-188 should snapshot shadow content of a display: contents host")]
+    public async Task ShouldSnapshotShadowContentOfADisplayContentsHost()
+    {
+        await Page.SetContentAsync(@"
+    <my-button>
+      <template shadowrootmode=open><style>:host { display: contents }</style><button>Save</button></template>
+    </my-button>
+  ");
+        await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - button ""Save""
+  ");
+    }
+
+    [UpstreamTest("AR-189 should snapshot shadow text of a display: contents host")]
+    public async Task ShouldSnapshotShadowTextOfADisplayContentsHost()
+    {
+        await Page.SetContentAsync(@"
+    <my-text style=""display: contents""><template shadowrootmode=open>Shadow text</template></my-text>
+  ");
+        await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - text: Shadow text
+  ");
+    }
+
+    [UpstreamTest("AR-190 should snapshot slot fallback content of a display: contents host")]
+    public async Task ShouldSnapshotSlotFallbackContentOfADisplayContentsHost()
+    {
+        await Page.SetContentAsync(@"
+    <my-button style=""display: contents""><template shadowrootmode=open><slot><button>Fallback</button></slot></template></my-button>
+  ");
+        await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - button ""Fallback""
+  ");
+    }
+
+    [UpstreamTest("AR-191 should not snapshot shadow content of an aria-hidden display: contents host")]
+    public async Task ShouldNotSnapshotShadowContentOfAnAriaHiddenDisplayContentsHost()
+    {
+        await Page.SetContentAsync(@"
+    <my-button style=""display: contents"" aria-hidden=""true""><template shadowrootmode=open>Text<button>Save</button></template></my-button>
+  ");
+        Assert.That(await Page.Locator("body").AriaSnapshotAsync(), Is.EqualTo(""));
+    }
+
+    [UpstreamTest("AR-192 should not snapshot shadow content of a visibility: hidden display: contents host")]
+    public async Task ShouldNotSnapshotShadowContentOfAVisibilityHiddenDisplayContentsHost()
+    {
+        await Page.SetContentAsync(@"
+    <my-button style=""display: contents; visibility: hidden""><template shadowrootmode=open>Text<button>Save</button></template></my-button>
+  ");
+        Assert.That(await Page.Locator("body").AriaSnapshotAsync(), Is.EqualTo(""));
+    }
+
+    [UpstreamTest("AR-193 should not snapshot unslotted children of a display: contents host")]
+    public async Task ShouldNotSnapshotUnslottedChildrenOfADisplayContentsHost()
+    {
+        await Page.SetContentAsync(@"
+    <my-text style=""display: contents""><template shadowrootmode=open><h1>Shadow</h1></template><button>Unslotted</button></my-text>
+  ");
+        await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - heading ""Shadow"" [level=1]
+  ");
+    }
+
+    [UpstreamTest("AR-194 should snapshot a display: contents host with an empty slot")]
+    public async Task ShouldSnapshotADisplayContentsHostWithAnEmptySlot()
+    {
+        await Page.SetContentAsync(@"
+    <my-button role=""button"" style=""display: contents""><template shadowrootmode=open><slot></slot></template></my-button>
+  ");
+        await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - button
+  ");
+    }
+
+    [UpstreamTest("AR-202 should not snapshot aria-hidden text of a display: contents element")]
+    public async Task ShouldNotSnapshotAriaHiddenTextOfADisplayContentsElement()
+    {
+        await Page.SetContentAsync(@"
+    <button>Save<span style=""display: contents"" aria-hidden=""true"">x</span></button>
+  ");
+        await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - button ""Save""
+  ");
+    }
+
+    [UpstreamTest("AR-203 should not snapshot visibility: hidden text of a display: contents element")]
+    public async Task ShouldNotSnapshotVisibilityHiddenTextOfADisplayContentsElement()
+    {
+        await Page.SetContentAsync(@"
+    <button>Save<span style=""display: contents; visibility: hidden"">x</span></button>
+  ");
+        await CheckAndMatchSnapshot(Page.Locator("body"), @"
+    - button ""Save""
+  ");
+    }
 }

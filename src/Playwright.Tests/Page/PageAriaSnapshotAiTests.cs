@@ -1280,4 +1280,15 @@ public class PageAriaSnapshotAiTests : UpstreamPageTest
   ");
         Assert.That(depth2, Does.Not.Contain("link"));
     }
+
+    [UpstreamTest("AR-196 should snapshot shadow text of a display: contents host in ai mode")]
+    public async Task ShouldSnapshotShadowTextOfADisplayContentsHostInAiMode()
+    {
+        await Page.SetContentAsync(@"
+    <my-text style=""display: contents""><template shadowrootmode=open>Shadow text</template></my-text>
+  ");
+        ExpectToContainYaml(await SnapshotForAI(Page), @"
+    - generic [active] [ref=e1]: Shadow text
+  ");
+    }
 }

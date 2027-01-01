@@ -303,6 +303,7 @@ internal static class ProtocolMetainfo
         ["Page.goBack"] = new() { Title = "Go back", SlowMo = true, Snapshot = true, Pause = true },
         ["Page.goForward"] = new() { Title = "Go forward", SlowMo = true, Snapshot = true, Pause = true },
         ["Page.requestGC"] = new() { Title = "Request garbage collection", Group = "configuration" },
+        ["Page.crashForTests"] = new() { Internal = true },
         ["Page.registerLocatorHandler"] = new() { Title = "Register locator handler", Subtitle = "{selector}" },
         ["Page.resolveLocatorHandlerNoReply"] = new() { Internal = true },
         ["Page.unregisterLocatorHandler"] = new() { Title = "Unregister locator handler" },

@@ -271,6 +271,37 @@ public class ConnectOverCdpTests : UpstreamBrowserTest
         }
     }
 
+    [UpstreamTest("CD-007 should write traces to provided artifactsDir on connectOverCDP")]
+    public async Task ShouldWriteTracesToProvidedArtifactsDirOnConnectOverCDP()
+    {
+        Info.Skip(Trace == "on");
+        var port = 9339 + Info.WorkerIndex;
+        var browserServer = await BrowserType.LaunchAsync(new(LaunchOptions()) { Args = ["--remote-debugging-port=" + port] });
+        var artifactsDir = Info.OutputPath("custom-artifacts");
+        try
+        {
+            var cdpBrowser = await BrowserType.ConnectOverCDPAsync($"http://127.0.0.1:{port}/", new() { ArtifactsDir = artifactsDir });
+            var context = cdpBrowser.Contexts[0];
+            await context.Tracing.StartAsync(new() { Name = "cdp-trace", Snapshots = true, Screenshots = true });
+            var page = await context.NewPageAsync();
+            await page.SetContentAsync("<button>Hello</button>");
+            // The trace file of a discarded chunk is removed, check it before the chunk stops.
+            await Expect(() => Assert.That(File.Exists(Path.Combine(artifactsDir, "cdp-trace.trace")), Is.True)).ToPassAsync();
+            await context.Tracing.StopChunkAsync();
+
+            Assert.That(File.Exists(Path.Combine(artifactsDir, "cdp-trace.network")), Is.True);
+            Assert.That(Directory.Exists(Path.Combine(artifactsDir, "resources")), Is.True);
+            await PromiseAll(
+                Once<IBrowser>(h => cdpBrowser.Disconnected += h, h => cdpBrowser.Disconnected -= h),
+                browserServer.CloseAsync());
+            Assert.That(Directory.Exists(artifactsDir), Is.True);
+        }
+        finally
+        {
+            await Catch(() => browserServer.CloseAsync());
+        }
+    }
+
     [UpstreamTest("CD-008 should connectOverCDP and manage downloads in default context")]
     public async Task ShouldConnectOverCDPAndManageDownloadsInDefaultContext()
     {

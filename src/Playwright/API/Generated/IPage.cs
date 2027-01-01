@@ -99,24 +99,8 @@ public partial interface IPage : IAsyncDisposable
     /// <br/>
     /// await page.EvaluateAsync("console.log('hello', 5, { foo: 'bar' })");
     /// </code>
-    /// <para>
-    /// If you do not need the arguments, receive the messages without argument handles.
-    /// This uses less memory when there are many messages:
-    /// </para>
-    /// <code>page.ConsoleWithoutArgs += (_, msg) =&gt; Console.WriteLine($"{msg.Type} {msg.Text}");</code>
     /// </summary>
     event EventHandler<IConsoleMessage> Console;
-
-    /// <summary>
-    /// <para>
-    /// The same as <see cref="IPage.Console"/>, but the messages have empty <see cref="IConsoleMessage.Args"/>.
-    /// Argument handles are not created, unless a <see cref="IPage.Console"/> listener
-    /// or <see cref="IPage.ConsoleMessagesAsync"/> needs them.
-    /// </para>
-    /// <para>**Usage**</para>
-    /// <code>page.ConsoleWithoutArgs += (_, msg) =&gt; Console.WriteLine($"{msg.Type} {msg.Text}");</code>
-    /// </summary>
-    event EventHandler<IConsoleMessage> ConsoleWithoutArgs;
 
     /// <summary>
     /// <para>
